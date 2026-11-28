@@ -2340,7 +2340,7 @@ KWERELD.basis = (T, R, seed) => {
 </script>
 <script>
 /* ================= REGELKNOPPEN ================= */
-const VERSIE = "v216";
+const VERSIE = "v217";
 const BOOG    = 180;   // hoeveel graden breed een panorama is (links-rechts)
 const OOG     = 1.6;   // ooghoogte waarmee het plaatje is "gefotografeerd" (m)
 const STRAAL  = 30;    // afstand van de gebogen wand (m)
@@ -2449,7 +2449,7 @@ AFRAME.registerComponent('stad', {
     this.oogMeet = 0;
     this.el.addEventListener('enter-vr', () => { this.oogMeet = 1.0; });
     { const sc = this.el, Z = () => sc.components.zombies, log = t => { const z = Z(); if (z && z.logboek) z.logboek(t); };   /* v191: diagnose VR-uitval */
-      sc.addEventListener('enter-vr', () => { const X = sc.renderer && sc.renderer.xr && sc.renderer.xr.getSession && sc.renderer.xr.getSession(); if (X && !X._log){ X._log = true;
+      sc.addEventListener('enter-vr', () => { const X = sc.renderer && sc.renderer.xr && sc.renderer.xr.getSession && sc.renderer.xr.getSession(); log('VR AAN · referentie ' + ((sc.getAttribute('webxr') || {}).referenceSpaceType || 'local-floor') + ' · features ' + ((X && X.enabledFeatures) ? [...X.enabledFeatures].join(',') : '?')); if (X && !X._log){ X._log = true;
         X.addEventListener('visibilitychange', () => log('XR zicht: ' + X.visibilityState)); X.addEventListener('end', () => log('XR sessie beëindigd')); } });
       sc.addEventListener('exit-vr', () => { const z = Z(); if (!z) return; const R = sc.renderer;
         log('VR UIT ' + (z._vrBewust ? '(knop)' : '(onverwacht)') + ' · pagina ' + document.visibilityState + ' · geo ' + (R ? R.info.memory.geometries : '?') + ' tex ' + (R ? R.info.memory.textures : '?') + (performance.memory ? ' · heap ' + Math.round(performance.memory.usedJSHeapSize/1e6) + ' MB' : ''));
