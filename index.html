@@ -40,7 +40,7 @@ const KAART_TEGEL = {weg:4.0, weg2:4.0, stoep:2.0, gevel_wit:2.6, gevel_beige:2.
   asfalt:4.0, asfalt2:4.0, pleister1:2.4, pleister2:2.4, pleister3:2.4, pleister4:2.4, behang1:2.0, behang2:1.1, parket:1.6, tegels:2.0, stoep2:3.0, kinderkop:2.2, gevel_rood:2.6, gevel_blauw:2.6, gevel_schil:2.4, gevel_ruw:2.4, baksteen3:2.0, baksteen4:1.7, baksteen5:1.9, baksteen6:1.7, beton2:2.6, zak:0.5, cont_zij_rood:1.95, cont_zij_blauw:1.95, cont_zij_groen:1.95, cont_zij_oranje:1.95, vat_blauw:0.95, vat_rood:0.95, krat_foto:1.1, pallet_foto:1.25, klinker_vis:2.2, asfalt_foto:2.6, stoeptegels:2.6, golf_blauw:1.95, plafond_paneel:1.2, plafond_staal:3.2, tapijt:1.0, beton_platen:3.0, sneeuw_foto:3.5, zand_foto:4.0, dak_pannen:2.4, dak_lei:2.1, behang:1.6, tegel_zw:1.2, baksteen_geel:2.0, pleister_wit:3.0, leem:2.2, planken:2.0};
 // gevels: texture + kleurtint (zo krijgt hetzelfde pleister verschillende kleuren)
 const K_LUCHTFOTO = {kade:{n:'lucht_haven', hor:0.78}, stad:{n:'lucht_stad', hor:0.576, tw:1024, op:120}, winter:{n:'lucht_winter', hor:0.69, tw:1024, op:60}, woestijn:{n:'lucht_woestijn', hor:0.402, tw:1024, op:70},
-  oud:{n:'lucht_blauw', hor:0.96, tint:'#fff0dc'}, hq:{n:'lucht_hq', hor:0.84, tw:1024, op:50}, basis:{n:'lucht_haven', hor:0.78, op:30}, hotel:{n:'lucht_nacht', hor:0.56, tw:1024, op:40, nacht:true}, fabriek:{n:'lucht_nacht', hor:0.56, tw:1024, op:40, nacht:true, tint:'#c8ccd8'}, loods:{n:'lucht_nacht', hor:0.56, tw:1024, op:40, nacht:true, tint:'#c8ccd8'}};
+  oud:{n:'lucht_blauw', hor:0.96, tint:'#fff0dc'}, hq:{n:'lucht_hq', hor:0.84, tw:1024, op:50}, basis:{n:'lucht_haven', hor:0.78, op:-28}, hotel:{n:'lucht_nacht', hor:0.56, tw:1024, op:40, nacht:true}, fabriek:{n:'lucht_nacht', hor:0.56, tw:1024, op:40, nacht:true, tint:'#c8ccd8'}, loods:{n:'lucht_nacht', hor:0.56, tw:1024, op:40, nacht:true, tint:'#c8ccd8'}};
 function kLuchtFoto(x, img, LF){ const W = 2048, H = 1024, tw = LF.tw || 512, th = Math.round(tw*img.height/img.width), top = Math.round(H/2 - LF.hor*th - (LF.op || 0));   /* v199: horizon iets omhoog: skyline/bergen boven de daken */
   const s = document.createElement('canvas'); s.width = tw; s.height = th; const sx = s.getContext('2d'); sx.drawImage(img, 0, 0, tw, th);
   const gem = (y0, y1) => { const d = sx.getImageData(0, y0, tw, y1 - y0).data; let r = 0, g = 0, b = 0, n = d.length/4; for (let i=0;i<d.length;i+=4){ r += d[i]; g += d[i+1]; b += d[i+2]; } return [r/n, g/n, b/n]; };
@@ -2340,7 +2340,7 @@ KWERELD.basis = (T, R, seed) => {
 </script>
 <script>
 /* ================= REGELKNOPPEN ================= */
-const VERSIE = "v213";
+const VERSIE = "v214";
 const BOOG    = 180;   // hoeveel graden breed een panorama is (links-rechts)
 const OOG     = 1.6;   // ooghoogte waarmee het plaatje is "gefotografeerd" (m)
 const STRAAL  = 30;    // afstand van de gebogen wand (m)
