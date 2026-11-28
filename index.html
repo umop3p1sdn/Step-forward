@@ -2340,7 +2340,7 @@ KWERELD.basis = (T, R, seed) => {
 </script>
 <script>
 /* ================= REGELKNOPPEN ================= */
-const VERSIE = "v214";
+const VERSIE = "v215";
 const BOOG    = 180;   // hoeveel graden breed een panorama is (links-rechts)
 const OOG     = 1.6;   // ooghoogte waarmee het plaatje is "gefotografeerd" (m)
 const STRAAL  = 30;    // afstand van de gebogen wand (m)
@@ -2684,7 +2684,8 @@ AFRAME.registerComponent('stad', {
     const frame = r.xr.getFrame && r.xr.getFrame(), ref = r.xr.getReferenceSpace && r.xr.getReferenceSpace();
     const pose = frame && ref && frame.getViewerPose(ref); if (!pose) { this.oogMeet = 0.2; return; }
     const hoofd = pose.transform.position.y;
-    if (hoofd < 0.3 || hoofd > 2.6) return;                             // onzinnige meting: laten
+    if (hoofd < -1.2 || hoofd > 2.6) return;                            // v215: ook lage waarden (referentie 'local' i.p.v. vloer) gewoon corrigeren
+    if (Math.abs((this._hoofdLog ?? -9) - hoofd) > 0.3){ this._hoofdLog = hoofd; console.log('[oog] hoofd ' + hoofd.toFixed(2) + ' m → rig ' + (OOG - hoofd).toFixed(2)); }
     this.rigY = OOG - hoofd;                                            // (tick zet de rig: + uitkijkplatform)
   },
   tick(t, dt){
@@ -7529,6 +7530,7 @@ AFRAME.registerComponent('zombies', {
     if (this.muur){ this.muur.m.removeFromParent(); this.muur = null; }
     if (this.upBord) this.upBord.visible = false; this.upVast = false; if (this.vlieger) this.vlieger.visible = false; if (this.mbord) this.mbord.visible = false;
     this.overleden = false; this.auto = null; this.gestart = false; this.vuurt = {}; this.rood = 0; if (this.vignet) this.vignet.material.opacity = 0;
+    try { this.opruimen(); this.leeg(); } catch(e){ console.warn('menu-opruim', e); }   /* v215: naar het menu: geen lichaamsdelen, bloed of wrakken mee */
     const st = this.el.components.stad; if (st){ st.kaartWeg(); st.i = -1; st.gaNaar(BASIS_PLEK[basisVolgende()][0]); }   // zwart, dan het menubeeld; nieuw spel bouwt de wereld opnieuw
     if (this.menu){ this.menu.removeFromParent(); this.menu = null; } this.maakMenu();
     ['handL', 'handR'].forEach(id => { const h = document.getElementById(id); h && h.setAttribute('raycaster', 'showLine', true); }); },
