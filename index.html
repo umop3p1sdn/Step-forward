@@ -1413,7 +1413,7 @@ function kGevel(B, R, o){
     uit.ramen.push({p:P(a, -0.8), y0:y, buiten:P(a, 0.3), c:P(a, 0), n:[nx, nz]}); });
   (o.gaten || []).forEach(g => gaten.push(g));
   B.wand(o.mat || 'pleister1', x0, z0, x1, z1, 0, H, {dik:0.3, tint:o.tint, gaten, dagMat:o.dag || 'plank', plaf:o.plaf});
-  kDeco(B, P, nx, nz, 0, L, gaten, DEUR, x0*3.1 + z0*7.7 + L, o.plaf != null, 0.15);   /* v202 */
+  if (!o.geenDeco) kDeco(B, P, nx, nz, 0, L, gaten, DEUR, x0*3.1 + z0*7.7 + L, o.plaf != null, 0.15);   /* v202; v250: kerk e.d. zonder */
   return uit;
 }
 function kBuitenRaam(B, P, nx, nz, a, y, gaten, h1, h2, h3, tint){ const ww = 1.05 + h2*0.4, hh = 1.15 + h3*0.4, b0 = y + 0.95, b1 = b0 + hh; gaten.push({a0:a - ww/2, a1:a + ww/2, b0, b1});
@@ -1608,7 +1608,7 @@ KWERELD.oud = (T, R) => {
 
   // 1 · KERKHOF: kerkgevel met torenraam, lage muurtjes tussen de graven
   { const oz = -100, HW = 7, zE = oz - 11.2; B.vlakH('grind', -HW, zE, HW, oz + 4, 0, {stap:2.2});
-    const K = kGevel(B, R, {x0:-HW, z0:zE, x1:HW, z1:zE, n:[0, 1], H:13, mat:'baksteen6', deuren:[7, 2.2], ramen:[[7, 6.8], [3.6, 2.6], [10.4, 2.6], [12, 0]]});
+    const K = kGevel(B, R, {x0:-HW, z0:zE, x1:HW, z1:zE, n:[0, 1], H:13, mat:'baksteen6', geenDeco:true, deuren:[7, 2.2], ramen:[[7, 6.8], [3.6, 2.6], [10.4, 2.6], [12, 0]]});
     for (let k = 0; k < 14; k++){ const u = (k + 0.5)/14, x0 = -HW + k*2*HW/14, x1 = x0 + 2*HW/14, h = 13 + (1 - Math.abs(u*2 - 1))*3.2; B.doos('baksteen6', x0, zE - 0.3, x1, zE + 0.15, 13, h, {geenBots:true}); }   /* v249: topgevel */
     { const yR = 10.2; for (let k = 0; k < 20; k++){ const a = k/20*6.283; B.doos('kleur', Math.cos(a)*1.25 - 0.13, zE + 0.15, Math.cos(a)*1.25 + 0.13, zE + 0.3, yR + Math.sin(a)*1.25 - 0.13, yR + Math.sin(a)*1.25 + 0.13, {tint:[0.85, 0.82, 0.74], geenBots:true, geenAo:true}); }
       B.cilinder('kleur', 0, zE + 0.16, 1.1, yR - 0.01, yR + 0.01, {geenBots:true, tint:[0.1, 0.1, 0.14]}); for (let k = 0; k < 6; k++){ const a = k/6*3.1416; B.doos('kleur', -Math.cos(a)*1.1 - 0.04, zE + 0.16, Math.cos(a)*1.1 + 0.04, zE + 0.22, yR - 0.04 + Math.sin(a)*0, yR + 0.04, {tint:[0.25, 0.22, 0.2], geenBots:true}); }
@@ -2593,7 +2593,7 @@ KWERELD.basis = (T, R, seed) => {
 </script>
 <script>
 /* ================= REGELKNOPPEN ================= */
-const VERSIE = "v249";
+const VERSIE = "v250";
 const BOOG    = 180;   // hoeveel graden breed een panorama is (links-rechts)
 const OOG     = 1.6;   // ooghoogte waarmee het plaatje is "gefotografeerd" (m)
 const STRAAL  = 30;    // afstand van de gebogen wand (m)
@@ -3399,7 +3399,7 @@ AFRAME.registerComponent('zombies', {
     shotgun1:{f:'shotgun-shortstock', len:0.62, greep:0.16, hoog:0.32}, shotgun2:{f:'shotgun-1', len:0.82, greep:0.3, hoog:0.3}, shotgun3:{f:'shotgun-3', len:0.8, greep:0.3, hoog:0.3},
     auto1:{f:'submachinegun-2', len:0.38, greep:0.36, hoog:0.3}, auto2:{f:'assaultrifle-1', len:0.64, greep:0.34, hoog:0.3}, auto3:{f:'assaultrifle-1', len:0.64, greep:0.34, hoog:0.3}, auto4:{f:'assaultrifle-1', len:0.64, greep:0.34, hoog:0.3}},
   COMBO: {pistool:{naam:['PISTOL', 'AUTO PISTOL', 'DESERT EAGLE'], stat:[0, 4, 6], clip:[17, 33, 12], auto:[false, true, false]},
-          shotgun:{naam:['PUMP SHOTGUN', 'DOUBLE BARREL', 'HEAVY SHOTGUN'], stat:[0, 1, 5], clip:[6, 2, 8], auto:[false, false, false]},   /* v235: lvl 2 dubbelloops, lvl 3 de oude heavy */
+          shotgun:{naam:['PUMP SHOTGUN', 'DOUBLE TAP SHOTGUN', 'SEMI AUTO SHOTGUN'], stat:[0, 1, 5], clip:[6, 2, 8], auto:[false, false, false]},   /* v235: lvl 2 dubbelloops, lvl 3 de oude heavy */
           auto:{naam:['MP5', 'ASSAULT RIFLE', 'MASTERKEY', 'GRENADE LAUNCHER'], stat:[0, 5, 5, 5], clip:[30, 30, 30, 30], auto:[true, true, true, true]}},
   comboAan(){ return this.modus === 'lvl'; },
   wapenVrij(w){ if (this.modus !== 'lvl') return true; const m = Math.max(this.lvlNr || 1, this.maxLvl()); return w === 'pistool' || w === 'granaat' || (w === 'shotgun' && m >= 3) || (w === 'auto' && m >= 5); },
@@ -3410,7 +3410,7 @@ AFRAME.registerComponent('zombies', {
   uberNu(w){ return !!(this.uber && this.uber.w === w && this.nu < this.uber.tot); },
   comboZet(w, tier, tekst){ const st = this.combo[w], C = this.COMBO[w], oud = st.tier; st.tier = tier; st.n = 0; st.body = 0; st.t = this.nu + 3;
     if (this.ammo && C){ const c = C.clip[tier - 1]; if (w === 'pistool' || tier > oud) this.ammo[w] = Math.max(this.ammo[w] || 0, c); this.ammo[w] = Math.min(this.ammo[w], c); }
-    if (tekst) this.melding(tekst, tier > oud ? '#ffd040' : '#9aa3ad'); if (tier > oud){ this.pling(1); this.tril(this.gunHand, 0.8, 120); this._comboFlits = {t:this.nu, w, tier}; } this.hudVuil = true; },
+    if (tekst) this.melding(tekst, tier > oud ? '#ffd040' : '#9aa3ad'); if (tier > oud){ this.pling(1); this.tril(this.gunHand, 0.8, 120); this._comboFlits = {t:this.nu, w, tier}; this.tierFlits(C.naam[tier - 1] + '!'); } this.hudVuil = true; },
   comboHit(deel){ return; const w = this._schotW; const st = this.combo.pistool;
     if (deel === 'hoofd'){ st.n++; st.body = 0; st.t = this.nu + 3; if (st.n >= 5 && st.tier < 3) this.comboZet('pistool', st.tier + 1); else if (st.n > 5) st.n = 5; }
     else { st.body++; if (st.body >= 3 && (st.tier > 1 || st.n > 0)){ if (st.tier > 1) this.comboZet('pistool', 1, 'COMBO LOST'); else { st.n = 0; st.body = 0; } } }
@@ -3469,7 +3469,12 @@ AFRAME.registerComponent('zombies', {
     B.tx.needsUpdate = true; },
   comboVerleng(){ if (!this.comboAan() || !this.combo) return; for (const k in this.combo) this.combo[k].t = this.nu + 3; this.hudVuil = true; },   /* gedeelde timer: wisselen van wapen kost je combo niet */
   comboKill(w){ this.comboVerleng(); if (!this.COMBO[w] || this.uberNu(w)) return; const st = this.combo[w]; st.n++; st.t = this.nu + 3; if (st.n >= this.COMBO_N && st.tier < this.COMBO[w].naam.length) this.comboZet(w, st.tier + 1); else if (st.n > this.COMBO_N) st.n = this.COMBO_N; this.hudVuil = true; },
-  comboBalk(s){ if (this._cBalk) this._cBalk.m.visible = false; return;   /* v248: weg; staat nu simpel rechts in de zij-HUD */
+  tierFlits(tekst){ const T = this.T; let F = this._tF; if (!F){ const c = document.createElement('canvas'); c.width = 1024; c.height = 160; const tx = new T.CanvasTexture(c); tx.colorSpace = T.SRGBColorSpace;   /* v250: nieuw wapen kort in beeld */
+      const m = new T.Mesh(new T.PlaneGeometry(1.4, 0.22), new T.MeshBasicMaterial({map:tx, transparent:true, depthTest:false, depthWrite:false})); m.renderOrder = 1004; m.raycast = () => {}; m.position.set(0, 0.2, -2.2); m.visible = false; this.el.camera.add(m); F = this._tF = {c, tx, m, t:0}; }
+    const x = F.c.getContext('2d'); x.clearRect(0, 0, 1024, 160); x.textAlign = 'center'; x.textBaseline = 'middle'; let px = 96; x.font = `900 ${px}px Trebuchet MS, sans-serif`; const b = x.measureText(tekst).width; if (b > 990) x.font = `900 ${Math.floor(px*990/b)}px Trebuchet MS, sans-serif`;
+    x.lineWidth = 12; x.lineJoin = 'round'; x.strokeStyle = 'rgba(0,0,0,0.75)'; x.strokeText(tekst, 512, 82); x.fillStyle = '#ffd040'; x.fillText(tekst, 512, 82); F.tx.needsUpdate = true; F.m.visible = true; F.t = 1.7; F.m.scale.setScalar(0.6); F.m.material.opacity = 1; },
+  tierFlitsTick(s){ const F = this._tF; if (!F || !F.m.visible) return; F.t -= s; F.m.scale.setScalar(Math.min(1, F.m.scale.x + s*4)); F.m.material.opacity = Math.min(1, F.t/0.5); if (F.t <= 0) F.m.visible = false; },
+  comboBalk(s){ this.tierFlitsTick(s); if (this._cBalk) this._cBalk.m.visible = false; return;   /* v248: weg; staat nu simpel rechts in de zij-HUD */
     const T = this.T; let B = this._cBalk;
     if (!B){ const c = document.createElement('canvas'); c.width = 512; c.height = 160; const tex = new T.CanvasTexture(c); tex.colorSpace = T.SRGBColorSpace;
       const m = new T.Mesh(new T.PlaneGeometry(0.5, 0.156), new T.MeshBasicMaterial({map:tex, transparent:true, depthTest:false, depthWrite:false}));
@@ -3561,6 +3566,8 @@ AFRAME.registerComponent('zombies', {
     let v = 0.103, slede = null; const N = this.wapenNorm(this._wGlb && this._wGlb[(key || w).replace(/u$/, '')] ? (key || w).replace(/u$/, '') : w + '1');
     if (N){ if (/u$/.test(key || '')){ const goud = MM.goud || (MM.goud = new T.MeshLambertMaterial({color:0xd8a520, emissive:new T.Color(0x3a2a00)})); N.g.traverse(o => { if (o.isMesh) o.material = goud; }); }
       g.add(N.g); bol(0.0026, 0, N.v, N.zV, gloei); [-1, 1].forEach(s => bol(0.0017, s*0.0085, N.v, N.zA, wit)); v = N.v;   /* gloeiende korrel + twee stipjes achter, op één lijn met de schotlijn */
+      if (/^shotgun3/.test(key || '')){ const zwT = mat('tak', 0x1d1f22), olT = mat('olt', 0x4a4a3c); N.g.traverse(o => { if (!o.isMesh) return; const c = o.material && o.material.color; const hsl = c ? c.getHSL({}) : {s:0, h:0}; o.material = (hsl.s > 0.18 && hsl.h < 0.14) ? olT : zwT; });   /* v250: semi auto: tactisch zwart/olijf */
+        const y = v; doos(0.026, 0.075, 0.045, 0, y - 0.115, -0.17, zwT, 0.1); doos(0.024, 0.024, 0.05, 0, y + 0.012, 0.0, zwT); doos(0.026, 0.03, 0.006, 0, y + 0.03, -0.025, zwT); bol(0.003, 0, y + 0.03, -0.022, mat('rd', 0xff2a2a)); }
       if (/^auto3/.test(key || '')){ const y = v - 0.08; buis(0.011, 0.24, 0, y, -0.3, zw); buis(0.009, 0.22, 0, y - 0.02, -0.29, staal); doos(0.03, 0.03, 0.08, 0, y - 0.01, -0.27, mat('mk', 0x4a4436)); doos(0.012, 0.032, 0.018, 0, y - 0.04, -0.2, zw); }   /* masterkey: loop + buismagazijn + pomp */
       if (/^auto4/.test(key || '')){ const y = v - 0.086; buis(0.021, 0.18, 0, y, -0.27, mat('glo', 0x4c5434)); buis(0.023, 0.02, 0, y, -0.36, zw); doos(0.016, 0.04, 0.028, 0, y - 0.036, -0.2, zw); doos(0.004, 0.02, 0.011, 0, y - 0.032, -0.22, zw); }   /* granaatwerper */
       g.traverse(o => { if (o.isMesh){ o.raycast = () => {}; o.renderOrder = 2; } }); return {g, vizier:v, slede:null, sledeZ:0}; }
@@ -8228,7 +8235,7 @@ AFRAME.registerComponent('zombies', {
   wStat(w){ const L = WAPEN_STAT[w]; if (!L) return null; const t = this.tierVan(w); if (t && this.COMBO[w]) return L[this.COMBO[w].stat[t - 1]]; return L[Math.min(L.length, this.lv(w)) - 1]; },
   WAPEN_GELUID: {'GLOCK 17':['ppq', 1], 'BERETTA 92FS':['bersa', 0.95], 'SIG SAUER P226':['m1911', 1.06], 'FN FIVE-SEVEN':['bersa', 1.12], 'GLOCK 18':['bersa', 1.18], 'COLT PYTHON':['sw', 0.9], 'DESERT EAGLE':['m1911', 0.66], 'HEAVY REVOLVER':['sw', 0.74],
     'MP5':['m45', 1.02], 'UMP45':['m45', 0.9], 'P90':['ppsh', 1.1], 'VECTOR':['ppsh', 1.02], 'AK-74':['ak', 1.06], 'M4A1':['ar', 1], 'SCAR-H':['ak', 0.8], 'RPK':['ak', 0.94], 'M249 SAW':['ar', 0.7], 'M240B':['ak', 0.8],
-    'REMINGTON 870':['m12', 1, 'nova'], 'MOSSBERG 500':['moss', 1, 'cd'], 'BENELLI M3':['nova', 1, 'nova'], 'BENELLI M4':['nova', 1.05], 'SAIGA-12':['cd', 1.04], 'SPAS-12':['moss', 0.84], 'AA-12':['cd', 1.14], 'ORIGIN-12':['m12', 0.94]},
+    'REMINGTON 870':['m12', 1, 'nova'], 'DOUBLE BARREL':['nova', 0.8], 'MOSSBERG 500':['moss', 1, 'cd'], 'BENELLI M3':['nova', 1, 'nova'], 'BENELLI M4':['nova', 1.05], 'SAIGA-12':['cd', 1.04], 'SPAS-12':['cd', 0.9], 'AA-12':['cd', 1.14], 'ORIGIN-12':['m12', 0.94]},
   wapenKnal(w, WS){                     // eigen opname per wapen: 4 takes, nooit twee keer dezelfde achter elkaar, plus een lage dreun voor de punch
     const G = WS && this.WAPEN_GELUID[WS.naam]; if (!G || !this.snd || !this.snd['w_' + G[0] + '_1']) return false;
     let i; do { i = 1 + (Math.random()*4|0); } while (i === this._wLaatst && Math.random() < 0.9); this._wLaatst = i;
@@ -8237,6 +8244,7 @@ AFRAME.registerComponent('zombies', {
     this.geluid((A, n) => { const o = A.createOscillator(), og = A.createGain(), f0 = sg ? 110 : 150 - fp*50; o.frequency.setValueAtTime(f0, n); o.frequency.exponentialRampToValueAtTime(34, n + 0.16);
       og.gain.setValueAtTime(0.25 + fp*(sg ? 0.75 : 0.55), n); og.gain.exponentialRampToValueAtTime(0.001, n + 0.2); o.connect(og).connect(this.uit); o.start(n); o.stop(n + 0.22); });
     if (G[2]) this.sample('d_pomp_' + G[2], 0.75, {t0:0.34, wiebel:0.04});                       /* pomp-actie na het schot */
+    if (WS.naam === 'DOUBLE BARREL') this.geluid((A, n) => { const o = A.createOscillator(), og = A.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(70, n); o.frequency.exponentialRampToValueAtTime(22, n + 0.5); og.gain.setValueAtTime(1.5, n); og.gain.exponentialRampToValueAtTime(0.001, n + 0.6); o.connect(og).connect(this.uit); o.start(n); o.stop(n + 0.62); this.speel(A, this.ruisBuf(A, 0.9, 2.2), 'lowpass', 420, 0.8); });   /* v250: dubbelloops: diepe, rollende dreun */
     if (WS.naam === 'DESERT EAGLE' || WS.naam === 'M249 SAW' || WS.naam === 'SPAS-12') this.geluid((A, n) => { const de = WS.naam === 'DESERT EAGLE', k = de ? 1 : 0.55;   /* extra klap: bijna een ontploffing */
       const o = A.createOscillator(), og = A.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(de ? 90 : 120, n); o.frequency.exponentialRampToValueAtTime(24, n + 0.4);
       og.gain.setValueAtTime(1.7*k, n); og.gain.exponentialRampToValueAtTime(0.001, n + 0.5); o.connect(og).connect(this.uit); o.start(n); o.stop(n + 0.52);
@@ -8255,7 +8263,7 @@ AFRAME.registerComponent('zombies', {
   wachtTijd(w){ const l = this.lv(w);
     const S = this.wStat(w);
     if (w === 'pistool' && this.auto){ const A = this.auto; if (this.tierVan('pistool') === 2){ if ((A.burstN || 0) > 0){ A.burstN--; return 0.075; } A.burstN = Math.random() < 0.5 ? 2 + ((Math.random()*3)|0) : 0; } return 0.4; }   /* alleen de DEMO: handgun max 2,5 per seconde, auto pistol soms een korte burst (prrrt); in het spel ongewijzigd */
-    if (S && w === 'shotgun' && this.tierVan('shotgun') === 2) return 0.12;   /* heavy shotgun: zo snel als je tikt */
+    if (S && w === 'shotgun' && this.tierVan('shotgun') >= 2) return 0.1;   /* v250: double tap en semi auto: zo snel als je tikt */
     if (S && w === 'shotgun') return 1.6*Math.pow(0.975, S.fr);        // pomp ~0,7 s ... AA-12 ~0,15 s
     if (S && w === 'pistool' && !this.isAuto('pistool')) return 0.06;   /* handgun: zo snel als je tikt (recoil en spread remmen het af) */
     if (S) return 0.6*Math.pow(0.975, S.fr);                           // revolver 0,36 s ... Vector 0,05 s
