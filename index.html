@@ -2594,7 +2594,7 @@ KWERELD.basis = (T, R, seed) => {
 </script>
 <script>
 /* ================= REGELKNOPPEN ================= */
-const VERSIE = "v252";
+const VERSIE = "v253";
 const BOOG    = 180;   // hoeveel graden breed een panorama is (links-rechts)
 const OOG     = 1.6;   // ooghoogte waarmee het plaatje is "gefotografeerd" (m)
 const STRAAL  = 30;    // afstand van de gebogen wand (m)
@@ -7208,12 +7208,12 @@ AFRAME.registerComponent('zombies', {
     S.kopWeg = false; this.s3dKopWeg(z, dir); },
   s3dKopWeg(z, dir){                    // hoofd ontploft: weg, brokken, fontein uit de nek
     const T = this.T, S = z.s3d, hb = S.bot.Head; if (!hb || S.kopWeg) return; S.kopWeg = true;
-    if (S.kopMesh && S.kopMesh.visible){ const kp = S.kopMesh.getWorldPosition(new T.Vector3()); for (let j=0; j<2; j++){ const v = new T.Vector3(Math.random() - 0.5, Math.random() - 0.3, Math.random() - 0.5); this.s3dKopKnip(z, m => j === 1 || m.clone().sub(kp).dot(v) > 0, new T.Vector3((Math.random() - 0.5)*2, 0, (Math.random() - 0.5)*2)); } S.kopMesh.visible = false; }   /* gezicht-hoofd in brokken */
+    if (S.kopMesh && S.kopMesh.visible){ const kp = S.kopMesh.getWorldPosition(new T.Vector3()); for (let j=0; j<4; j++){ const v = new T.Vector3(Math.random() - 0.5, Math.random() - 0.3, Math.random() - 0.5); this.s3dKopKnip(z, m => j === 3 || m.clone().sub(kp).dot(v) > 0, new T.Vector3((Math.random() - 0.5)*2, 0, (Math.random() - 0.5)*2)); } S.kopMesh.visible = false; }   /* gezicht-hoofd in brokken */
     const wp = hb.getWorldPosition(new T.Vector3()).add(new T.Vector3(0, 0.1, 0));
     const kb = new Map(), kop = I => { let v = kb.get(I); if (v == null){ v = I.namen.indexOf('Head'); kb.set(I, v); } return v; };
     const eruit = this.s3dWeg(z, (I, t) => { const bi = kop(I); for (let a=0;a<3;a++) if (I.dom[I.idx[t*3+a]] !== bi) return false; return true; }, ['Head']);
     // in een paar brokken
-    for (const e of eruit){ const L = e.lijst.sort(() => Math.random() - 0.5), k = 2; for (let j=0;j<k;j++){ const deel = L.filter((_, i) => i % k === j); if (deel.length) this.s3dStuk(z, [{K:e.K, lijst:deel}], new T.Vector3((Math.random()-0.5)*2, 0, (Math.random()-0.5)*2).add(dir || new T.Vector3()), 1.6); } }
+    for (const e of eruit){ const L = e.lijst.sort(() => Math.random() - 0.5), k = 4; for (let j=0;j<k;j++){ const deel = L.filter((_, i) => i % k === j); if (deel.length) this.s3dStuk(z, [{K:e.K, lijst:deel}], new T.Vector3((Math.random()-0.5)*2, 0, (Math.random()-0.5)*2).add(dir || new T.Vector3()), 1.6); } }
     if (S.helmMesh) this.s3dHelmWeg(z, dir);
     hb.children.slice().forEach(ch => { if (ch.userData && ch.userData.box){ ch.userData.box = false; ch.userData.z = null; } });
     for (let i=0;i<3;i++) this.spat(wp, new T.Vector3((Math.random()-0.5)*2, 1, (Math.random()-0.5)*2).normalize(), 16); this.nevel(wp, 0.5);
