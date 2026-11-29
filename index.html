@@ -331,17 +331,17 @@ KBouw.prototype = {
     [-1, 1].forEach(s => bx(s < 0 ? -w/2 - 0.08 : w/2, s < 0 ? -w/2 : w/2 + 0.08, -0.02, 0.06, y0, y0 + h)); },
   maatVan(n){ const m = KAART_MAAT[n]; return m ? m[0]/m[1] : 1; },   // breedte/hoogte
   // echte deur: blad aan een scharnier, kan open (zwaait naar binnen = tegen de normaal in)
-  deur(tex, cx, cz, nx, nz, w, h, o){ o = o || {}; const T = this.T, rx = nz, rz = -nx;
+  deur(tex, cx, cz, nx, nz, w, h, o){ o = o || {}; const T = this.T, rx = nz, rz = -nx, yy = o.y || 0;
     const g = new T.Group(); g.position.set(cx - rx*w/2 - nx*0.03, o.y || 0, cz - rz*w/2 - nz*0.03); g.rotation.y = Math.atan2(nx, nz);
     const voor = new T.MeshLambertMaterial({map:KAART.tex(T, tex, {clamp:true})}), rand = new T.MeshLambertMaterial({color:0x2a2018});
     const blad = new T.Mesh(new T.BoxGeometry(w - 0.04, h - 0.02, 0.05), [rand, rand, rand, rand, voor, voor]);
     blad.position.set(w/2, h/2, 0); g.add(blad);
     const d = {g, open:0, doel:0, tex, b:null, c:[cx, cz], n:[nx, nz]};
-    d.b = this.box(cx - rx*w/2 - nx*0.06, 0, cz - rz*w/2 - nz*0.06, cx + rx*w/2 + nx*0.02, h, cz + rz*w/2 + nz*0.02, {deur:d});
+    d.b = this.box(cx - rx*w/2 - nx*0.06, yy, cz - rz*w/2 - nz*0.06, cx + rx*w/2 + nx*0.02, yy + h, cz + rz*w/2 + nz*0.02, {deur:d});
     this.deuren.push(d); this.extra.push(g);
     // kozijn
     const k = (a0, a1, y0, y1) => this.doos('plank', cx + rx*a0 + nx*0.06, cz + rz*a0 + nz*0.06, cx + rx*a1 - nx*0.02, cz + rz*a1 - nz*0.02, y0, y1, {tint:[0.42,0.32,0.26], geenBots:true, geenAo:true});
-    k(-w/2 - 0.1, -w/2, 0, h + 0.1); k(w/2, w/2 + 0.1, 0, h + 0.1); k(-w/2 - 0.1, w/2 + 0.1, h, h + 0.12);
+    k(-w/2 - 0.1, -w/2, yy, yy + h + 0.1); k(w/2, w/2 + 0.1, yy, yy + h + 0.1); k(-w/2 - 0.1, w/2 + 0.1, yy + h, yy + h + 0.12);
     return d; },
   // donkere ruimte achter een gat in de gevel (cx,cz = binnenkant gevel); f = hoe licht
   kamer(cx, cz, nx, nz, w, d, y0, h, o){ o = o || {}; const rx = nz, rz = -nx, f = o.f ?? 0.42;
@@ -488,7 +488,8 @@ function kSpawnCheck(T, W){
       if (q.c && q.n && eerste(new T.Vector3(q.p[0], y0 + 1.35, q.p[1]), new T.Vector3(q.c[0] + q.n[0]*0.6, y0 + 1.35, q.c[1] + q.n[1]*0.6))){ weg++; return false; }
       return true; });
     S.spawns = (S.spawns || []).filter(s => { if (s.deur){ const pts = [s.p].concat(s.via || []);          // deur: de route naar buiten moet vrij zijn (geen krat/container ervoor)
-        for (let i=0;i<pts.length-1;i++) for (const y of [0.5, 1.2]){ const h = eerste(new T.Vector3(pts[i][0], y, pts[i][1]), new T.Vector3(pts[i+1][0], y, pts[i+1][1])); if (h && !h.deur){ weg++; return false; } }
+        for (let i=0;i<pts.length-1;i++) for (const y0 of [0.5, 1.2]){ const y = y0 + (S.grondH ? Math.max(S.grondH(pts[i][0], pts[i][1]), S.grondH(pts[i+1][0], pts[i+1][1])) : 0);   /* v224: deur op een bordes */
+          const h = eerste(new T.Vector3(pts[i][0], y, pts[i][1]), new T.Vector3(pts[i+1][0], y, pts[i+1][1])); if (h && !h.deur){ weg++; return false; } }
         return true; }
       const p = new T.Vector3(s.p[0], 1.4, s.p[1]);
       if (boxen.some(bx => bx.containsPoint(p.clone().setY(1.0)))){ weg++; return false; }                     // staat ín een muur/gebouw
@@ -525,8 +526,9 @@ function kAanvulS(T, W, S, sp){
         if (q) kand.push({p:[px, pz], via:[q], aanvul:true}); else D.q++; }
       while (sp.length < 4 && kand.length){ let bi = -1, bs = -1; kand.forEach((c, i) => { const s = sprei(c, sp); if (s > bs){ bs = s; bi = i; } });
         if (bs < (sp.length >= 3 ? 0.3 : 0.14)) break; sp.push(kand.splice(bi, 1)[0]); } }
-    if (sp.length > 5){ const d = s => Math.hypot(aan(s)[0] - S.x, aan(s)[1] - S.z), rest = sp.slice().sort((a, b) => d(a) - d(b)), hou = [rest.shift()];
-      while (hou.length < 5){ let bi = 0, bs = -1; rest.forEach((c, i) => { const s = sprei(c, hou); if (s > bs){ bs = s; bi = i; } }); hou.push(rest.splice(bi, 1)[0]); } sp = hou; }
+    const NMAX = S.spawnMax || 5;   /* v224 */
+    if (sp.length > NMAX){ const d = s => Math.hypot(aan(s)[0] - S.x, aan(s)[1] - S.z), rest = sp.slice().sort((a, b) => d(a) - d(b)), hou = [rest.shift()];
+      while (hou.length < NMAX){ let bi = 0, bs = -1; rest.forEach((c, i) => { const s = sprei(c, hou); if (s > bs){ bs = s; bi = i; } }); hou.push(rest.splice(bi, 1)[0]); } sp = hou; }
     S.spawnsAanvul = sp.length - was; return sp; }
 }
 function kAanvul(T, W){ (W.standen || []).forEach(S => { S.spawns = kAanvulS(T, W, S, S.spawns || []); }); }
@@ -535,7 +537,7 @@ function kDichtbij(W){ const MAX = 12.5;
   (W.standen || []).forEach(S => {
     const aan = s => s.deur && s.via && s.via.length ? s.via[0] : (s.via && s.via.length ? s.via[s.via.length - 1] : s.p), d = s => Math.hypot(aan(s)[0] - S.x, aan(s)[1] - S.z);
     const voor = s => { const e = s.deur ? s.p : aan(s), dz = e[1] - S.z; return dz < -1 && Math.atan2(Math.abs(e[0] - S.x), -dz) < 1.2; };   /* achter of naast je: nooit (deur in je rug = vast) */
-    const alle = (S.spawns || []).filter(voor).sort((a, b) => d(a) - d(b)), hou = alle.filter(s => d(s) <= MAX);
+    const alle = (S.spawns || []).filter(voor).sort((a, b) => d(a) - d(b)), hou = alle.filter(s => d(s) <= (S.maxSpawn || MAX) || s.hoofd);   /* v224: stadhuis: verder weg mag, hoofddeur altijd */
     alle.filter(s => s.deur).slice(0, 3).forEach(s => { if (!hou.includes(s)) hou.push(s); });
     alle.slice(0, 5).forEach(s => { if (!hou.includes(s)) hou.push(s); });
     S.spawnsVer = alle.length - hou.length; S.spawns = hou;
@@ -855,7 +857,7 @@ function kAutoLaad(T, g){ const A = g.userData.auto, naam = K_AUTOS[A.i];
 /* ---------- werelden: per wereld een paar standen waar je doorheen trekt ---------- */
 const KWERELD = {};
 // hulpjes voor standen
-function kDeurSpawns(deuren, S, filter){ return deuren.filter(d => filter(d.buiten)).map(d => ({p:d.binnen, via:[d.drempel, d.buiten], deur:d.d,
+function kDeurSpawns(deuren, S, filter){ return deuren.filter(d => filter(d.buiten)).map(d => ({p:d.binnen, via:[d.drempel, d.buiten], deur:d.d, hoofd:!!d.hoofd,
   dicht:Math.hypot(d.buiten[0] - S.x, d.buiten[1] - S.z) < 9})); }
 function kRaamPlekken(ramen, filter){ return ramen.filter(r => filter(r.c)).map(r => ({p:r.p, h:0.95, raam:true, y0:r.y0, prive:true, c:r.c, n:r.n})); }
 
@@ -1384,8 +1386,9 @@ KWERELD.galerij = (T, R) => {
 function kGevel(B, R, o){
   const {x0, z0, x1, z1} = o, [nx, nz] = o.n, L = Math.hypot(x1 - x0, z1 - z0), tx = (x1 - x0)/L, tz = (z1 - z0)/L, H = o.H || 3.2;
   const P = (a, off) => [x0 + tx*a + nx*off, z0 + tz*a + nz*off], gaten = [], uit = {deuren:[], ramen:[]};
-  (o.deuren || []).forEach(a => { gaten.push({a0:a - 0.56, a1:a + 0.56, b0:0, b1:2.28}); const pc = P(a, 0), d = B.deur(kDeurI(B, R), pc[0], pc[1], nx, nz, 1.1, 2.26);
-    const ib = P(a, -0.3); B.kamer(ib[0], ib[1], nx, nz, o.kamerW || 2.4, 3, 0, 2.9, {f:0.38}); uit.deuren.push({d, buiten:P(a, 1.0), drempel:P(a, 0.15), binnen:P(a, -1.6)}); });
+  const dy = o.dy || 0;   /* v224: deuren op een bordes (dy boven de grond) */
+  (o.deuren || []).forEach(a => { gaten.push({a0:a - 0.56, a1:a + 0.56, b0:dy, b1:dy + 2.28}); const pc = P(a, 0), d = B.deur(kDeurI(B, R), pc[0], pc[1], nx, nz, 1.1, 2.26, {y:dy});
+    const ib = P(a, -0.3); B.kamer(ib[0], ib[1], nx, nz, o.kamerW || 2.4, 3, dy, 2.9, {f:0.38}); uit.deuren.push({d, buiten:P(a, 1.0), drempel:P(a, 0.15), binnen:P(a, -1.6), hoofd:(o.hoofd || []).includes(a)}); });
   (o.ramen || []).forEach(([a, y]) => { gaten.push({a0:a - 0.62, a1:a + 0.62, b0:y + 0.95, b1:y + 2.25}); const ib = P(a, -0.3); B.kamer(ib[0], ib[1], nx, nz, o.kamerW || 2.4, 3, y, 2.9, {f:0.34});
     uit.ramen.push({p:P(a, -0.8), y0:y, buiten:P(a, 0.3), c:P(a, 0), n:[nx, nz]}); });
   (o.gaten || []).forEach(g => gaten.push(g));
@@ -1509,15 +1512,32 @@ KWERELD.stad = (T, R) => {
     ST.push({x:0, z:oz, naam:'STATION HALL', binnen:true, geenWagens:true, geenMuur:true, breed:3, props:[{x:0, z:oz - 8.2, w:3.6, d:0.8, h:1.05}], plek:kRaamPlekken(L.ramen.concat(Rr.ramen, E.ramen), () => true),
       spawns:dS(L.deuren.concat(Rr.deuren, E.deuren), 0, oz)}); }
 
-  // 9 · PLEIN: stadhuisplein met een dwarsweg (de gun truck komt langs), trappen en muurtjes
-  { const oz = -900, HW = 7.5, zW0 = oz - 4.4, zW1 = oz - 8.6, zE = oz - 12.6; B.vlakH('kinderkop', -HW, zE, HW, oz + 4, 0, {stap:2.2}); B.vlakH('asfalt', -40, zW1, 40, zW0, 0.004, {stap:2.2});
-    [-1, 1].forEach(s => { kRij(B, R, s < 0 ? {x0:-HW, z0:oz + 4, x1:-HW, z1:zW0, n:[1, 0], verd:[2, 3], hoekB:true} : {x0:HW, z0:zW0, x1:HW, z1:oz + 4, n:[-1, 0], verd:[2, 3], hoekA:true}); B.wand('baksteen', s*40, zW1, s*40, zW0, 0, 6, {}); });
+  // 9 · STADHUISTRAPPEN (v224): breed plein, dwarsweg voor de gun truck, dan een brede trap naar een bordes met zuilen; de baas komt door de dubbele hoofddeur
+  { const oz = -900, HW = 9, zW0 = oz - 4.4, zW1 = oz - 8.2, NS = 5, SD = 0.36, SH = 0.18, h = NS*SH, zT0 = oz - 10.2, zT1 = zT0 - NS*SD, zE = zT1 - 2.6, PW = 7.4, TW = 4.6;
+    const steen = [0.86, 0.83, 0.78];
+    B.vlakH('kinderkop', -HW, zE, HW, oz + 4, 0, {stap:2.2}); B.vlakH('asfalt', -40, zW1, 40, zW0, 0.004, {stap:2.2});
+    [-1, 1].forEach(s => { kRij(B, R, s < 0 ? {x0:-HW, z0:oz + 4, x1:-HW, z1:zW0, n:[1, 0], verd:[2, 3], hoekB:true} : {x0:HW, z0:zW0, x1:HW, z1:oz + 4, n:[-1, 0], verd:[2, 3], hoekA:true}); B.wand('baksteen', s*40, zW1, s*40, zW0, 0, 6, {});
+      const xa = s > 0 ? HW : -40, xb = s > 0 ? 40 : -HW, Lw = xb - xa, rm = []; for (let a = 2; a < Lw - 1.5; a += 3.4) rm.push([a, 0], [a, 4.2]);   /* dwarsweg is een echte straat, geen kier */
+      kGevel(B, R, {x0:xa, z0:zW1, x1:xb, z1:zW1, n:[0, 1], H:9, mat:s > 0 ? 'gevel_beige' : 'gevel_blauw', ramen:rm, kamerW:1.0});
+      B.wand(s > 0 ? 'baksteen' : 'baksteen2', xa, zW0, xb, zW0, 0, 7.5, {dik:0.3}); });
     const L = kRij(B, R, {x0:-HW, z0:zW1, x1:-HW, z1:zE, n:[1, 0], verd:[2, 3], echteDeur:() => true, raamOpen:(p, f, Rr2) => Rr2() < 0.8, hoekA:true});
     const Rr = kRij(B, R, {x0:HW, z0:zE, x1:HW, z1:zW1, n:[-1, 0], verd:[2, 3], echteDeur:() => true, raamOpen:(p, f, Rr2) => Rr2() < 0.8, hoekB:true});
-    const E = kGevel(B, R, {x0:-HW, z0:zE, x1:HW, z1:zE, n:[0, 1], H:11, mat:'gevel_wit', deuren:[5.5, 9.5], ramen:[[2.5, 0], [12.5, 0], [2.5, 3.6], [5.5, 3.6], [9.5, 3.6], [12.5, 3.6], [7.5, 7.2]]});
+    // bordes + trap (lopen gaat via grondH; geen botsdozen, anders lopen ze er niet op)
+    B.doos('beton', -PW, zE, PW, zT1, 0, h, {tint:steen, geenBots:true}); B.vlakH('tegels', -PW, zE, PW, zT1, h + 0.004, {stap:1.2});
+    for (let i = 0; i < NS; i++) B.doos('beton', -TW, zT1, TW, zT0 - i*SD, 0, (i + 1)*SH, {tint:i % 2 ? steen : steen.map(v => v*0.94), geenBots:true});
+    [-1, 1].forEach(s => { B.doos('beton', s*TW, zT1 - 0.32, s*PW, zT1, h, h + 0.95, {tint:steen}); B.doos('beton', s*TW - 0.05, zT1 - 0.38, s*PW + 0.05, zT1 + 0.06, h + 0.95, h + 1.05, {tint:[0.92, 0.9, 0.86], geenBots:true});   // balustrade: dekking op het bordes
+      B.doos('beton', s*TW - (s > 0 ? 0 : 0.5), zT1 - 0.5, s*TW + (s > 0 ? 0.5 : 0), zT0 + 0.1, 0, h + 0.5, {tint:steen}); });   // trapwangen
+    // zuilen en een kroonlijst erboven
+    [-5.6, -2.0, 2.0, 5.6].forEach(x => { const zc = zT1 - 0.9; B.cilinder('pleister1', x, zc, 0.38, h, h + 6.4, {tint:[1, 0.97, 0.9]}); B.box(x - 0.38, h, zc - 0.38, x + 0.38, h + 6.4, zc + 0.38);
+      B.doos('beton', x - 0.5, zc - 0.5, x + 0.5, zc + 0.5, h, h + 0.3, {tint:steen, geenBots:true}); B.doos('beton', x - 0.5, zc - 0.5, x + 0.5, zc + 0.5, h + 6.4, h + 6.7, {tint:steen, geenBots:true}); });
+    B.doos('beton', -6.6, zE, 6.6, zT1 - 0.2, h + 6.7, h + 7.6, {tint:[0.92, 0.9, 0.86], geenBots:true}); B.doos('beton', -6.9, zE, 6.9, zT1 + 0.05, h + 7.6, h + 7.85, {tint:steen, geenBots:true});
+    const E = kGevel(B, R, {x0:-HW, z0:zE, x1:HW, z1:zE, n:[0, 1], H:14, mat:'gevel_wit', dy:h, kamerW:1.2, deuren:[8.44, 9.56, 3.0, 15.0], hoofd:[8.44, 9.56],
+      ramen:[[5.6, h], [12.4, h], [1.6, 4.6], [4.6, 4.6], [7.5, 4.6], [10.5, 4.6], [13.4, 4.6], [16.4, 4.6], [3, 8.4], [6, 8.4], [9, 8.4], [12, 8.4], [15, 8.4]]});
+    B.doos('beton', -HW, zE, HW, zE + 0.5, 13.4, 14.2, {tint:steen, geenBots:true});
     zw('baksteen', -HW, oz + 4, HW, oz + 4, 7);
-    const props = [kProp(B, R, 'muurtje', -3.2, zW1 - 1.6, {as:'x'}), kProp(B, R, 'muurtje', 3.4, zW1 - 2, {as:'x'})].filter(Boolean);
-    ST.push({x:0, z:oz, naam:'TOWN HALL', lucht:true, breed:3, props, wagZ:[zW1 + 0.6 - oz, zW0 - 0.6 - oz], plek:kRaamPlekken(L.ramen.concat(Rr.ramen, E.ramen), c => c[1] < oz - 5),
+    const props = [kProp(B, R, 'muurtje', -3.4, zW1 - 1.0, {as:'x'}), kProp(B, R, 'muurtje', 3.6, zW1 - 1.1, {as:'x'})].filter(Boolean);
+    const grondH = (x, z) => { const ax = Math.abs(x); if (ax <= PW && z <= zT1 && z >= zE - 3.2) return h; if (ax <= TW && z < zT0 && z > zT1) return Math.min(NS, Math.ceil((zT0 - z)/SD))*SH; return 0; };
+    ST.push({x:0, z:oz, naam:'TOWN HALL', lucht:true, breed:3, props, grondH, maxSpawn:16.5, spawnMax:7, wagZ:[zW1 + 0.6 - oz, zW0 - 0.6 - oz], plek:kRaamPlekken(L.ramen.concat(Rr.ramen, E.ramen), c => c[1] < oz - 5),
       spawns:dS(L.deuren.concat(Rr.deuren, E.deuren), 0, oz, [{p:[-16, zW1 + 1.5], via:[[-6, zW1 + 1.5]]}, {p:[16, zW0 - 1.5], via:[[6, zW0 - 1.5]]}])}); }
 
   { const lu = B.extra[0]; ST.forEach(S => { if (S.lucht && Math.abs(S.z) > 150){ const m = lu.clone(); m.position.set(S.x, 0, S.z); B.extra.push(m); } }); }   // elke buitenset zijn eigen hemel (koepel is 320 m)
@@ -2352,7 +2372,7 @@ KWERELD.basis = (T, R, seed) => {
 </script>
 <script>
 /* ================= REGELKNOPPEN ================= */
-const VERSIE = "v223";
+const VERSIE = "v224";
 const BOOG    = 180;   // hoeveel graden breed een panorama is (links-rechts)
 const OOG     = 1.6;   // ooghoogte waarmee het plaatje is "gefotografeerd" (m)
 const STRAAL  = 30;    // afstand van de gebogen wand (m)
@@ -2494,7 +2514,7 @@ AFRAME.registerComponent('stad', {
     const sch = (W.scheid || []).map(s => s.as === 'x' ? {as:'x', w:s.w - o[0], a0:s.a0 - o[1], a1:s.a1 - o[1], open:s.open.map(r => [r[0] - o[1], r[1] - o[1]])}
                                                      : {as:'z', w:s.w - o[1], a0:s.a0 - o[0], a1:s.a1 - o[0], open:s.open.map(r => [r[0] - o[0], r[1] - o[0]])});
     this.kaartS = {W, S, o, naam:S.naam, breed:S.breed, wagZ:S.wagZ, mg:S.mg ? {x:S.mg[0], z:S.mg[1]} : null, binnen:!!S.binnen, geenWagens:!!S.geenWagens, lucht:!!S.lucht, tank:!!S.tank, geenMuur:!!S.geenMuur,
-      plekken, scheid:sch, spawns:kAanvulRT(this.T, W, S, (S.spawns || []).filter(s => !this.achterBlok(blok, s.p))).map(s => ({p:v(s.p), via:(s.via || []).map(v), deur:s.deur || null, dicht:!!s.dicht}))};
+      plekken, scheid:sch, spawns:kAanvulRT(this.T, W, S, (S.spawns || []).filter(s => !this.achterBlok(blok, s.p))).map(s => ({p:v(s.p), via:(s.via || []).map(v), deur:s.deur || null, dicht:!!s.dicht, hoofd:!!s.hoofd}))};
     const A = this.atmos = KATMOS[W.soort] || null;
     this.lichtZet(S.licht ? S.licht[0] : S.binnen ? 0.6 : A ? A.licht[0] : 1, S.licht ? S.licht[1] : S.binnen ? 0.5 : A ? A.licht[1] : 1, A ? A.kleur : null);
     const mi = A ? (S.binnen ? A.binnenMist : A.mist) : null;
@@ -5199,7 +5219,8 @@ AFRAME.registerComponent('zombies', {
     if (sig !== this.vastSig){ this.vastSig = sig; this.vastT = 0; this.vastDuw = false; return; }
     this.vastT = (this.vastT || 0) + s;
     L.forEach(z => { const ai = z.ai; if (!ai) return;                     // zwevende soldaten (van touw/laadbak geduwd) weer op de grond
-      if ((ai.y0 || 0) > 0.4 && !['touw','bak','deur','mg','mgVuur'].includes(ai.staat) && ai.soort !== 'deur' && !ai.vast) ai.y0 = 0; });
+      if ((ai.y0 || 0) > 0.4 && !['touw','bak','deur','mg','mgVuur'].includes(ai.staat) && ai.soort !== 'deur' && !ai.vast){ const K = this.kaartNu(), Hf = K && K.S && K.S.grondH;   /* v224: op een bordes/trap mag hij hoger staan */
+        ai.y0 = Hf ? Math.min(ai.y0, Hf(z.grp.position.x + K.o[0], z.grp.position.z + K.o[1])) : 0; } });
     if (this.vastT > 20 && !this.vastDuw){ this.vastDuw = true;               // iedereen die zich verstopt komt eruit
       L.forEach(z => { const ai = z.ai; if (!ai || ['touw','bak','deur','mg','mgVuur'].includes(ai.staat) || ai.soort === 'deur' || ai.vast) return;
         if (z.team) this.uitTeam(z);
@@ -6425,6 +6446,8 @@ AFRAME.registerComponent('zombies', {
       bw = rb.getWorldQuaternion(new T.Quaternion()), pw = rb.parent.getWorldQuaternion(new T.Quaternion()); rb.quaternion.copy(pw.invert().multiply(q.multiply(bw))); rb.updateMatrixWorld(true); }
     // hoogte: achter dekking gehurkt (en de rest wegzakken), anders zoals de 2D-soldaat
     const hurkDekking = ai.staat === 'dekking' ? 0.62 : ai.staat === 'arcade' ? 1 : 0;   /* gehurkt is gehurkt: niet de grond in zakken */
+    { const K = this.kaartNu(), Hf = K && K.S && K.S.grondH; if (Hf && !ai.raamSniper && !ai.vast && !ai.absVal && !z.dood && !['toren','deur','abseil','touw','bak','put','rijder','mg','mgVuur'].includes(ai.staat) && (ai.y0 || 0) < 1.5){   /* v224: trap en bordes */
+        const yd = Hf(g.position.x + K.o[0], g.position.z + K.o[1]), y = ai.y0 || 0; ai.y0 = y + Math.max(-s*5, Math.min(s*5, yd - y)); } }
     g.position.y = (ai.y0 || 0) - Math.max(0, zak - hurkDekking) + this.reactie(z, s);
     g.rotation.z = z.nekT ? Math.sin(z.t*5.5)*0.09 : (z.mank && S.snel > 0.2 ? Math.max(0, Math.sin(z.t*5.2))*0.16*(z.mank === 'L' ? 1 : -1) : 0);   // hinken: zakt door op het zere been
     g.rotation.x = 0;
@@ -7142,7 +7165,7 @@ AFRAME.registerComponent('zombies', {
   /* BREACH: een zichtbare deur vliegt eruit (rook, klap), de zware man stapt naar buiten, twee schildmannen erachter */
   breachKomt(B){ const K = this.kaartNu(), T = this.T; if (!K) return false; const hk = e => Math.atan2(Math.abs(e[0]), -e[1]);
     const L = (K.spawns || []).filter(q => q.deur && q.via && q.via.length && hk(q.p) < 0.9 && hk(q.via[0]) < 0.9 && !(q.slecht >= 2)); if (!L.length) return false;
-    const q = L[((this.lvlNr || 1)*7 + (this.waveNr || 0)) % L.length], dp = new T.Vector3(q.via[0][0], 0.4, q.via[0][1]);
+    const Lh = L.filter(q => q.hoofd), q = Lh.length ? Lh[((this.lvlNr || 1)*7) % Lh.length] : L[((this.lvlNr || 1)*7 + (this.waveNr || 0)) % L.length], gh = K.S && K.S.grondH ? K.S.grondH(q.via[0][0] + K.o[0], q.via[0][1] + K.o[1]) : 0, dp = new T.Vector3(q.via[0][0], 0.4 + gh, q.via[0][1]);   /* v224 */
     this.fxStart && this.fxStart('rook', dp, 1.1, 1.4); this.boem && this.boem(0.5); this.knal && this.knal(1.4); this.melding('BREACH! ' + B.naam, '#ff3a2a');
     const z = this.spawnOp(q, {soort:'zwaar', baas:B}); if (z && z.ai) z.ai.arcade = false;
     for (let i = 1; i <= (B.escort || 0); i++) this.wq.push({t:this.wt + 0.8*i, geenSoldaat:true, f:() => { this.spawnOp(q, {schild:true}, i); }});
