@@ -10822,6 +10822,7 @@ AFRAME.registerComponent('zombies', {
         if (z.ai && !z.ai.gevallen){ z.ai.gevallen = true;           // net dood: uit de heli vallen / achter de dekking blijven
           if (z.handGranaat) this.werpLaatVallen(z);                    // granaat valt bij zijn voeten
           if (z.ai.staat === 'abseil'){ this.absTouwLos(z); z.ai.absVal = true; z.ai.y0 = 0; }
+          if (z.ai.staat === 'deur' || z.ai.soort === 'deur'){ z.ai.absVal = true; z.ai.y0 = 0; z.ai.heli = null; const ik = this.el.camera.getWorldPosition(new this.T.Vector3()), v = ik.sub(z.grp.position).setY(0); if (v.lengthSq() > 0.01) z.grp.position.addScaledVector(v.normalize(), 0.7); }   /* v221: deurschutter valt uit de deuropening naar beneden */
           if (z.baasLaserM) z.baasLaserM.visible = false;   /* v203: rode laser weg als de baas valt */   /* v201: laat het touw los en valt naar beneden */
           if (z.ai.putHand){ if (z.s3d) z.s3d.grijp = z.s3d.grijp2 = null; z.ai.putHand.forEach(o => o.removeFromParent()); z.ai.putHand = null; }
           if (!z.s3d && (z.ai.soort === 'deur' || (z.ai.y0 || 0) > 0.4)){ z.hop = g.position.y + 0.3; g.position.y = 0; z.basis = -0.02; z.lv = z.lv || new T.Vector3(); z.lv.x += (Math.random()-0.5)*1.5; z.lv.y = Math.max(z.lv.y, 1); }
