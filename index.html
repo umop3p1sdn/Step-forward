@@ -2463,7 +2463,7 @@ KWERELD.basis = (T, R, seed) => {
 </script>
 <script>
 /* ================= REGELKNOPPEN ================= */
-const VERSIE = "v238";
+const VERSIE = "v239";
 const BOOG    = 180;   // hoeveel graden breed een panorama is (links-rechts)
 const OOG     = 1.6;   // ooghoogte waarmee het plaatje is "gefotografeerd" (m)
 const STRAAL  = 30;    // afstand van de gebogen wand (m)
@@ -4701,6 +4701,61 @@ AFRAME.registerComponent('zombies', {
     this.wagens = (this.wagens || []).filter(w => !w.weg);
     this.helis = (this.helis || []).filter(h => { if (h.weg){ (h.lijnen || []).forEach(l => l.removeFromParent()); this.heliStil(h); } return !h.weg; });
   },
+  /* ---------- v239: achtergrond-gebeurtenissen (niet om op te schieten, wel om naar te kijken) ---------- */
+  decorWeg(){ (this.decors || []).forEach(d => { d.weg = true; if (d.g) d.g.removeFromParent(); }); this.decors = []; this._dT = 14 + Math.random()*10; },
+  decorTick(s){ const st = this.el.components.stad, K = this.kaartNu();
+    this.decors = (this.decors || []).filter(d => { if (!d.weg) d.tick(s); return !d.weg; });
+    if (this.modus !== 'lvl' || !st || st.fase !== 'open' || !K || !K.lucht || K.binnen || this.introW || this.actie) return;
+    if ((this._dT = (this._dT ?? 16) - s) > 0 || this.decors.length) return; this._dT = 26 + Math.random()*24;
+    const W = this.el.components.stad, soort = (W && W.kaartW && W.kaartW.soort) || '', binnenstad = /dorp|stad|oud|hotel/.test(soort);
+    const lijst = ['vliegtuig', 'jets', 'inslag', 'jeep', 'jeep'].concat(binnenstad ? ['jeep'] : ['inslag']).sort(() => Math.random() - 0.5);
+    for (const k of lijst) if (this['decor_' + k] && this['decor_' + k]()){ this.logboek && this.logboek('achtergrond: ' + k); break; } },
+  decorToestel(jet){ const T = this.T, g = new T.Group(), m = new T.MeshLambertMaterial({color:jet ? 0x59616a : 0x8a8f96}), d = new T.MeshLambertMaterial({color:0x2a2e33});
+    const romp = new T.Mesh(new T.CylinderGeometry(jet ? 0.55 : 1.1, jet ? 0.3 : 0.8, jet ? 9 : 16, 10), m); romp.rotation.z = Math.PI/2; g.add(romp);
+    const neus = new T.Mesh(new T.ConeGeometry(jet ? 0.55 : 1.1, jet ? 2.2 : 2.4, 10), m); neus.rotation.z = -Math.PI/2; neus.position.x = jet ? 5.6 : 9.2; g.add(neus);
+    const vl = new T.Mesh(new T.BoxGeometry(jet ? 3.2 : 3.4, 0.18, jet ? 8 : 18), m); vl.position.x = jet ? -0.8 : 0.5; g.add(vl);
+    const st2 = new T.Mesh(new T.BoxGeometry(jet ? 2 : 2.6, jet ? 2.2 : 3.2, 0.16), d); st2.position.set(jet ? -3.8 : -7.2, jet ? 1.1 : 1.6, 0); g.add(st2);
+    const hs = new T.Mesh(new T.BoxGeometry(1.8, 0.14, jet ? 3.6 : 6), m); hs.position.set(jet ? -3.9 : -7, 0.2, 0); g.add(hs);
+    if (!jet) [-4.5, 4.5].forEach(zz => { const mo = new T.Mesh(new T.CylinderGeometry(0.55, 0.55, 2.4, 8), d); mo.rotation.z = Math.PI/2; mo.position.set(1.4, -0.6, zz); g.add(mo); });
+    g.traverse(o => { if (o.material) o.material.fog = false; }); this.sc.add(g); return g; },
+  luchtHoek(az){ const T = this.T, ik = this.el.camera.getWorldPosition(new T.Vector3());   /* v239: laagste hoek (graden) waarop je vrije lucht ziet in richting az */
+    for (let e = 2; e <= 70; e += 3){ const r = e*Math.PI/180, d = new T.Vector3(Math.sin(az)*Math.cos(r), Math.sin(r), -Math.cos(az)*Math.cos(r)); if (!this.kaartSegZ(ik, ik.clone().addScaledVector(d, 160))) return e; } return 80; },
+  decor_vliegtuig(){ const T = this.T, ik = this.el.camera.getWorldPosition(new T.Vector3()), sd = Math.random() < 0.5 ? -1 : 1, e = Math.max(this.luchtHoek(0), this.luchtHoek(-0.35), this.luchtHoek(0.35)); if (e > 55) return false;
+    const g = this.decorToestel(false), zz = 70, hY = ik.y + Math.tan((e + 9)*Math.PI/180)*zz;   /* door het stuk lucht dat je ziet, dan achter de daken neer */
+    const a = new T.Vector3(ik.x - sd*90, hY + 14, ik.z - zz), b = new T.Vector3(ik.x + sd*(20 + Math.random()*25), 0, ik.z - zz - 40 - Math.random()*20), v = b.clone().sub(a), L = v.length(); v.normalize();
+    g.position.copy(a); g.scale.x = sd; g.rotation.z = sd*Math.atan2(-v.y, Math.abs(v.x))*-1; this.woesj();
+    const d = {g, t:0, rook:0, tick:s => { d.t += s; if (!d.neer){ g.position.addScaledVector(v, 30*s); g.rotation.x += sd*s*0.25;
+        if ((d.rook -= s) <= 0){ d.rook = 0.06; this.rookPluim(g.position.clone().addScaledVector(v, -6), 3.2, 5); if (Math.random() < 0.5) this.fxStart('vuur', g.position.clone().addScaledVector(v, -3).add(new T.Vector3(0, 0, (Math.random() - 0.5)*6)), 2.2, 0.35); }
+        if (g.position.y <= 1.5 || d.t > L/30 + 1){ d.neer = g.position.clone().setY(0); g.removeFromParent(); this.vuurbal(d.neer.clone().setY(6), 16); this.vuurbal(d.neer.clone().setY(16), 14); this.boem(0.7); this.tril && ['handL', 'handR'].forEach(h => this.tril(h, 0.3, 120)); d.t = 0; } }
+      else { if ((d.rook -= s) <= 0){ d.rook = 0.18; { const hh = Math.min(85, 8 + d.t*9); this.rookPluim(d.neer.clone().add(new T.Vector3((Math.random() - 0.5)*8, hh*(0.4 + Math.random()*0.6), 0)), 12 + hh*0.15, 10); }   /* rookkolom groeit boven de daken uit */ if (d.t < 8) this.fxStart('vuur', d.neer.clone().add(new T.Vector3((Math.random() - 0.5)*8, 1 + Math.random()*3, 0)), 4, 0.6); }
+        if (d.t > 26) d.weg = true; } }};
+    (this.decors = this.decors || []).push(d); return true; },
+  decor_jets(){ const T = this.T, ik = this.el.camera.getWorldPosition(new T.Vector3()), sd = Math.random() < 0.5 ? -1 : 1, e = this.luchtHoek(0); if (e > 60) return false; const dz = 30 + Math.random()*15, z0 = ik.z - dz, y = ik.y + Math.tan((e + 10)*Math.PI/180)*dz;
+    const J = [0, 1].map(i => { const g = this.decorToestel(true); g.scale.x = sd; g.position.set(ik.x - sd*(150 + i*14), y + i*2, z0 - i*8); return g; });
+    const d = {g:null, t:0, tick:s => { d.t += s; J.forEach(g => g.position.x += sd*70*s); if (!d.knal && Math.abs(J[0].position.x - ik.x) < 40){ d.knal = true; this.boem(0.35); this.woesj(); }
+      if (d.t > 4.8){ J.forEach(g => g.removeFromParent()); d.weg = true; } }};
+    d.g = {removeFromParent:() => J.forEach(g => g.removeFromParent())}; (this.decors = this.decors || []).push(d); return true; },
+  decor_inslag(){ const T = this.T, ik = this.el.camera.getWorldPosition(new T.Vector3()), n = 3 + (Math.random()*3|0), sd = Math.random() < 0.5 ? -1 : 1;
+    const P = []; for (let k = 0; k < 40 && P.length < n; k++){ const az = (Math.random() - 0.5)*1.3, dd = 11 + Math.random()*30, q = new T.Vector3(ik.x + Math.sin(az)*dd, 0.4, ik.z - Math.cos(az)*dd); if (!this.kaartSegZ(ik, q) && !this.kaartSegZ(q.clone().setY(1.0), q.clone().setY(0.2))) P.push(q.setY(0)); }   /* alleen op grond die je ziet */
+    if (P.length < 2) return false; P.sort((a, b) => sd*(a.x - b.x));
+    const d = {g:null, t:0, i:0, tick:s => { d.t += s; while (d.i < P.length && d.t > d.i*0.7){ const p = P[d.i++]; this.vuurbal(p.clone().setY(2), 5); this.rookPluim(p.clone().setY(3), 6, 8); this.boem(0.25); }
+      if (d.t > P.length*0.7 + 1) d.weg = true; }};
+    (this.decors = this.decors || []).push(d); return true; },
+  decor_jeep(){ const T = this.T, ik = this.el.camera.getWorldPosition(new T.Vector3()), P = this.props.jeep; if (!P) return false;
+    const vh = this.kaartSegZ(ik.clone().setY(2.0), ik.clone().setY(2.0).add(new T.Vector3(0, 0, -60))), D = vh ? vh.d : 60; if (D < 10) return false;   /* hoe diep is het plein voor je */
+    for (let poging = 0; poging < 8; poging++){ const z = ik.z - 7 - Math.random()*Math.max(0.5, D*0.85 - 7), sd = Math.random() < 0.5 ? -1 : 1, mid = new T.Vector3(ik.x + (Math.random() - 0.5)*4, 1.0, z);
+      if (this.kaartSegZ(ik.clone().setY(2.0), mid.clone().setY(2.0))) continue;
+      const ver = (r) => { const e = mid.clone().add(new T.Vector3(r*40, 0, 0)), h = this.kaartSegZ(mid, e); return h ? (h.d ?? mid.distanceTo(h.p || e)) : 40; };
+      const dk = ver(sd), dt = ver(-sd); if (dk < 5 || dk > 34 || dt < 3 || dk + dt < 11) continue;
+      { const xa = mid.x - sd*Math.min(dt - 1.8, 16), xb = mid.x + sd*(dk - P.w*0.45), zie = u => !this.kaartSegZ(ik, new T.Vector3(xa + (xb - xa)*u, 1.5, z));   /* de hele rit en de klap moeten te zien zijn */
+        if (!zie(1) || [0, 0.25, 0.5, 0.75].filter(zie).length < 3) continue; }
+      const romp = this.propMesh('jeep', {mat:P.mat.clone()}), g = new T.Group(); g.add(romp); const spiegel = ((P.i && P.i.neus_kant) === 'L') === (sd > 0); if (spiegel) romp.scale.x = -1;
+      const x0 = mid.x - sd*Math.min(dt - 1.8, 16), x1 = mid.x + sd*(dk - P.w*0.45); g.position.set(x0, P.h/2, z); this.sc.add(g); g.traverse(o => { if (o.material) o.material.fog = false; });
+      const d = {g, t:0, tick:s => { d.t += s; if (!d.boem){ g.position.x += sd*15*s; g.position.y = P.h/2 + Math.abs(Math.sin(d.t*14))*0.04; if (Math.random() < s*8) this.rookPluim(g.position.clone().add(new T.Vector3(-sd*P.w*0.5, -P.h*0.3, 0)), 0.6, 1.2);
+          if ((g.position.x - x1)*sd >= 0){ d.boem = true; const p = g.position.clone(); this.ontplof(p.clone().setY(1), 3.6, 0.9); this.vuurbal(p.clone().setY(2.2), 4); this.inStukken(romp, 'jeep'); g.removeFromParent(); d.p = p; d.t = 0; } }
+        else { if (Math.random() < s*10) this.fxStart('vuur', d.p.clone().add(new T.Vector3((Math.random() - 0.5)*2, 0.6 + Math.random(), 0)), 1.6, 0.5); if (Math.random() < s*6) this.rookPluim(d.p.clone().setY(2.5), 2.2, 4); if (d.t > 9) d.weg = true; } }};
+      (this.decors = this.decors || []).push(d); return true; }
+    return false; },
   heliKapot(h){
     const kant = h.g.position.x > 0 ? 1 : (h.g.position.x < 0 ? -1 : (Math.random() < 0.5 ? -1 : 1));
     h.kapot = true; h.staat = 'neer'; h.vy = 0.5; h.vx = kant*(3 + Math.random()*2.5); h.spin = 0; h.kant = kant; h.uitBeeld = false;
@@ -4977,7 +5032,7 @@ AFRAME.registerComponent('zombies', {
     if (this.overleden){ this.doodTick(s); return; }
     { const sf = this.el.components.stad; if (sf && this.modus === 'lvl' && sf.fase !== 'open' && PLEKKEN[sf.doel ?? sf.i] && PLEKKEN[sf.doel ?? sf.i].kaart) return; }
     { const so = this.el.components.stad; if (this.modus === 'lvl' && so && so.fase === 'open' && so.kaartNu() && this.onwStand !== so.i && this.wt > 0.5){ this.onwStand = so.i; if (!this.arcadeAan()) this.zetOnwetend(); } }   /* arcade: geen rondhangers, alles volgens het script */
-    this.sniperVeeg(false); this.focFxTick && this.focFxTick(s); this.dirTick(s); const D = this.modus === 'lvl' && this.dir; const FOC = this.focusTick ? this.focusTick(s) : false;   /* v213 */
+    this.sniperVeeg(false); this.decorTick && this.decorTick(s); this.focFxTick && this.focFxTick(s); this.dirTick(s); const D = this.modus === 'lvl' && this.dir; const FOC = this.focusTick ? this.focusTick(s) : false;   /* v213 */
     if (!FOC) this.wt += s*(D ? (D.fase === 'rust' && !this.arcadeAan() ? 0 : D.kalm > 6 ? 1.8 : 1) : 1);
     const arc = this.arcadeAan && this.arcadeAan();
     if (arc){ const B = this.beat || (this.beat = {fase:'vol', t:0}), lev = this.levend(), mx = this.maxNu(); B.fase = 'vol';
@@ -5028,7 +5083,7 @@ AFRAME.registerComponent('zombies', {
     const dood = this.lijst.filter(q => q.dood && q.grp && q.grp.parent && !q.wagen); if (dood.length <= 6) return;
     for (const q of dood.slice(0, dood.length - 6)){ if (q.s3d && q.s3d.rag && !q.s3d.rag.slaap && q.s3d.rag.t < 6) continue; q.grp.removeFromParent(); this.darmWeg && this.darmWeg(q); q.opgeruimd = true; }
     this.lijst = this.lijst.filter(q => !q.opgeruimd); },
-  opruimen(){ this.sniperVeeg && this.sniperVeeg(true);   // wrakken en lijken van twee waves terug weg, dekking blijft
+  opruimen(){ this.sniperVeeg && this.sniperVeeg(true); this.decorWeg && this.decorWeg();   // wrakken en lijken van twee waves terug weg, dekking blijft
     this.lijst.filter(z => z.dood).forEach(z => { z.grp.removeFromParent(); this.darmWeg(z); }); this.lijst = this.lijst.filter(z => !z.dood);   /* v210: lijken weg */
     (this.los || []).forEach(l => l.o.removeFromParent()); this.los = []; (this.vliegt || []).forEach(p => p.g.removeFromParent()); this.vliegt = []; this.spuiters = [];
     if (this.plas) this.plas.count = 0; if (this.schroei) this.schroei.count = 0;
@@ -7673,7 +7728,7 @@ AFRAME.registerComponent('zombies', {
     else if (a === 'log'){ this.logTonen(); }
     else if (a === 'hoofd') this.terugMenu(); },
   terugMenu(){                           // terug naar het hoofdmenu, zonder herladen (je blijft in VR)
-    this.introWeg && this.introWeg(); this.logboek('terug naar hoofdmenu · ' + this.staatKort()); this.testWeg(); this.wachtWeg(); this.nieuwVrij = []; this.doorOk = false; this.pauzeMenuWeg(); this.gepauzeerd = false; this.pauzeBord(false);
+    this.introWeg && this.introWeg(); this.decorWeg && this.decorWeg(); this.logboek('terug naar hoofdmenu · ' + this.staatKort()); this.testWeg(); this.wachtWeg(); this.nieuwVrij = []; this.doorOk = false; this.pauzeMenuWeg(); this.gepauzeerd = false; this.pauzeBord(false);
     if (this.vastG && this.vastG.m) this.vastG.m.removeFromParent(); this.vastG = null; this.boogZie && this.boogZie(false);
     this.leegOorlog(true); this.wq = [];
     (this.vliegt || []).forEach(p => p.g && p.g.removeFromParent()); this.vliegt = []; (this.tonnen || []).forEach(t => t.g.removeFromParent()); this.tonnen = []; this.tonK = null;
