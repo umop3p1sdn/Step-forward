@@ -2352,7 +2352,7 @@ KWERELD.basis = (T, R, seed) => {
 </script>
 <script>
 /* ================= REGELKNOPPEN ================= */
-const VERSIE = "v221";
+const VERSIE = "v223";
 const BOOG    = 180;   // hoeveel graden breed een panorama is (links-rechts)
 const OOG     = 1.6;   // ooghoogte waarmee het plaatje is "gefotografeerd" (m)
 const STRAAL  = 30;    // afstand van de gebogen wand (m)
@@ -2831,6 +2831,7 @@ function maakLevels(){
   });
 }
 const LEVELS = maakLevels();
+const WAPEN_INTRO = {3:{w:'shotgun', naam:'SHOTGUN', kant:'LEFT', kl:'#ffd040'}, 5:{w:'auto', naam:'MP5', kant:'RIGHT', kl:'#7dff7a', extra:'great against choppers'}};   /* v223 */
 // teams: formaties (x opzij, achteruit in m; 0 = teamleider vooraan), om de beurt dekken, schild voorop
 const TEAM = {wig:[[0, 0], [-1.7, 1.5], [1.7, 1.5], [-3.2, 3.0]], rij:[[0, 0], [0.3, 1.4], [-0.3, 2.8], [0.3, 4.2]],
               schildRij:[[0, 0], [0.14, 0.62], [-0.14, 1.24], [0.14, 1.86]], bound:[4.5, 7.5]};
@@ -3041,14 +3042,14 @@ AFRAME.registerComponent('zombies', {
     this.logInit();
     ['handL','handR'].forEach(id => { const h = document.getElementById(id);
       h.addEventListener('thumbstickdown', () => { if (!this.gestart) return; if (id === 'handL') this.pauzeWissel(); else this.pauzeMenuWissel(); });   // links indrukken = pauze, rechts = menu
-      h.addEventListener('triggerdown', () => { if (!this.gestart){ this.menuKies(id); return; } if (this.pauzeM){ this.pauzeKies(id); return; } if (this.gepauzeerd) return; if (this.wachtKnop){ this.doorGaan(); return; } if (id !== this.gunHand){ this.granPak(id, 'boog'); return; } this.vuurt[id] = true; this.vuur(id); });   // vrije hand: trekker = granaat met boog
+      h.addEventListener('triggerdown', () => { if (!this.gestart){ this.menuKies(id); return; } if (this.pauzeM){ this.pauzeKies(id); return; } if (this.gepauzeerd || this.introW) return; if (this.wachtKnop){ this.doorGaan(); return; } if (id !== this.gunHand){ this.granPak(id, 'boog'); return; } this.vuurt[id] = true; this.vuur(id); });   // vrije hand: trekker = granaat met boog
       h.addEventListener('triggerup',   () => { this.vuurt[id] = false; if (this.gestart) this.granLos(id, 'boog'); });   // loslaten = gooien langs de boog
       ['abuttondown','bbuttondown','xbuttondown','ybuttondown'].forEach(k => h.addEventListener(k, () => { if (!this.gestart) return;
         if (!this.gepauzeerd && id !== this.gunHand && (k === 'abuttondown' || k === 'xbuttondown')){ this.ultWissel(); return; }   /* v193: onderste knop vrije hand (A/X): slow motion */
         if (!this.gepauzeerd && id !== this.gunHand && (k === 'bbuttondown' || k === 'ybuttondown')){ this.laserZien = !this.laserZien; this.tik(); return; }   /* bovenste knop vrije hand (B/Y): laserlijnen aan/uit */
         if (this.gepauzeerd || id !== this.gunHand) return;                      // knoppen op je vrije hand: niets
         if (this.wapen[this.gunHand] === 'pistool') this.herladen(); else this.kies(this.gunHand, 'pistool'); }));   // pistool in de hand: knop = snel herladen
-      h.addEventListener('gripdown', () => { if (this.gestart && !this.gepauzeerd && id !== this.gunHand && this.steunDicht(id)){ this.steun = id; this.tril && this.tril(id, 0.25, 30); } else if (this.gestart && !this.gepauzeerd && id !== this.gunHand) this.granPak(id, 'zwaai'); else if (this.gestart && !this.gepauzeerd && id === this.gunHand) this.onderVuur(id); });   // vrije hand: granaat pakken
+      h.addEventListener('gripdown', () => { if (this.introW) return; if (this.gestart && !this.gepauzeerd && id !== this.gunHand && this.steunDicht(id)){ this.steun = id; this.tril && this.tril(id, 0.25, 30); } else if (this.gestart && !this.gepauzeerd && id !== this.gunHand) this.granPak(id, 'zwaai'); else if (this.gestart && !this.gepauzeerd && id === this.gunHand) this.onderVuur(id); });   // vrije hand: granaat pakken
       h.addEventListener('gripup', () => { if (this.steun === id){ this.steun = null; return; } if (this.gestart) this.granLos(id, 'zwaai'); });                               // zwaaien en loslaten = gooien
       h.addEventListener('thumbstickmoved', e => {
         if (!this.gestart) return;
@@ -3071,7 +3072,7 @@ AFRAME.registerComponent('zombies', {
       if (this.wachtKnop && (e.code === 'Enter' || e.code === 'Space')){ this.doorGaan(); return; }
       if (k) this.kies(this.gunHand, k); if (e.code === 'KeyG' && !this.gepauzeerd) this.granDesk(); if (e.code === 'KeyP') this.pauzeWissel(); if (e.code === 'KeyM') this.pauzeMenuWissel(); if (e.code === 'KeyB') this.ult(); if (e.code === 'KeyR') this.herladen(); });
     window.addEventListener('mouseup', () => { this.vuurt.muis = false; });
-    const muis = e => { if (e.button !== 0) return; if (!this.gestart && performance.now() - (this.aanraakT || -9e9) < 700) return; this.muisE = e; if (!this.gestart){ this.menuKies('muis', e); return; } if (this.pauzeM){ this.pauzeKies('muis', e); return; } if (this.gepauzeerd) return; if (this.wachtKnop){ this.doorGaan(); return; } if (this.auto) return; this.vuurt.muis = true; this.vuur('muis', e); };
+    const muis = e => { if (e.button !== 0) return; if (!this.gestart && performance.now() - (this.aanraakT || -9e9) < 700) return; this.muisE = e; if (!this.gestart){ this.menuKies('muis', e); return; } if (this.pauzeM){ this.pauzeKies('muis', e); return; } if (this.gepauzeerd || this.introW) return; if (this.wachtKnop){ this.doorGaan(); return; } if (this.auto) return; this.vuurt.muis = true; this.vuur('muis', e); };
     this.el.addEventListener('loaded', () => this.maakEffecten());
     const aanraak = e => { if (this.gestart || !e.touches || !e.touches[0]) return; this.aanraakT = performance.now();   // mobiel: menu met je vinger
       const t = e.touches[0]; this.menuKies('muis', {button:0, clientX:t.clientX, clientY:t.clientY}); };
@@ -4675,6 +4676,7 @@ AFRAME.registerComponent('zombies', {
   waveBegin(){ if (!(this.modus === 'lvl' && this.kaartNu && this.kaartNu())) return this.waveBegin0();   /* v189: zelfde level, zelfde golf = zelfde verloop */
     const o = Math.random, R = this.rngVan((this.lvlNr || 1)*7919 + (this.waveNr || 1)*104729 + 424243);
     Math.random = R; try { this.waveBegin0(); } finally { Math.random = o; }
+    if (this.waveNr === 1 && WAPEN_INTRO[this.lvlNr] && !this.introGezien(WAPEN_INTRO[this.lvlNr].w)){ this.introW = WAPEN_INTRO[this.lvlNr].w; this.introAan = false; this.vuurt = {}; this.logboek('wapen-intro ' + this.introW); }
     (this.wq || []).forEach(e => { const f = e.f, s = (R()*4294967296) >>> 0; e.f = () => { const o2 = Math.random; Math.random = this.rngVan(s); try { return f(); } finally { Math.random = o2; } }; }); },
   waveBegin0(){
     const W = this.wave = this.waveDef(), T = this.T, st = this.el.components.stad; this._sN = 0; this._heliN = 0;
@@ -7537,7 +7539,7 @@ AFRAME.registerComponent('zombies', {
     else if (a === 'log'){ this.logTonen(); }
     else if (a === 'hoofd') this.terugMenu(); },
   terugMenu(){                           // terug naar het hoofdmenu, zonder herladen (je blijft in VR)
-    this.logboek('terug naar hoofdmenu · ' + this.staatKort()); this.testWeg(); this.wachtWeg(); this.nieuwVrij = []; this.doorOk = false; this.pauzeMenuWeg(); this.gepauzeerd = false; this.pauzeBord(false);
+    this.introWeg && this.introWeg(); this.logboek('terug naar hoofdmenu · ' + this.staatKort()); this.testWeg(); this.wachtWeg(); this.nieuwVrij = []; this.doorOk = false; this.pauzeMenuWeg(); this.gepauzeerd = false; this.pauzeBord(false);
     if (this.vastG && this.vastG.m) this.vastG.m.removeFromParent(); this.vastG = null; this.boogZie && this.boogZie(false);
     this.leegOorlog(true); this.wq = [];
     (this.vliegt || []).forEach(p => p.g && p.g.removeFromParent()); this.vliegt = []; (this.tonnen || []).forEach(t => t.g.removeFromParent()); this.tonnen = []; this.tonK = null;
@@ -8604,7 +8606,7 @@ AFRAME.registerComponent('zombies', {
     this.testPaneel(); this.tik && this.tik(); this.tril(this.laatsteHand || 'handR', 0.3, 30); return true; },
   testHerstart(){ for (const sl of this.testSlots || []){ if (sl.z){ sl.z.grp.removeFromParent(); this.lijst = this.lijst.filter(q => q !== sl.z); sl.z = null; } if (sl.label){ sl.label.removeFromParent(); sl.label = null; }
       sl.d = this.testDoel >= 0 ? this.TEST_SOORT[this.testDoel] : this.TEST_SOORT[sl.i0]; this.testSpawn(sl); } },   // naamlabels van de schiettest
-  startMet(id, modus){
+  startMet(id, modus){ this.introWeg && this.introWeg();
     { const SP = this.T.Sprite.prototype; if (!SP._rcVeilig){ const o = SP.raycast; SP.raycast = function(rc, uit){ if (!rc.camera) return; return o.call(this, rc, uit); }; SP._rcVeilig = true; } }   /* sprites in een straal zonder camera: niet crashen */
     if (this.gestart) return; this.testWeg(); if (modus !== 'test') this.levenStop(); this.logboek('startMet ' + id + ' ' + modus); const auto = modus === 'auto'; if (auto) modus = 'lvl'; this.modus = modus || 'demo'; this.lvlNr = this.modus === 'lvl' ? Math.min(LEVELS.length, this.startLvl || 1) : 1;
     if (auto) this.autoStart();
@@ -8736,7 +8738,23 @@ AFRAME.registerComponent('zombies', {
     if (h && h.components.raycaster) h.setAttribute('raycaster', 'lineColor', WAPENS[w].kleur);
     this.melding(this.wapenNaam(w), WAPENS[w].kleur); this.hudVuil = true; this.paneelVuil = true;
     this.tril(id, 0.3, 40);
+    if (this.introW && this.introAan && w === this.introW && id === this.gunHand) this.introKlaar();
   },
+  introGezien(w){ try { return localStorage.getItem('sf_s' + (this.slot || 1) + '_intro_' + w) === '1'; } catch(_){ return false; } },
+  introTick(s){ const st = this.el.components.stad; if (!this.introAan) this.upgradeTick && this.upgradeTick(s); if (this.introAan || !st || st.fase !== 'open' || (this.upBord && this.upBord.visible)) return;   /* eerst de leveltitel uit laten lopen */ this.introAan = true; this.introT0 = this.nu;   /* pas tonen als je op je plek staat */
+    if (this.wapen[this.gunHand] === this.introW) this.kies(this.gunHand, 'pistool'); if (this.mbord) this.mbord.visible = false;
+    const T = this.T, I = Object.values(WAPEN_INTRO).find(q => q.w === this.introW), c = document.createElement('canvas'); c.width = 1024; c.height = 560; const x = c.getContext('2d'), W = 1024, H = 560;
+    x.fillStyle = 'rgba(8,11,13,0.9)'; x.fillRect(0, 0, W, H); x.strokeStyle = I.kl; x.lineWidth = 8; x.strokeRect(4, 4, W - 8, H - 8); x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.font = '900 88px Trebuchet MS, sans-serif'; x.fillStyle = I.kl; x.fillText(I.naam + ' UNLOCKED', W/2, 92);
+    x.font = '800 50px Trebuchet MS, sans-serif'; x.fillStyle = '#ffffff'; x.fillText('push the stick ' + I.kant + ' to use', W/2, 200);
+    if (I.extra){ x.font = '700 40px Trebuchet MS, sans-serif'; x.fillStyle = '#9fd0ff'; x.fillText(I.extra, W/2, 268); }
+    { const cx = W/2, cy = 410, d = I.kant === 'LEFT' ? -1 : 1; x.strokeStyle = '#5a646c'; x.lineWidth = 10; x.beginPath(); x.arc(cx, cy, 92, 0, 6.283); x.stroke(); x.fillStyle = '#3a4248'; x.beginPath(); x.arc(cx, cy, 44, 0, 6.283); x.fill();
+      x.fillStyle = I.kl; x.beginPath(); x.moveTo(cx + d*215, cy); x.lineTo(cx + d*140, cy - 52); x.lineTo(cx + d*140, cy - 20); x.lineTo(cx + d*60, cy - 20); x.lineTo(cx + d*60, cy + 20); x.lineTo(cx + d*140, cy + 20); x.lineTo(cx + d*140, cy + 52); x.closePath(); x.fill(); }
+    const tx = new T.CanvasTexture(c); tx.colorSpace = T.SRGBColorSpace; const B = this.introB = new T.Mesh(new T.PlaneGeometry(1.36, 0.745), new T.MeshBasicMaterial({map:tx, transparent:true, depthTest:false, depthWrite:false})); B.renderOrder = 2960; B.raycast = () => {};
+    const cam = this.el.camera, ik = cam.getWorldPosition(new T.Vector3()), v = new T.Vector3(0, 0, -1).applyQuaternion(cam.getWorldQuaternion(new T.Quaternion())); v.y = 0; v.normalize();
+    B.position.copy(ik).addScaledVector(v, 1.5); B.position.y = ik.y + 0.05; B.lookAt(ik.x, B.position.y, ik.z); this.sc.add(B); this.pling && this.pling(1); this.tril(this.gunHand, 0.5, 120); },
+  introKlaar(){ const w = this.introW; try { localStorage.setItem('sf_s' + (this.slot || 1) + '_intro_' + w, '1'); } catch(_){} this.logboek('wapen-intro klaar ' + w); this.introWeg(); this.tik && this.tik(); },
+  introWeg(){ this.introW = null; this.introAan = false; if (this.introB){ this.introB.removeFromParent(); this.introB.material.map.dispose(); this.introB.material.dispose(); this.introB.geometry.dispose(); this.introB = null; } },
   wapenNaam(w){
     if (this.comboAan() && this.COMBO && this.COMBO[w]){ const t = this.tierVan(w); if (t >= 1 && this.COMBO[w].naam[t - 1]) return this.COMBO[w].naam[t - 1]; }
     if (LVL_NAAM[w]) return LVL_NAAM[w][this.lv(w) - 1];
@@ -10703,6 +10721,7 @@ AFRAME.registerComponent('zombies', {
           if (!BASIS_PLEK.some(b => b[0] === st.i || b[0] === st.doel) && st.fase === 'open') st.gaNaar(BASIS_PLEK[BASIS_VAR_NU][0]); } }
       this.levenTick && this.levenTick(s); return; }   // eerst je hand kiezen
     if (this.gepauzeerd){ this.boogZie && this.boogZie(false); return; }                // pauze: alles staat stil
+    if (this.introW){ this.boogZie && this.boogZie(false); this.introTick(s); return; }   /* v223: wapen-intro: alles staat stil tot je de stick duwt */
     this.wapenUpdate(s);
     const ik = new T.Vector3(); cam.getWorldPosition(ik); ik.y = 0;
     // nieuwe zombies
