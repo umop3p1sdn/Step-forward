@@ -278,7 +278,7 @@ KBouw.prototype = {
       gaten.forEach(g => { if (g.a0 <= p + 1e-4 && g.a1 >= q - 1e-4){ const nw = [];
         iv.forEach(([s, e]) => { if (g.b1 <= s || g.b0 >= e) nw.push([s, e]); else { if (g.b0 > s) nw.push([s, g.b0]); if (g.b1 < e) nw.push([g.b1, e]); } }); iv = nw; } });
       iv.forEach(([s, e]) => { if (e - s < 1e-3) return;
-        zijden.forEach(off => { const A = pt(p, off), B = pt(q, off); this.vlakV(n, A[0], A[1], B[0], B[1], s, e, Object.assign({}, o, {u0:(o.u0 || 0) + p})); });
+        zijden.forEach(off => { const A = pt(p, off), B = pt(q, off); this.vlakV(n, A[0], A[1], B[0], B[1], s, e, Object.assign({}, o, {u0:(o.u0 || 0) + p})); if (s <= 0.06 && s > -0.1 && !o.geenRok) this.vlakV(n, A[0], A[1], B[0], B[1], s - 0.6, s, Object.assign({}, o, {u0:(o.u0 || 0) + p, geenAo:true})); });   /* v252: rok onder de grond */
         if (!o.geenBots){ const bd = Math.max(d, 0.24)/2, A = pt(p, -bd), B = pt(q, bd); this.box(A[0], s, A[1], B[0], e, B[1]); } });
     }
     if (d) gaten.forEach(g => { const nb = o.dagMat || n, of = d/2;
@@ -402,6 +402,7 @@ KBouw.prototype = {
     if (this._atmos && this._soort && !this._aangekleed) try { kAankleden(this, this._soort); } catch(e){ console.warn('aankleden', e); }
     const T = this.T; this._vloer = this.vl.filter(a => !(a[6] && a[6].plafond) && Math.abs(a[5]) < 0.25).map(a => [Math.min(a[1], a[3]), Math.min(a[2], a[4]), Math.max(a[1], a[3]), Math.max(a[2], a[4]), a[0]]); this.vl.forEach(a => this._vlakH(...a)); this.vl = [];
     const g = new T.Group(); let tris = 0;
+    { const bm = new T.Mesh(new T.PlaneGeometry(700, 2600), new T.MeshLambertMaterial({color:0x2a2724})); bm.rotation.x = -Math.PI/2; bm.position.set(0, -1.6, -600); bm.raycast = () => {}; g.add(bm); }   /* v252: donkere bodem onder alles: door een spleet zie je nooit de lucht */
     Object.entries(this.e).forEach(([n, e]) => { if (!e.i.length) return;
       const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.Float32BufferAttribute(e.p, 3)); geo.setAttribute('uv', new T.Float32BufferAttribute(e.u, 2));
       geo.setAttribute('color', new T.Float32BufferAttribute(e.c, 3)); if (e.v.length*3 === e.p.length) geo.setAttribute('vuil', new T.Float32BufferAttribute(e.v, 1)); geo.setIndex(e.i); geo.computeVertexNormals(); geo.computeBoundingSphere();
@@ -2593,7 +2594,7 @@ KWERELD.basis = (T, R, seed) => {
 </script>
 <script>
 /* ================= REGELKNOPPEN ================= */
-const VERSIE = "v251";
+const VERSIE = "v252";
 const BOOG    = 180;   // hoeveel graden breed een panorama is (links-rechts)
 const OOG     = 1.6;   // ooghoogte waarmee het plaatje is "gefotografeerd" (m)
 const STRAAL  = 30;    // afstand van de gebogen wand (m)
@@ -4683,8 +4684,9 @@ AFRAME.registerComponent('zombies', {
     if (s.deur && s.deur.g && s.deur.dicht && !s.deur.trap){ const d = s.deur; d.trap = z; d.doel = d.open = 0; d.g.rotation.y = d.basis ?? d.g.rotation.y; d.b.uit = false; }   /* deur dicht: wordt open getrapt */
     z.ai.post = post; z.ai.deurObj = s.deur || null; z.ai.staat = 'arcade'; z.ai.t = 0.4 + Math.random()*1.2; z.dodelijk = Math.random() < 0.3; },
   hoeken(K){                            // gluurplekken: verstopt achter een hoek, met één stap opzij in beeld (eenmalig per stand berekend)
-    if (K._hoeken) return K._hoeken; const T = this.T, uit = [], oog = this.el.camera.getWorldPosition(new T.Vector3()); oog.y = Math.max(1.35, oog.y);
-    for (let d = 4.5; d <= 11.6; d += 0.55) for (let a = -0.92; a <= 0.92; a += 0.08){   /* alleen binnen 120° */ const p = new T.Vector3(oog.x + Math.sin(a)*d, 0, oog.z - Math.cos(a)*d);
+    if (K._hoeken && K._hkKlaar) return K._hoeken; const T = this.T, uit = K._hoeken || (K._hoeken = []), oog = this.el.camera.getWorldPosition(new T.Vector3()); oog.y = Math.max(1.35, oog.y);
+    if (!K._hkL){ K._hkL = []; for (let d = 4.5; d <= 11.6; d += 0.55) for (let a = -0.92; a <= 0.92; a += 0.08) K._hkL.push([d, a]); K._hkI = 0; }
+    const t0 = performance.now(); for (; K._hkI < K._hkL.length && performance.now() - t0 < 3; K._hkI++){ const [d, a] = K._hkL[K._hkI];   /* alleen binnen 120°; v252: in stukjes */ const p = new T.Vector3(oog.x + Math.sin(a)*d, 0, oog.z - Math.cos(a)*d);
       if (uit.some(q => q.p.distanceTo(p) < 1.7) || !this.kaartVrij(p, 0.42)) continue;   /* niet in of tegen een muur */
       if (!this.kaartSegZ(oog, p.clone().setY(1.5)) || !this.kaartSegZ(oog, p.clone().setY(0.9))) continue;                 // daar zie je hem niet
       const naar = oog.clone().sub(p).setY(0).normalize(), zij = new T.Vector3(-naar.z, 0, naar.x);
@@ -4693,7 +4695,7 @@ AFRAME.registerComponent('zombies', {
         if (this.kaartSegZ(p.clone().setY(1.0), u.clone().setY(1.0)) || this.kaartSegZ(p.clone().setY(0.4), u.clone().setY(0.4))) continue;   // vrij om opzij te stappen
         if (this.kaartSegZ(oog, u.clone().setY(1.5)) || this.kaartSegZ(oog, u.clone().setY(1.05))) continue;                                       // daar wel in beeld
         uit.push({p, uit:u, kant:k}); break; } }
-    return K._hoeken = uit; },
+    if (K._hkI >= K._hkL.length) K._hkKlaar = true; return uit; },
   leunPlek(S, L){ const T = this.T, oog = this.el.camera.getWorldPosition(new T.Vector3()); oog.y = Math.max(1.35, oog.y);   /* hoe ver moet hij opzij om net met bovenlijf en geweer in beeld te komen? */
     const Kb = this.kaartNu(), zoek = hk => { for (let t = 0.1; t <= 0.85; t += 0.08){ const p = S.clone().addScaledVector(L, t); if (!this.kaartVrij(p, 0.22) || (Kb && !this.bladVrij(Kb, S, p, 0.25))) return null;
         const kop = p.clone().addScaledVector(L, 0.32).setY(hk); if (!this.kaartSegZ(oog, kop) && !this.zichtDicht(oog, kop, 0.15)){ const p2 = p.clone().addScaledVector(L, 0.24); return this.kaartVrij(p2, 0.22) ? p2 : p; } } return null; };   /* plus een stukje: schouder en geweer duidelijk in beeld */
@@ -5186,6 +5188,7 @@ AFRAME.registerComponent('zombies', {
     if (this.overleden){ this.doodTick(s); return; }
     { const sf = this.el.components.stad; if (sf && this.modus === 'lvl' && sf.fase !== 'open' && PLEKKEN[sf.doel ?? sf.i] && PLEKKEN[sf.doel ?? sf.i].kaart) return; }
     { const so = this.el.components.stad; if (this.modus === 'lvl' && so && so.fase === 'open' && so.kaartNu() && this.onwStand !== so.i && this.wt > 0.5){ this.onwStand = so.i; if (!this.arcadeAan()) this.zetOnwetend(); } }   /* arcade: geen rondhangers, alles volgens het script */
+    { const Kh = this.kaartNu(); if (Kh && !Kh._hkKlaar && this.modus === 'lvl') this.hoeken(Kh); }   /* v252: hoeken alvast op de achtergrond */
     if (this.zijpad){ this.padTick(s); return; }   /* v247: zijpad bezig; wave 1 wacht */
     this.sniperVeeg(false); this.decorTick && this.decorTick(s); this.focFxTick && this.focFxTick(s); this.dirTick(s); const D = this.modus === 'lvl' && this.dir; const FOC = this.focusTick ? this.focusTick(s) : false;   /* v213 */
     if (!FOC) this.wt += s*(D ? (D.fase === 'rust' && !this.arcadeAan() ? 0 : D.kalm > 6 ? 1.8 : 1) : 1);
@@ -6812,17 +6815,19 @@ AFRAME.registerComponent('zombies', {
   },
   s3dRagTick(z, s){
     const S = z.s3d, R = S.rag, T = this.T; if (!R || R.slaap) return;
+    if (R.t > 2.5 && this._ragN !== this.nu){ this._ragN = this.nu; const wak = this.lijst.filter(q => q.dood && q.s3d && q.s3d.rag && !q.s3d.rag.slaap); if (wak.length > 6) wak.sort((a, b) => b.s3d.rag.t - a.s3d.rag.t).slice(0, wak.length - 6).forEach(q => { if (q.s3d.rag.t > 2.5) q.s3d.rag.slaap = true; }); if (R.slaap) return; }   /* v252: max 6 actieve ragdolls */
     R.t += s; const h = Math.min(s, 1/30), G = ZWAARTE*0.72*h*h, demp = 0.985;   // iets trager vallen: met gevoel
     let beweging = 0;
-    for (const q of R.P){ const v = q.p.clone().sub(q.o).multiplyScalar(demp); if (R.t < 1.2 && v.y > 0 && (q.voet ?? (q.voet = /foot|calf/.test(q.n)))) v.y *= 0.2; q.o.copy(q.p);   /* benen schieten niet omhoog */ q.p.add(v); q.p.y -= G; beweging += v.lengthSq();
+    const v = this._rgV || (this._rgV = new T.Vector3()), dd = this._rgD || (this._rgD = new T.Vector3());
+    for (const q of R.P){ v.copy(q.p).sub(q.o).multiplyScalar(demp); if (R.t < 1.2 && v.y > 0 && (q.voet ?? (q.voet = /foot|calf/.test(q.n)))) v.y *= 0.2; q.o.copy(q.p);   /* benen schieten niet omhoog */ q.p.add(v); q.p.y -= G; beweging += v.lengthSq();
       if (q.p.y < q.r + R.vloer){ q.p.y = q.r + R.vloer; const vx = q.p.x - q.o.x, vz = q.p.z - q.o.z; q.o.x = q.p.x - vx*0.55; q.o.z = q.p.z - vz*0.55; } }   // grond: wrijving
     for (let it=0; it<8; it++){
-      for (const [i, j, L] of R.C){ const a = R.P[i].p, b = R.P[j].p, d = b.clone().sub(a), l = d.length() || 1e-6, f = (l - L)/l*0.5; a.addScaledVector(d, f); b.addScaledVector(d, -f); }
-      for (const [i, j, L] of R.knik){ const a = R.P[i].p, b = R.P[j].p, d = b.clone().sub(a), l = d.length() || 1e-6; if (l >= L) continue; const f = (l - L)/l*0.5; a.addScaledVector(d, f); b.addScaledVector(d, -f); }
+      for (const [i, j, L] of R.C){ const a = R.P[i].p, b = R.P[j].p, d = dd.copy(b).sub(a), l = d.length() || 1e-6, f = (l - L)/l*0.5; a.addScaledVector(d, f); b.addScaledVector(d, -f); }
+      for (const [i, j, L] of R.knik){ const a = R.P[i].p, b = R.P[j].p, d = dd.copy(b).sub(a), l = d.length() || 1e-6; if (l >= L) continue; const f = (l - L)/l*0.5; a.addScaledVector(d, f); b.addScaledVector(d, -f); }
       for (const q of R.P) if (q.p.y < q.r + R.vloer) q.p.y = q.r + R.vloer;
     }
     // botten naar de deeltjes zetten (van boven naar beneden)
-    const zetWereld = (b, q) => { const pq = b.parent.getWorldQuaternion(new T.Quaternion()); b.quaternion.copy(pq.invert().multiply(q)); b.updateMatrixWorld(true); };
+    const pqS = this._rgQ || (this._rgQ = new T.Quaternion()), zetWereld = (b, q) => { const pq = b.parent.getWorldQuaternion(pqS); b.quaternion.copy(pq.invert().multiply(q)); b.updateMatrixWorld(true); };
     const pel = S.bot.pelvis, f = R.F();
     pel.position.copy(pel.parent.worldToLocal(R.P[0].p.clone()));
     const qp = new T.Quaternion().setFromRotationMatrix(f.pel).multiply(R.rust.pelvis.B.clone().invert()).multiply(R.rust.pelvis.q); zetWereld(pel, qp);
@@ -7203,12 +7208,12 @@ AFRAME.registerComponent('zombies', {
     S.kopWeg = false; this.s3dKopWeg(z, dir); },
   s3dKopWeg(z, dir){                    // hoofd ontploft: weg, brokken, fontein uit de nek
     const T = this.T, S = z.s3d, hb = S.bot.Head; if (!hb || S.kopWeg) return; S.kopWeg = true;
-    if (S.kopMesh && S.kopMesh.visible){ const kp = S.kopMesh.getWorldPosition(new T.Vector3()); for (let j=0; j<4; j++){ const v = new T.Vector3(Math.random() - 0.5, Math.random() - 0.3, Math.random() - 0.5); this.s3dKopKnip(z, m => j === 3 || m.clone().sub(kp).dot(v) > 0, new T.Vector3((Math.random() - 0.5)*2, 0, (Math.random() - 0.5)*2)); } S.kopMesh.visible = false; }   /* gezicht-hoofd in brokken */
+    if (S.kopMesh && S.kopMesh.visible){ const kp = S.kopMesh.getWorldPosition(new T.Vector3()); for (let j=0; j<2; j++){ const v = new T.Vector3(Math.random() - 0.5, Math.random() - 0.3, Math.random() - 0.5); this.s3dKopKnip(z, m => j === 1 || m.clone().sub(kp).dot(v) > 0, new T.Vector3((Math.random() - 0.5)*2, 0, (Math.random() - 0.5)*2)); } S.kopMesh.visible = false; }   /* gezicht-hoofd in brokken */
     const wp = hb.getWorldPosition(new T.Vector3()).add(new T.Vector3(0, 0.1, 0));
     const kb = new Map(), kop = I => { let v = kb.get(I); if (v == null){ v = I.namen.indexOf('Head'); kb.set(I, v); } return v; };
     const eruit = this.s3dWeg(z, (I, t) => { const bi = kop(I); for (let a=0;a<3;a++) if (I.dom[I.idx[t*3+a]] !== bi) return false; return true; }, ['Head']);
     // in een paar brokken
-    for (const e of eruit){ const L = e.lijst.sort(() => Math.random() - 0.5), k = 4; for (let j=0;j<k;j++){ const deel = L.filter((_, i) => i % k === j); if (deel.length) this.s3dStuk(z, [{K:e.K, lijst:deel}], new T.Vector3((Math.random()-0.5)*2, 0, (Math.random()-0.5)*2).add(dir || new T.Vector3()), 1.6); } }
+    for (const e of eruit){ const L = e.lijst.sort(() => Math.random() - 0.5), k = 2; for (let j=0;j<k;j++){ const deel = L.filter((_, i) => i % k === j); if (deel.length) this.s3dStuk(z, [{K:e.K, lijst:deel}], new T.Vector3((Math.random()-0.5)*2, 0, (Math.random()-0.5)*2).add(dir || new T.Vector3()), 1.6); } }
     if (S.helmMesh) this.s3dHelmWeg(z, dir);
     hb.children.slice().forEach(ch => { if (ch.userData && ch.userData.box){ ch.userData.box = false; ch.userData.z = null; } });
     for (let i=0;i<3;i++) this.spat(wp, new T.Vector3((Math.random()-0.5)*2, 1, (Math.random()-0.5)*2).normalize(), 16); this.nevel(wp, 0.5);
