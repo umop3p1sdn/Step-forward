@@ -1623,7 +1623,7 @@ KWERELD.oud = (T, R) => {
 
   // 7 · GRACHT: kade met een gracht ertussen; aan de overkant pakhuizen met deuren, luiken en kratten
   { const oz = -700, zW0 = oz - 3.6, zW1 = oz - 7, zE = oz - 11.5; B.vlakH('kinderkop', -12, zW0, 12, oz + 4, 0, {stap:2.2}); B.vlakH('kinderkop', -12, zE, 12, zW1, 0, {stap:2.2});
-    B.vlakH('kleur', -12, zW1, 12, zW0, -0.5, {tint:[0.18, 0.3, 0.32]}); [zW0, zW1].forEach(z => { B.box(-12, -1, z - 0.15, 12, 0.95, z + 0.15); B.doos('beton', -12, z - 0.15, 12, z + 0.15, -0.5, 0.25, {}); });   // kademuren, niemand loopt over het water
+    B.vlakH('kleur', -12, zW1, 12, zW0, -0.5, {tint:[0.18, 0.3, 0.32]}); [zW0, zW1].forEach(z => { B.box(-12, -1, z - 0.15, 12, 0.95, z + 0.15, {zicht:true}); B.doos('beton', -12, z - 0.15, 12, z + 0.15, -0.5, 0.25, {}); });   // kademuren, niemand loopt over het water
     const E = kGevel(B, R, {x0:-12, z0:zE, x1:12, z1:zE, n:[0, 1], H:10, mat:kKies(R, ['baksteen2', 'baksteen5']), deuren:[7, 12, 17], ramen:[[9.5, 3.4], [14.5, 3.4], [12, 6.8], [4.5, 3.4], [19.5, 3.4]]});
     zw('baksteen', -12, oz + 4, -12, zE, 8); zw('baksteen', 12, zE, 12, oz + 4, 8); zw('baksteen', -12, oz + 4, 12, oz + 4, 8);
     const props = [kProp(B, R, 'kratten', -3.6, zW1 - 1.6, {as:'x'}), kProp(B, R, 'pallets', 2.4, zW1 - 2.2, {as:'x'}), kProp(B, R, 'vaten', 6.2, zW1 - 1.4)].filter(Boolean);
@@ -1682,7 +1682,7 @@ KWERELD.kade = (T, R) => {
   const binnen = (xa, za, xb, zb, H, vloer, plaf) => { const r = B.ruimte(xa, zb, xb, za, H, 0.3); B.vlakH(vloer, xa, zb, xb, za, 0.005, {stap:1.4}); B.vlakH(plaf || 'plafond', xa, zb, xb, za, H, {plafond:true, stap:1.5}); return r; };
   const zw = (n, x0, z0, x1, z1, H, o) => B.wand(n, x0, z0, x1, z1, 0, H, Object.assign({dik:0.3}, o || {}));
   const water = (x0, z0, x1, z1) => { B.vlakH('kleur', x0, z0, x1, z1, -0.6, {tint:[0.16, 0.27, 0.3]}); };
-  const rand = (x0, z0, x1, z1) => B.box(Math.min(x0, x1), -1, Math.min(z0, z1), Math.max(x0, x1), 0.95, Math.max(z0, z1));   // onzichtbare kaderand: niemand loopt het water in
+  const rand = (x0, z0, x1, z1) => B.box(Math.min(x0, x1), -1, Math.min(z0, z1), Math.max(x0, x1), 0.95, Math.max(z0, z1), {zicht:true});   // onzichtbare kaderand: niemand loopt het water in
   const cat = (a, b) => ({deuren:a.deuren.concat(b.deuren), ramen:a.ramen.concat(b.ramen)});
   const alle = l => l.reduce(cat, {deuren:[], ramen:[]});
 
@@ -1891,7 +1891,7 @@ KWERELD.woestijn = (T, R) => {
 
   // 7 · OASE: palmen rond een vijver, tenten met ingangen, een put
   { const oz = -700; B.vlakH('zand_foto', -12, oz - 14, 12, oz + 4, 0, {stap:2.4, tint:[1, 1, 1]});   /* v207: oase op zand */
-    B.vlakH('kleur', -3.4, oz - 8, 0.6, oz - 5, 0.02, {tint:[0.15, 0.42, 0.45]}); B.box(-3.4, -0.5, oz - 8, 0.6, 0.95, oz - 5);
+    B.vlakH('kleur', -3.4, oz - 8, 0.6, oz - 5, 0.02, {tint:[0.15, 0.42, 0.45]}); B.box(-3.4, -0.5, oz - 8, 0.6, 0.95, oz - 5, {zicht:true});
     const tent = (x, z, w, kl) => { const g = kGevel(B, R, {x0:x - w/2, z0:z, x1:x + w/2, z1:z, n:[0, 1], H:2.7, mat:'kleur', tint:kl, deuren:[w/2]}); [[-1, 1]].forEach(() => { B.doos('kleur', x - w/2, z - 3, x - w/2 + 0.1, z, 0, 2.7, {tint:kl}); B.doos('kleur', x + w/2 - 0.1, z - 3, x + w/2, z, 0, 2.7, {tint:kl}); B.doos('kleur', x - w/2, z - 3.1, x + w/2, z - 3, 0, 2.7, {tint:kl}); B.doos('kleur', x - w/2 - 0.2, z - 3.1, x + w/2 + 0.2, z + 0.2, 2.7, 2.85, {tint:kl.map(v => v*0.85)}); }); return g; };
     const T1 = tent(-6, oz - 10.5, 3.2, [0.85, 0.78, 0.62]), T2 = tent(5.2, oz - 11.2, 3.4, [0.7, 0.3, 0.22]), T3 = tent(7, oz - 4.6, 2.8, [0.8, 0.7, 0.5]);
     palm(-5.2, oz - 4.6, 5.4); palm(2.6, oz - 7.6, 6); palm(-1, oz - 11.6, 5.2); palm(-8.4, oz - 7.4, 4.8);
@@ -1970,7 +1970,7 @@ KWERELD.hotel = (T, R) => {
     B.wand('pleister1', -8, oz - 1, 8, oz - 1, 0, H, {dik:0.2, tint:[0.85, 0.92, 0.95], gaten:[{a0:6.9, a1:9.1, b0:0, b1:2.3}]});
     const E = gev({x0:-8, z0:oz - 12.4, x1:8, z1:oz - 12.4, n:[0, 1], H, tint:[0.85, 0.92, 0.95], deuren:[4, 8, 12], ramen:[[2, 2.9], [6, 2.9], [10, 2.9], [14, 2.9]]});
     zw('pleister1', -8, oz - 1, -8, oz - 12.4, H, {tint:[0.85, 0.92, 0.95]}); zw('pleister1', 8, oz - 12.4, 8, oz - 1, H, {tint:[0.85, 0.92, 0.95]});
-    B.vlakH('kleur', -4.6, oz - 9.6, 1.4, oz - 4, 0.02, {tint:[0.25, 0.6, 0.75]}); B.box(-4.6, -0.5, oz - 9.6, 1.4, 0.95, oz - 4);   // zwembad
+    B.vlakH('kleur', -4.6, oz - 9.6, 1.4, oz - 4, 0.02, {tint:[0.25, 0.6, 0.75]}); B.box(-4.6, -0.5, oz - 9.6, 1.4, 0.95, oz - 4, {zicht:true});   // zwembad (v221: kogels gaan erover)
     [4.2, -6.4].forEach(x => [oz - 4.6, oz - 9].forEach(z => zuil(x, z, H)));
     const props = [blok(3.4, oz - 7, 1.8, 0.8, 0.95, 'kleur', [0.95, 0.95, 0.95]), blok(-1.6, oz - 11, 2.2, 0.7, 0.95, 'plank', [0.6, 0.45, 0.3])];
     for (let z = oz - 3; z > oz - 12; z -= 4) [-3, 3].forEach(x => B.lamp(r, x, H - 0.05, z, 0.8)); B.lamp(r, 0, 2.45, oz + 0.2, 0.6);
@@ -2575,7 +2575,7 @@ AFRAME.registerComponent('stad', {
     const ray = this._ray || (this._ray = new T.Ray()), tmp = this._tmp || (this._tmp = new T.Vector3());
     ray.origin.set(o.x + K.o[0], o.y, o.z + K.o[1]); ray.direction.copy(d).normalize();
     let best = null;
-    for (const b of K.W.boxen){ if (b.uit || b.containsPoint(ray.origin)) continue; const p = ray.intersectBox(b, tmp); if (!p) continue;
+    for (const b of K.W.boxen){ if (b.uit || b.zicht || b.containsPoint(ray.origin)) continue; const p = ray.intersectBox(b, tmp); if (!p) continue;
       const dd = p.distanceTo(ray.origin); if (dd <= (max ?? 1e9) && (!best || dd < best.d)){ if (rand && this.kaartRand(K, b, p, rand)) continue; best = {d:dd, p:p.clone(), b}; } }
     if (!best) return null;
     const b = best.b, p = best.p, ka = [[Math.abs(p.x - b.min.x), -1, 0, 0], [Math.abs(p.x - b.max.x), 1, 0, 0], [Math.abs(p.z - b.min.z), 0, 0, -1], [Math.abs(p.z - b.max.z), 0, 0, 1], [Math.abs(p.y - b.max.y), 0, 1, 0], [Math.abs(p.y - b.min.y), 0, -1, 0]];
@@ -3267,7 +3267,8 @@ AFRAME.registerComponent('zombies', {
     if (false && r < 0.04 && this._uberDropW !== this.lvlNr + '/' + this.waveNr && !(this.kisten || []).some(k => k.kind === 'uber' && !k.weg)){ this._uberDropW = this.lvlNr + '/' + this.waveNr; setTimeout(() => this.gestart && this.kistMaak('uber', p), 500); return; }   /* max 1 speciale per wave */
     const vrij = ['shotgun', 'auto'].filter(w => this.wapenVrij(w)); if (!vrij.length || r > 0.16 || (this.kisten || []).filter(k => !k.weg && !k.vast).length >= 3) return; setTimeout(() => this.gestart && this.kistMaak(vrij[(Math.random()*vrij.length)|0], p), 500); },
   kistRaak(){ const ray = this.rc.ray; let best = null; for (const k of this.kisten || []){ if (k.weg) continue; const c = k.g.position.clone().setY(k.g.position.y + 0.12), t = c.clone().sub(ray.origin).dot(ray.direction); if (t < 0) continue;
-      if (ray.distanceToPoint(c) < 0.24 && !(this.kaartNu() && this.kaartSegZ(ray.origin, c)) && (!best || t < best.d)) best = {k, d:t}; } return best; },
+      const vr = c.clone().addScaledVector(c.clone().sub(ray.origin).normalize(), -0.35), top = c.clone().setY(c.y + 0.22);   /* v221: kist tegen dekking/rand: laatste stukje niet meetellen, en de bovenkant mag ook */
+      if (ray.distanceToPoint(c) < 0.28 && !(this.kaartNu() && this.kaartSegZ(ray.origin, vr) && this.kaartSegZ(ray.origin, top)) && (!best || t < best.d)) best = {k, d:t}; } return best; },
   kistPak(k, w){ this.comboVerleng(); k.weg = true; k.g.removeFromParent(); this.vonk && this.vonk(k.g.position.clone().setY(0.2));
     if (k.kind === 'uber'){ const ww = (w === 'shotgun' || w === 'auto') ? w : 'pistool', st = this.combo[ww]; this.uber = {w:ww, tot:this.nu + 20, vorig:{tier:st.tier, n:st.n}};
       if (this.ammo) this.ammo[ww] = this.COMBO[ww].clip[2]; this.melding('UBER ' + this.COMBO[ww].naam[2] + ' — 20 SEC UNLIMITED!', '#ffcc33'); this.pling(1); this.tril(this.gunHand, 1, 200); }
