@@ -120,6 +120,7 @@ function kDeco(B, P, nx, nz, a0, a1, gaten, deuren, sd, binnen, voor){ const dc 
   if (dc.poster && hs(3) < dc.poster*(binnen ? 0.5 : 1)){ const n = 'poster' + (1 + (hs(4)*4|0)); for (let t = 0; t < 10; t++){ const c = a0 + 0.5 + hs(10 + t)*(a1 - a0 - 1); if (vrij(c - 0.33, c + 0.33, 1.0, 1.85)){ zet(n, c, 1.05, 0.62); break; } } }
   if (!binnen && dc.graf && hs(5) < dc.graf){ const n = 'graf' + (1 + (hs(6)*6|0)), bw = 0.9 + hs(8)*0.6, bh = bw*K_DECAL[n][1]/K_DECAL[n][0];
     for (let t = 0; t < 12; t++){ const c = a0 + bw/2 + 0.2 + hs(20 + t)*(a1 - a0 - bw - 0.4); if (vrij(c - bw/2, c + bw/2, 0.5, 0.5 + bh)){ zet(n, c, 0.5, bw); break; } } } }
+const FOCUS_AAN = false;   /* v219: draaien + inzoomen in lvl 1 staat uit */
 const K_CONT_TOP = {rood:[0.6, 0.2, 0.15], blauw:[0.2, 0.32, 0.55], groen:[0.24, 0.42, 0.26], oranje:[0.78, 0.46, 0.18]};   /* v197 */
 const K_DEURI = {oud:['deur_hout', 'deur_hout', 'deur_kapot', 'deur_i1'], stad:['deur_staal', 'deur_i2', 'deur_hout', 'deur_i3'], kade:['deur_staal', 'deur_staal', 'deur_kapot'], haven:['deur_staal', 'deur_staal', 'deur_kapot'],
   woestijn:['deur_hout', 'deur_kapot', 'deur_i5'], winter:['deur_hout', 'deur_staal'], fabriek:['deur_staal', 'deur_staal', 'deur_kapot'], hq:['deur_staal', 'deur_staal', 'deur_kapot']};
@@ -2340,7 +2341,7 @@ KWERELD.basis = (T, R, seed) => {
 </script>
 <script>
 /* ================= REGELKNOPPEN ================= */
-const VERSIE = "v218";
+const VERSIE = "v219";
 const BOOG    = 180;   // hoeveel graden breed een panorama is (links-rechts)
 const OOG     = 1.6;   // ooghoogte waarmee het plaatje is "gefotografeerd" (m)
 const STRAAL  = 30;    // afstand van de gebogen wand (m)
@@ -7131,7 +7132,7 @@ AFRAME.registerComponent('zombies', {
     this.wq.sort((a, b) => a.t - b.t); return true; },
   /* v213 · FOCUS (proef lvl 1): op vaste momenten draait je blik met een knipper een kwartslag naar links of rechts,
      een scope-venster zoomt in op de deur waar ze uitkomen, je knalt ze daar weg, en dan knip je weer terug. Per wave 2x, om en om. */
-  focusTick(s){ const F = this.foc, st = this.el.components.stad;   /* v213: ritme: voor 2-3 neer → knip naar een zijkant → 2-3 neer → knip terug → ... */
+  focusTick(s){ if (!FOCUS_AAN){ if (this.foc) this.focusStop(); return false; } const F = this.foc, st = this.el.components.stad;   /* v213: ritme: voor 2-3 neer → knip naar een zijkant → 2-3 neer → knip terug → ... */
     if (this.modus !== 'lvl' || (this.lvlNr || 1) !== 1 || !st || st.fase !== 'open' || !this.kaartNu() || this.overleden){ if (F) this.focusStop(); return false; }
     if (!F){ let V = this._focV; if (!V || V.w !== this.waveNr || V.k !== this.kaartNu()){ V = this._focV = {w:this.waveNr, k:this.kaartNu(), sN0:this._sN || 0, t:0, kant:(this.waveNr % 2) ? 1 : -1, i:0}; }
       V.t += s; const meer = this.wq.some(q => !q.geenSoldaat);
