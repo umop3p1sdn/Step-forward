@@ -2372,7 +2372,7 @@ KWERELD.basis = (T, R, seed) => {
 </script>
 <script>
 /* ================= REGELKNOPPEN ================= */
-const VERSIE = "v225";
+const VERSIE = "v226";
 const BOOG    = 180;   // hoeveel graden breed een panorama is (links-rechts)
 const OOG     = 1.6;   // ooghoogte waarmee het plaatje is "gefotografeerd" (m)
 const STRAAL  = 30;    // afstand van de gebogen wand (m)
@@ -4150,7 +4150,7 @@ AFRAME.registerComponent('zombies', {
     this.spawnBij(null, {soorten:this.wave && this.wave.soorten}); this.logboek && this.logboek('vast: verstopte soldaat vervangen'); },
   /* ---------- vrachtwagen: tank (kaboem), motor (schade), banden (lek), rest ketst ---------- */
   WAGEN_ZONE: {truck:{tank:[1000,644,1324,800], motor:[110,360,560,640], wiel:[[364,820,190],[1630,820,190]], vloer:1.5},
-    swat_truck:{tank:[1000,1000,1350,1156], motor:[80,720,560,940], wiel:[[384,1140,190],[1610,1140,190]], vloer:1.16},
+    swat_truck:{tank:[1000,1000,1350,1156], motor:[80,720,560,940], wiel:[[384,1140,190],[1610,1140,190]], vloer:0.9},
     vracht_open:{tank:[810,430,1000,560], motor:[1180,330,1560,470], wiel:[[320,580,130],[610,580,130],[1280,580,130]], vloer:1.6}},
   gloedTex(){ if (this._gloed) return this._gloed; const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), gr = x.createRadialGradient(32, 32, 2, 32, 32, 32);
     gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.55, 'rgba(255,255,255,0.55)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = gr; x.fillRect(0, 0, 64, 64);
