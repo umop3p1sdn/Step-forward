@@ -2463,7 +2463,7 @@ KWERELD.basis = (T, R, seed) => {
 </script>
 <script>
 /* ================= REGELKNOPPEN ================= */
-const VERSIE = "v235";
+const VERSIE = "v236";
 const BOOG    = 180;   // hoeveel graden breed een panorama is (links-rechts)
 const OOG     = 1.6;   // ooghoogte waarmee het plaatje is "gefotografeerd" (m)
 const STRAAL  = 30;    // afstand van de gebogen wand (m)
@@ -3385,7 +3385,7 @@ AFRAME.registerComponent('zombies', {
   kistPak(k, w){ this.comboVerleng(); k.weg = true; k.g.removeFromParent(); this.vonk && this.vonk(k.g.position.clone().setY(0.2));
     if (k.kind === 'uber'){ const ww = (w === 'shotgun' || w === 'auto') ? w : 'pistool', st = this.combo[ww]; this.uber = {w:ww, tot:this.nu + 20, vorig:{tier:st.tier, n:st.n}};
       if (this.ammo) this.ammo[ww] = this.COMBO[ww].clip[2]; this.melding('UBER ' + this.COMBO[ww].naam[2] + ' — 20 SEC UNLIMITED!', '#ffcc33'); this.pling(1); this.tril(this.gunHand, 1, 200); }
-    else { this.reserve[k.kind] = (this.reserve[k.kind] || 0) + 30; this.melding('+30 ' + WAPENS[k.kind].naam + ' AMMO', WAPENS[k.kind].kleur); this.pling(0.7); }
+    else { const n = k.kind === 'auto' ? 60 : 30; this.reserve[k.kind] = (this.reserve[k.kind] || 0) + n; this.melding('+' + n + ' ' + WAPENS[k.kind].naam + ' AMMO', WAPENS[k.kind].kleur); this.pling(0.7); }   /* v236: witte kist 60 */
     this.hudVuil = true; },
   kistTick(s){ if (!this.comboAan() || !this.gestart){ return; } const K = this.kaartNu(), st = this.el.components.stad, sk = this.lvlNr + '/' + this.waveNr + '/' + ((st && st.i) || 0);
     if (this._kistK !== sk){ this._kistK = sk; (this.kisten || []).forEach(k => { if (k.vast && !k.weg){ k.weg = true; k.g.removeFromParent(); } });   /* vaste boxen per plek: elke keer op dezelfde plek */
@@ -9104,7 +9104,7 @@ AFRAME.registerComponent('zombies', {
     b.g.removeFromParent();
     const i = b.inh;
     if (i.soort === 'hp'){ this.speler.hp = Math.min(SPELER_HP, this.speler.hp + 30); this.hudVuil = true; }
-    else if (this.gran){ this.gran.n = Math.min(6, this.gran.n + 3); this.granHud(); }          // kist: +3 granaten (tot 6)
+    else if (this.gran){ this.gran.n = Math.min(6, this.gran.n + 3); this.granHud(); if (this.reserve){ this.reserve.shotgun = (this.reserve.shotgun || 0) + 5; this.reserve.auto = (this.reserve.auto || 0) + 15; this.hudVuil = true; } }          // kist: +3 granaten (tot 6) + v236: ammo voor elk wapen
     this.melding(i.tekst, i.kleur); this.pling(1); this.vuurbal(kp, 0.8);
     ['handL','handR'].forEach(id => this.tril(id, 0.8, 120));
   },
