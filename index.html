@@ -2541,7 +2541,7 @@ KWERELD.basis = (T, R, seed) => {
 </script>
 <script>
 /* ================= REGELKNOPPEN ================= */
-const VERSIE = "v244";
+const VERSIE = "v245";
 const BOOG    = 180;   // hoeveel graden breed een panorama is (links-rechts)
 const OOG     = 1.6;   // ooghoogte waarmee het plaatje is "gefotografeerd" (m)
 const STRAAL  = 30;    // afstand van de gebogen wand (m)
@@ -4088,9 +4088,12 @@ AFRAME.registerComponent('zombies', {
         break;
       case 'schildStaan':
         ai.stil = true; ai.mik = false; ai.armen = z.schild ? 'schild' : null;
-        if (!z.schild){ ai.soort = 'dekking'; this.zoekDekking(z); break; }
-        if (ai.t <= 0){ this.vijandSchot(z, SCHOT_SCHADE, 0.6); ai.t = 1.6 + Math.random()*1.6;
-          if (Math.random() < 0.25){ ai.staat = 'rennen'; ai.doel = g.position.clone().add(new T.Vector3((Math.random()-0.5)*3, 0, 1.5)); } }
+        if (!z.schild){ ai.gluurDoel = 0; if (z.s3d && !z.rol) z.s3d.m.position.x = 0; ai.soort = 'dekking'; this.zoekDekking(z); break; }
+        if (ai.gluur > 0){ ai.gluur -= s; ai.gluurDoel = 1; ai.mik = ai.gluur < 0.75;
+          if (!ai.gluurSchot && ai.gluur < 0.5){ ai.gluurSchot = true; this.vijandSchot(z, SCHOT_SCHADE, 0.6); }
+          if (ai.gluur <= 0){ ai.gluurDoel = 0; ai.mik = false; ai.t = 1.4 + Math.random()*1.8;
+            if (Math.random() < 0.25){ ai.staat = 'rennen'; ai.doel = g.position.clone().add(new T.Vector3((Math.random()-0.5)*3, 0, 1.5)); } } }
+        else { ai.gluurDoel = 0; ai.mik = false; if (ai.t <= 0){ ai.gluur = 0.85 + Math.random()*0.5; ai.gluurSchot = false; } }
         break;
       case 'mg':
         ai.stil = true; ai.mik = true; ai.zakDoel = this.mgNest.zak;
@@ -8131,7 +8134,8 @@ AFRAME.registerComponent('zombies', {
       let voor = 0.34; for (const n of ['hand_r', 'hand_l']){ const b = S.bot[n]; if (!b) continue; b.getWorldPosition(v); const l = z.grp.worldToLocal(v);
         const gunHand = z.geweer && z.geweer.parent === b; if (l.x < rand - (gunHand ? 0.03 : 0)) continue;     // buiten het schild: mag ervoor
         voor = Math.max(voor, l.z + (gunHand ? 0.3 : 0.07)); }
-      sc.position.z += (Math.min(0.62, voor) - sc.position.z)*k; } },
+      sc.position.z += (Math.min(0.62, voor) - sc.position.z)*k;
+      const ai = z.ai; if (ai){ ai.gluurW = (ai.gluurW || 0) + ((ai.staat === 'schildStaan' ? ai.gluurDoel || 0 : 0) - (ai.gluurW || 0))*Math.min(1, s*9); if (!z.rol) S.m.position.x = -0.4*ai.gluurW; } } },   /* v245: gluren = lijf een stap opzij, schild blijft staan */
   vrijLaad(){ if (this.vrij) return; let v = {}, k = {}; try { const oud = (this.slot || 1) === 1 && !localStorage.getItem(this.slotK('vrij'));   /* game 1 neemt de oude save over */
       v = JSON.parse(localStorage.getItem(this.slotK('vrij')) || (oud && localStorage.getItem('sf_vrij')) || '{}'); k = JSON.parse(localStorage.getItem(this.slotK('kit')) || (oud && localStorage.getItem('sf_kit')) || '{}'); } catch(_){}
     this.vrij = Object.assign({pistool:1, auto:1, shotgun:1, granaat:1, vest:0, helm:0}, v); this.kit = Object.assign({}, this.vrij, k); },
