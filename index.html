@@ -2372,7 +2372,7 @@ KWERELD.basis = (T, R, seed) => {
 </script>
 <script>
 /* ================= REGELKNOPPEN ================= */
-const VERSIE = "v226";
+const VERSIE = "v227";
 const BOOG    = 180;   // hoeveel graden breed een panorama is (links-rechts)
 const OOG     = 1.6;   // ooghoogte waarmee het plaatje is "gefotografeerd" (m)
 const STRAAL  = 30;    // afstand van de gebogen wand (m)
@@ -3058,7 +3058,7 @@ AFRAME.registerComponent('zombies', {
     this.wapen = {handL:'pistool', handR:'pistool'}; this.vuurt = {}; this.klaarOm = {handL:0, handR:0}; this.stik = {};
     this.ultKlaar = 0; this.nu = 0;
     this.upg = {kanon:false, raket:false}; this.molo = 0; this.lvlReset();
-    try { this.god = false; this.oneindig = false; this.drieD = true; this.slot = Math.max(1, Math.min(3, +(localStorage.getItem('sf_slot') || 1))); this.startLvl = Math.max(1, +(localStorage.getItem('sf_s' + this.slot + '_lvl') || (this.slot === 1 ? localStorage.getItem('sf_lvl') : 0) || 1)); } catch(_){ this.drieD = true; this.slot = 1; } this.blokken = []; this.blokWacht = BLOK_EERST;
+    try { this.god = false; this.oneindig = false; this.drieD = true; this.slot = Math.max(1, Math.min(3, +(localStorage.getItem('sf_slot') || 1))); this.startLvl = Math.max(1, Math.min(this.maxLvl(this.slot), +(localStorage.getItem('sf_s' + this.slot + '_lvl') || (this.slot === 1 ? localStorage.getItem('sf_lvl') : 0) || 1))); } catch(_){ this.drieD = true; this.slot = 1; } this.blokken = []; this.blokWacht = BLOK_EERST;
     this.logInit();
     ['handL','handR'].forEach(id => { const h = document.getElementById(id);
       h.addEventListener('thumbstickdown', () => { if (!this.gestart) return; if (id === 'handL') this.pauzeWissel(); else this.pauzeMenuWissel(); });   // links indrukken = pauze, rechts = menu
@@ -3176,7 +3176,8 @@ AFRAME.registerComponent('zombies', {
           shotgun:{naam:['PUMP SHOTGUN', 'HEAVY SHOTGUN', 'AUTO SHOTGUN'], stat:[0, 5, 6], clip:[6, 12, 20], auto:[false, false, true]},
           auto:{naam:['MP5', 'ASSAULT RIFLE', 'MASTERKEY', 'GRENADE LAUNCHER'], stat:[0, 5, 5, 5], clip:[30, 30, 30, 30], auto:[true, true, true, true]}},
   comboAan(){ return this.modus === 'lvl'; },
-  wapenVrij(w){ if (this.modus !== 'lvl') return true; return w === 'pistool' || w === 'granaat' || (w === 'shotgun' && this.lvlNr >= 3) || (w === 'auto' && this.lvlNr >= 5); },
+  wapenVrij(w){ if (this.modus !== 'lvl') return true; const m = Math.max(this.lvlNr || 1, this.maxLvl()); return w === 'pistool' || w === 'granaat' || (w === 'shotgun' && m >= 3) || (w === 'auto' && m >= 5); },
+  maxLvl(n){ try { const k = 'sf_s' + (n || this.slot || 1) + '_', mx = localStorage.getItem(k + 'max'); return Math.max(1, Math.min(LEVELS.length, mx != null ? +mx : +(localStorage.getItem(k + 'lvl') || 1))); } catch(_){ return 1; } },   /* v227: hoogste level dat je in deze game haalde */
   basisTier(w){ if (this.modus !== 'lvl') return 1; const L = this.lvlNr || 1; return w === 'pistool' ? (L >= 5 ? 3 : 1) : w === 'shotgun' ? (L >= 8 ? 3 : L >= 5 ? 2 : 1) : w === 'auto' ? (L >= 8 ? 3 : L >= 7 ? 2 : 1) : 1; },   /* vrijgespeeld = je vaste wapen */
   comboReset(){ this.puntReset(true); this.ult = {v:0, aan:false}; this.onder = {sh:12, rust:9, t:0, klaar:0}; this.combo = {}; ['pistool', 'shotgun', 'auto'].forEach(w => this.combo[w] = {tier:this.basisTier(w), n:0, t:0, body:0}); this.uber = null; },
   tierVan(w){ if (!this.comboAan() || !this.combo || !this.combo[w]) return 0; return this.uberNu(w) ? 3 : this.combo[w].tier; },
@@ -7896,7 +7897,7 @@ AFRAME.registerComponent('zombies', {
   vrijBewaar(){ try { localStorage.setItem(this.slotK('vrij'), JSON.stringify(this.vrij)); localStorage.setItem(this.slotK('kit'), JSON.stringify(this.kit)); localStorage.setItem(this.slotK('lvl'), String(this.startLvl || 1)); } catch(_){} },
   slotK(k){ return 'sf_s' + (this.slot || 1) + '_' + k; },
   slotLaad(n){ this.slot = n; try { localStorage.setItem('sf_slot', String(n)); } catch(_){} this.vrij = null; this.kit = null; this.vrijLaad(); let l = 1;
-    try { l = +(localStorage.getItem(this.slotK('lvl')) || (n === 1 && !localStorage.getItem(this.slotK('vrij')) ? localStorage.getItem('sf_lvl') : 0) || 1); } catch(_){} this.startLvl = Math.max(1, Math.min(LEVELS.length, l)); },
+    try { l = +(localStorage.getItem(this.slotK('lvl')) || (n === 1 && !localStorage.getItem(this.slotK('vrij')) ? localStorage.getItem('sf_lvl') : 0) || 1); } catch(_){} this.startLvl = Math.max(1, Math.min(this.maxLvl(n), l)); },
   slotInfo(n){ try { const v = localStorage.getItem('sf_s' + n + '_vrij') || (n === 1 ? localStorage.getItem('sf_vrij') : null); if (!v) return null; const vr = JSON.parse(v);
       const up = Object.entries(vr).reduce((a, [w, l]) => a + Math.max(0, l - (/vest|helm/.test(w) ? 0 : 1)), 0), l = +(localStorage.getItem('sf_s' + n + '_lvl') || 1), mx = +(localStorage.getItem('sf_s' + n + '_max') || l);
       return {lvl:l, max:Math.max(l, mx), up}; } catch(_){ return null; } },
@@ -8481,7 +8482,7 @@ AFRAME.registerComponent('zombies', {
       knop(wis ? 'SURE?' : 'DELETE', wis ? 'tap again = reset' : 'reset this game', wis ? '#a01818' : '#5a2020', 0.37, 0.98, 0.62, {wis:true}, 'wis'); } }
     if (this.menuGame){ const n = Math.min(LEVELS.length, this.startLvl || 1), L = LEVELS[n - 1];
       const lab = bord(1.25, 0.3, (x, w, h) => { x.fillStyle = 'rgba(20,30,40,0.8)'; x.fillRect(0, 0, w, h); x.strokeStyle = '#9fd0ff'; x.lineWidth = 6; x.strokeRect(3, 3, w-6, h-6);
-        tekst(x, `START AT LEVEL ${n}`, h*0.36, 34, '#ffffff'); tekst(x, L.naam, h*0.74, 26, '#bfe2ff'); });
+        tekst(x, `START AT LEVEL ${n}`, h*0.36, 34, '#ffffff'); tekst(x, L.naam + (this.maxLvl() > 1 ? `  ·  1–${this.maxLvl()} open` : ''), h*0.74, 24, '#bfe2ff'); });
       const LG = this.menuKnop.speel.parent; lab.position.set(0, 0.62, 0); LG.add(lab);   /* level kiezen: in het games-paneel */
       [['◀', -1, -0.86], ['▶', 1, 0.86]].forEach(([t, st, x0]) => { const k = bord(0.34, 0.3, (x, w, h) => { x.fillStyle = 'rgba(40,70,100,0.9)'; x.fillRect(0, 0, w, h); tekst(x, t, h*0.5, 150, '#ffffff'); });
         k.position.set(x0, 0.62, 0); k.userData.lvlStap = st; LG.add(k); this.menuKnop['lvl' + st] = k; }); }
@@ -8564,7 +8565,7 @@ AFRAME.registerComponent('zombies', {
     if (u.speel){ this.wisArm = null; this.vrijLaad(); this.vrijBewaar(); this.startMet(this.menuHand || 'handR', 'lvl'); return; }
     if (u.wis){ const n = this.slot || 1; if (this.wisArm === n){ this.wisArm = null; this.slotWis(n); this.melding('GAME ' + n + ' RESET', '#ff8a6a'); } else this.wisArm = n; this.kiesHand(this.menuHand || 'handR'); return; }
     if (u.hand) this.kiesHand(u.hand); else if (u.modus) this.startMet(this.menuHand || 'handR', u.modus);
-    else if (u.lvlStap){ this.startLvl = ((Math.min(LEVELS.length, this.startLvl || 1) - 1 + u.lvlStap + LEVELS.length) % LEVELS.length) + 1; try { localStorage.setItem(this.slotK('lvl'), String(this.startLvl)); } catch(_){} this.kiesHand(this.menuHand || 'handR'); }
+    else if (u.lvlStap){ const M = this.maxLvl(); this.startLvl = ((Math.min(M, this.startLvl || 1) - 1 + u.lvlStap + M) % M) + 1;   /* v227: alleen levels die je al haalde */ try { localStorage.setItem(this.slotK('lvl'), String(this.startLvl)); } catch(_){} this.kiesHand(this.menuHand || 'handR'); }
     else if (u.optie){ this[u.optie] = !this[u.optie]; try { localStorage.setItem('sf_' + u.optie, this[u.optie] ? '1' : ''); } catch(_){} this.kiesHand(this.menuHand || 'handR'); }
   },
   kiesHand(id){   // hand kiezen in het menu (spel start pas op START of DEMO)
