@@ -2454,8 +2454,15 @@ KWERELD.hq = (T, R) => {
   set(4, {naam:'SERVER HALL', binnen:true, mat:'beton', tint:DONK, hw:8, d:13, H:4, dE:[4, 12], dL:[-6], dR:[-9.6], vloer:'tegels', vt:[0.4, 0.42, 0.46], basis:0.22,
     S:{licht:[0.42, 0.42], kleur:[0x9ab8ff, 0x7aa0ff]},
     decor:(oz, HW, D, H) => { [-4.4, -8, -11.2].forEach(z => [-1, 1].forEach(s => { const xa = s > 0 ? 1.4 : -6.4, xb = xa + 5, z0 = oz + z;
-      kl(xa, z0 - 0.4, xb, z0 + 0.4, 0, 2.5, [0.07, 0.08, 0.1], true); for (let k = 0; k < 12; k++) B.doos('licht', xa + 0.2 + k*0.4, z0 + 0.4, xa + 0.26 + k*0.4, z0 + 0.42, 0.3 + (k % 4)*0.5, 0.36 + (k % 4)*0.5, {geenBots:true, geenAo:true});
-      kl(xa, z0 - 0.15, xb, z0 + 0.15, H - 0.5, H - 0.42, [0.45, 0.46, 0.48]); })); }});
+      kl(xa, z0 - 0.4, xb, z0 + 0.4, 0, 2.5, [0.07, 0.08, 0.1], true);
+      for (let c = 0; c < 8; c++){ const x0 = xa + 0.04 + c*0.62, x1 = x0 + 0.58, h = ((Math.sin(c*12.9 + z*7.1 + s*3.3)*43758.5) % 1 + 1) % 1;   /* v255: losse kasten */
+        kl(x0, z0 + 0.4, x1, z0 + 0.42, 0.08, 2.42, [0.11, 0.12, 0.14]); kl(x1 - 0.06, z0 + 0.42, x1 - 0.04, z0 + 0.44, 1.0, 1.4, [0.5, 0.52, 0.55]);   /* deur + greep */
+        for (let r = 0; r < 4; r++) kl(x0 + 0.05, z0 + 0.42, x1 - 0.1, z0 + 0.43, 2.1 - r*0.06, 2.12 - r*0.06, [0.03, 0.03, 0.04]);   /* rooster */
+        for (let r = 0; r < 7; r++) for (let q = 0; q < 4; q++){ const v = ((Math.sin((c*31 + r*7 + q*3)*1.7 + h*10)*9999) % 1 + 1) % 1; if (v < 0.25) continue; const kl2 = v < 0.65 ? [0.3, 1, 0.45] : v < 0.85 ? [1, 0.7, 0.2] : [0.35, 0.6, 1];
+          B.doos('kleur', x0 + 0.06 + q*0.1, z0 + 0.43, x0 + 0.1 + q*0.1, z0 + 0.45, 0.35 + r*0.23, 0.38 + r*0.23, {tint:kl2.map(v => v*1.8), geenBots:true, geenAo:true}); } }
+      kl(xa, z0 - 0.25, xb, z0 + 0.25, H - 0.5, H - 0.44, [0.45, 0.46, 0.48]); [-0.2, 0.2].forEach(e => kl(xa, z0 + e - 0.02, xb, z0 + e + 0.02, H - 0.44, H - 0.36, [0.45, 0.46, 0.48]));   /* kabelgoot */
+      [[0.85, 0.75, 0.15], [0.2, 0.35, 0.8], [0.15, 0.15, 0.15]].forEach((t, i) => kl(xa, z0 - 0.12 + i*0.1, xb, z0 - 0.08 + i*0.1, H - 0.44, H - 0.39, t));
+      for (let c = 0; c < 8; c += 2) kl(xa + 0.3 + c*0.62, z0 - 0.03, xa + 0.34 + c*0.62, z0 + 0.03, 2.5, H - 0.5, [0.15, 0.15, 0.15]); })); }});
   // 5 · CONTROL ROOM: oplopende vloer (2 treden) met rijen consoles, groen schermlicht, grote schermwand
   { const t1 = -6.6, t2 = -8.8, h1 = 0.35, h2 = 0.7;
   set(5, {naam:'CONTROL ROOM', binnen:true, vloer:'tapijt', mat:'beton', tint:DONK, hw:8, d:12, H:4.6, dE:[2.5, 13.5], dyE:h2, dL:[-5.6], dR:[-5.6], vt:[0.4, 0.42, 0.45],
@@ -2594,7 +2601,7 @@ KWERELD.basis = (T, R, seed) => {
 </script>
 <script>
 /* ================= REGELKNOPPEN ================= */
-const VERSIE = "v254";
+const VERSIE = "v255";
 const BOOG    = 180;   // hoeveel graden breed een panorama is (links-rechts)
 const OOG     = 1.6;   // ooghoogte waarmee het plaatje is "gefotografeerd" (m)
 const STRAAL  = 30;    // afstand van de gebogen wand (m)
@@ -3044,8 +3051,9 @@ function maakLevels(){
   return volg.map((w, i) => {
     const n = i + 1, f = i < 2 ? i/19 : i/7,   /* lvl 1-2 ongewijzigd (perfect), daarna oplopend */ r = (a, b) => +(a + (b - a)*f).toFixed(2), seed = 1000 + n*7919, k = tel[w] = (tel[w] || 0);
     tel[w]++;
-    const titel = KAART_TITELS[w][k % 5], plek = kStandLijst(w).map((S, s) => { PLEKKEN.push(Object.assign({kaart:{w, seed, s}, nieuw:true, uitgangen:[{naam:'x', start:[0, 26]}], muren:[]}, S, {naam:titel + ' · ' + S.naam})); return PLEKKEN.length - 1; });
-    const L = {naam:titel, wereld:w, plek, wissel:KAART_WISSEL[w], stijl:kStandLijst(w).map(S => S.binnen ? 'binnen' : 'stad'), dekking:kStandLijst(w).map(() => []),
+    const VOLG = {hotel:[4, 5, 6, 8, 7, 3, 2, 1, 0, 9]}[w], SL0 = kStandLijst(w), SO = VOLG ? VOLG.map(i => i) : SL0.map((_, i) => i), SL = SO.map(i => SL0[i]);   /* v255: volgorde van de plekken per level */
+    const titel = KAART_TITELS[w][k % 5], plek = SL.map((S, s0) => { const s = SO[s0]; PLEKKEN.push(Object.assign({kaart:{w, seed, s}, nieuw:true, uitgangen:[{naam:'x', start:[0, 26]}], muren:[]}, S, {naam:titel + ' · ' + S.naam})); return PLEKKEN.length - 1; });
+    const L = {naam:titel, wereld:w, plek, wissel:KAART_WISSEL[w], stijl:SL.map(S => S.binnen ? 'binnen' : 'stad'), dekking:SL.map(() => []),
       lopers:[Math.round(10 + 8*f), Math.round(16 + 10*f)], max:[Math.round(9 + 5*f), Math.round(11 + 6*f)], raak:[r(0.28, 0.8), r(0.45, 1.1)],
       team:{groot:[Math.min(4, 1 + (n/4|0)), Math.min(4, 2 + (n/5|0))], bound:n >= 2, kniel:r(0.25, 0.6), rommel:r(1.2, 0.05), tussen:+(2 + 1.5*f).toFixed(1), flank:n >= 6, breed:7.5},
       cross:[n >= 2 ? 1 : 0, n >= 8 ? 2 : 1], crossVanaf:2, truck:0.5,
