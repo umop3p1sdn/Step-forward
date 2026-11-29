@@ -2541,7 +2541,7 @@ KWERELD.basis = (T, R, seed) => {
 </script>
 <script>
 /* ================= REGELKNOPPEN ================= */
-const VERSIE = "v245";
+const VERSIE = "v246";
 const BOOG    = 180;   // hoeveel graden breed een panorama is (links-rechts)
 const OOG     = 1.6;   // ooghoogte waarmee het plaatje is "gefotografeerd" (m)
 const STRAAL  = 30;    // afstand van de gebogen wand (m)
@@ -3231,7 +3231,7 @@ AFRAME.registerComponent('zombies', {
     this.logInit();
     ['handL','handR'].forEach(id => { const h = document.getElementById(id);
       h.addEventListener('thumbstickdown', () => { if (!this.gestart) return; if (id === 'handL') this.pauzeWissel(); else this.pauzeMenuWissel(); });   // links indrukken = pauze, rechts = menu
-      h.addEventListener('triggerdown', () => { if (!this.gestart){ this.menuKies(id); return; } if (this.pauzeM){ this.pauzeKies(id); return; } if (this.gepauzeerd || this.introW) return; if (this.wachtKnop){ this.doorGaan(); return; } if (id !== this.gunHand){ this.granPak(id, 'boog'); return; } this.vuurt[id] = true; this.vuur(id); });   // vrije hand: trekker = granaat met boog
+      h.addEventListener('triggerdown', () => { if (!this.gestart){ this.menuKies(id); return; } if (this.pauzeM){ this.pauzeKies(id); return; } if (this.kaartToon){ this.kaartKlik(); return; } if (this.gepauzeerd || this.introW) return; if (this.wachtKnop){ this.doorGaan(); return; } if (id !== this.gunHand){ this.granPak(id, 'boog'); return; } this.vuurt[id] = true; this.vuur(id); });   // vrije hand: trekker = granaat met boog
       h.addEventListener('triggerup',   () => { this.vuurt[id] = false; if (this.gestart) this.granLos(id, 'boog'); });   // loslaten = gooien langs de boog
       ['abuttondown','bbuttondown','xbuttondown','ybuttondown'].forEach(k => h.addEventListener(k, () => { if (!this.gestart) return;
         if (!this.gepauzeerd && id !== this.gunHand && (k === 'abuttondown' || k === 'xbuttondown')){ this.ultWissel(); return; }   /* v193: onderste knop vrije hand (A/X): slow motion */
@@ -3261,7 +3261,7 @@ AFRAME.registerComponent('zombies', {
       if (this.wachtKnop && (e.code === 'Enter' || e.code === 'Space')){ this.doorGaan(); return; }
       if (k) this.kies(this.gunHand, k); if (e.code === 'KeyG' && !this.gepauzeerd) this.granDesk(); if (e.code === 'KeyP') this.pauzeWissel(); if (e.code === 'KeyM') this.pauzeMenuWissel(); if (e.code === 'KeyB') this.ult(); if (e.code === 'KeyR') this.herladen(); });
     window.addEventListener('mouseup', () => { this.vuurt.muis = false; });
-    const muis = e => { if (e.button !== 0) return; if (!this.gestart && performance.now() - (this.aanraakT || -9e9) < 700) return; this.muisE = e; if (!this.gestart){ this.menuKies('muis', e); return; } if (this.pauzeM){ this.pauzeKies('muis', e); return; } if (this.gepauzeerd || this.introW) return; if (this.wachtKnop){ this.doorGaan(); return; } if (this.auto) return; this.vuurt.muis = true; this.vuur('muis', e); };
+    const muis = e => { if (e.button !== 0) return; if (!this.gestart && performance.now() - (this.aanraakT || -9e9) < 700) return; this.muisE = e; if (!this.gestart){ this.menuKies('muis', e); return; } if (this.pauzeM){ this.pauzeKies('muis', e); return; } if (this.kaartToon){ this.kaartKlik(); return; } if (this.gepauzeerd || this.introW) return; if (this.wachtKnop){ this.doorGaan(); return; } if (this.auto) return; this.vuurt.muis = true; this.vuur('muis', e); };
     this.el.addEventListener('loaded', () => this.maakEffecten());
     const aanraak = e => { if (this.gestart || !e.touches || !e.touches[0]) return; this.aanraakT = performance.now();   // mobiel: menu met je vinger
       const t = e.touches[0]; this.menuKies('muis', {button:0, clientX:t.clientX, clientY:t.clientY}); };
@@ -4942,6 +4942,7 @@ AFRAME.registerComponent('zombies', {
     const o = Math.random, R = this.rngVan((this.lvlNr || 1)*7919 + (this.waveNr || 1)*104729 + 424243);
     Math.random = R; try { this.waveBegin0(); } finally { Math.random = o; }
     this.wq.unshift({t:0, geenSoldaat:true, f:() => { const K = this.kaartNu(); if (K && K.S && K.S.swatPark && !(this.wagens || []).some(w => w.park && !w.weg)) this.wagen('swat_truck', 4, {park:[K.S.swatPark[0] - K.o[0], K.S.swatPark[1] - K.o[1]], kit:'swat'}); }});
+    if (this.waveNr === 1){ this.kaartToon = true; this.kaartAan = false; this.vuurt = {}; }
     if (this.waveNr === 1 && WAPEN_INTRO[this.lvlNr] && !this.introGezien(WAPEN_INTRO[this.lvlNr].w) && this.maxLvl() <= this.lvlNr){   /* v228: had je hem al (verder geweest), dan geen uitleg */ this.introW = WAPEN_INTRO[this.lvlNr].w; this.introAan = false; this.vuurt = {}; this.logboek('wapen-intro ' + this.introW); }
     (this.wq || []).forEach(e => { const f = e.f, s = (R()*4294967296) >>> 0; e.f = () => { const o2 = Math.random; Math.random = this.rngVan(s); try { return f(); } finally { Math.random = o2; } }; }); },
   waveBegin0(){
@@ -9035,6 +9036,49 @@ AFRAME.registerComponent('zombies', {
     const tx = new T.CanvasTexture(c); tx.colorSpace = T.SRGBColorSpace; const B = this.introB = new T.Mesh(new T.PlaneGeometry(1.36, 0.745), new T.MeshBasicMaterial({map:tx, transparent:true, depthTest:false, depthWrite:false})); B.renderOrder = 2960; B.raycast = () => {};
     const cam = this.el.camera, ik = cam.getWorldPosition(new T.Vector3()), v = new T.Vector3(0, 0, -1).applyQuaternion(cam.getWorldQuaternion(new T.Quaternion())); v.y = 0; v.normalize();
     B.position.copy(ik).addScaledVector(v, 1.5); B.position.y = ik.y + 0.05; B.lookAt(ik.x, B.position.y, ik.z); this.sc.add(B); this.pling && this.pling(1); this.tril(this.gunHand, 0.5, 120); },
+  kaartTick(s){ const st = this.el.components.stad;
+    if (!this.kaartAan){ if (!st || st.fase !== 'open' || (this.upBord && this.upBord.visible)) return;   /* eerst de leveltitel, dan de kaart */
+      this.kaartAan = true; this.kaartT0 = performance.now(); if (this.mbord) this.mbord.visible = false;
+      const T = this.T, c = this.kaartC = document.createElement('canvas'); c.width = 1100; c.height = 720; const tx = this.kaartTx = new T.CanvasTexture(c); tx.colorSpace = T.SRGBColorSpace;
+      const B = this.kaartB = new T.Mesh(new T.PlaneGeometry(1.65, 1.08), new T.MeshBasicMaterial({map:tx, transparent:true, depthTest:false, depthWrite:false})); B.renderOrder = 2960; B.raycast = () => {};
+      const cam = this.el.camera, ik = cam.getWorldPosition(new T.Vector3()), v = new T.Vector3(0, 0, -1).applyQuaternion(cam.getWorldQuaternion(new T.Quaternion())); v.y = 0; v.normalize();
+      B.position.copy(ik).addScaledVector(v, 1.55); B.position.y = ik.y - 0.02; B.lookAt(ik.x, B.position.y, ik.z); this.sc.add(B); this.pling && this.pling(1); this.tril && this.tril(this.gunHand, 0.3, 80); this.kaartTeken(0); return; }
+    const t = (performance.now() - this.kaartT0)/1000; if (t - (this.kaartTl || 0) > 0.08 || t < this.kaartTl){ this.kaartTl = t; this.kaartTeken(t); } if (t > 9) this.kaartWeg(); },
+  kaartKlik(){ if (this.kaartAan && performance.now() - this.kaartT0 > 1200){ this.kaartWeg(); this.tik && this.tik(); } },
+  kaartWeg(){ this.kaartToon = false; this.kaartAan = false; this.vuurt = {}; if (this.kaartB){ this.kaartB.removeFromParent(); this.kaartTx.dispose(); this.kaartB.material.dispose(); this.kaartB.geometry.dispose(); this.kaartB = null; } },
+  kaartTeken(t){ const c = this.kaartC, x = c.getContext('2d'), W = c.width, H = c.height, n = LEVELS.length, cur = Math.max(1, Math.min(n, this.lvlNr || 1));
+    const NM = ['OLD TOWN', 'DOWNTOWN', 'HARBOUR', 'DESERT TOWN', 'GRAND HOTEL', 'WINTER BASE', 'STEEL WORKS', 'ENEMY HQ'];
+    const P = [[150, 590], [300, 500], [205, 360], [470, 585], [600, 420], [735, 250], [880, 410], [985, 175]];
+    const r1 = (k) => { const v = Math.sin(k*127.1 + 311.7)*43758.5453; return v - Math.floor(v); };
+    x.save(); x.fillStyle = '#cfc6a0'; x.fillRect(0, 0, W, H);   /* papier */
+    for (let k = 0; k < 900; k++){ x.fillStyle = `rgba(90,80,50,${0.03 + r1(k)*0.05})`; x.fillRect(r1(k + 1)*W, r1(k + 2)*H, 2 + r1(k + 3)*3, 2 + r1(k + 4)*3); }
+    x.fillStyle = '#86a9b6'; x.beginPath(); x.moveTo(0, 0); x.lineTo(0, H); x.lineTo(80, H); x.bezierCurveTo(120, 640, 60, 520, 130, 450); x.bezierCurveTo(190, 400, 120, 330, 165, 290); x.bezierCurveTo(210, 240, 150, 150, 230, 90); x.bezierCurveTo(280, 50, 260, 20, 300, 0); x.closePath(); x.fill();   /* zee + kust */
+    x.strokeStyle = 'rgba(40,70,90,0.35)'; x.lineWidth = 2; for (let k = 1; k < 4; k++){ x.beginPath(); x.moveTo(-10*k, H); x.bezierCurveTo(120 - 18*k, 640, 60 - 18*k, 520, 130 - 18*k, 450); x.bezierCurveTo(190 - 18*k, 400, 120 - 18*k, 330, 165 - 18*k, 290); x.stroke(); }
+    x.fillStyle = '#dfc583'; x.beginPath(); x.ellipse(470, 600, 210, 110, -0.1, 0, 6.283); x.fill(); for (let k = 0; k < 14; k++){ x.strokeStyle = 'rgba(150,110,50,0.4)'; x.beginPath(); x.arc(330 + r1(k + 50)*280, 540 + r1(k + 60)*110, 14, 3.4, 6.0); x.stroke(); }   /* woestijn met duinen */
+    x.fillStyle = '#9db07a'; [[330, 230, 90, 60], [560, 300, 70, 45], [880, 560, 110, 60], [420, 410, 60, 40]].forEach(([a, b, rx, ry]) => { x.beginPath(); x.ellipse(a, b, rx, ry, 0.3, 0, 6.283); x.fill(); });   /* bos */
+    for (let k = 0; k < 40; k++){ const a = r1(k + 80), b = r1(k + 90); const px = [330, 560, 880, 420][k % 4] + (a - 0.5)*120, py = [230, 300, 560, 410][k % 4] + (b - 0.5)*70; x.fillStyle = '#6f8a52'; x.beginPath(); x.arc(px, py, 6, 0, 6.283); x.fill(); }
+    for (let k = 0; k < 16; k++){ const mx = 640 + (k % 8)*60 + r1(k + 20)*30, my = 70 + Math.floor(k/8)*95 + r1(k + 30)*30, s = 34 + r1(k + 40)*20;   /* besneeuwde bergen */
+      x.fillStyle = '#8f8a78'; x.beginPath(); x.moveTo(mx - s, my + s*0.8); x.lineTo(mx, my - s*0.6); x.lineTo(mx + s, my + s*0.8); x.fill(); x.fillStyle = '#f4f4f0'; x.beginPath(); x.moveTo(mx - s*0.35, my - s*0.08); x.lineTo(mx, my - s*0.6); x.lineTo(mx + s*0.35, my - s*0.08); x.fill(); }
+    x.strokeStyle = 'rgba(60,60,40,0.12)'; x.lineWidth = 1; for (let g = 0; g < W; g += 55){ x.beginPath(); x.moveTo(g, 0); x.lineTo(g, H); x.stroke(); } for (let g = 0; g < H; g += 55){ x.beginPath(); x.moveTo(0, g); x.lineTo(W, g); x.stroke(); }   /* raster */
+    const pt = i => P[i % P.length];
+    x.lineCap = 'round'; for (let i = 0; i < n - 1; i++){ const [a, b] = pt(i), [c2, d] = pt(i + 1);   /* route */
+      x.setLineDash(i < cur - 1 ? [] : [14, 12]); x.lineDashOffset = i === cur - 1 ? -t*40 : 0; x.strokeStyle = i < cur - 1 ? '#3d6e2e' : i === cur - 1 ? '#c0221a' : 'rgba(70,60,45,0.55)'; x.lineWidth = i === cur - 1 ? 7 : 5;
+      x.beginPath(); x.moveTo(a, b); x.lineTo(c2, d); x.stroke(); }
+    x.setLineDash([]);
+    if (cur < n){ const [a, b] = pt(cur - 1), [c2, d] = pt(cur), u = 0.62 + 0.06*Math.sin(t*4), px = a + (c2 - a)*u, py = b + (d - b)*u, ang = Math.atan2(d - b, c2 - a);   /* pijl naar het volgende doel */
+      x.save(); x.translate(px, py); x.rotate(ang); x.fillStyle = '#c0221a'; x.beginPath(); x.moveTo(22, 0); x.lineTo(-10, -15); x.lineTo(-4, 0); x.lineTo(-10, 15); x.closePath(); x.fill(); x.restore(); }
+    for (let i = 0; i < n; i++){ const [a, b] = pt(i), L = i + 1, klaar = L < cur, nu = L === cur;
+      if (nu){ const pr = 22 + 10*(0.5 + 0.5*Math.sin(t*5)); x.strokeStyle = 'rgba(192,34,26,0.75)'; x.lineWidth = 4; x.beginPath(); x.arc(a, b, pr, 0, 6.283); x.stroke(); }
+      x.fillStyle = klaar ? '#3d6e2e' : nu ? '#c0221a' : '#7a705a'; x.strokeStyle = '#2a2418'; x.lineWidth = 3; x.beginPath(); x.arc(a, b, nu ? 17 : 13, 0, 6.283); x.fill(); x.stroke();
+      x.fillStyle = '#fff'; x.font = '900 18px Trebuchet MS, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(klaar ? '✓' : String(L), a, b + 1);
+      if (i === n - 1){ x.strokeStyle = '#2a2418'; x.lineWidth = 3; x.beginPath(); x.moveTo(a + 18, b - 18); x.lineTo(a + 18, b - 62); x.stroke(); x.fillStyle = '#c0221a'; x.beginPath(); x.moveTo(a + 18, b - 62); x.lineTo(a + 52, b - 52); x.lineTo(a + 18, b - 42); x.fill(); }   /* vlag bij het HQ */
+      const lab = NM[i] || ('SECTOR ' + L); x.font = (nu ? '900 26px' : '800 19px') + ' Trebuchet MS, sans-serif'; const tw = x.measureText(lab).width, ly = b + (nu ? 40 : 32);
+      x.fillStyle = nu ? 'rgba(192,34,26,0.92)' : 'rgba(42,36,24,0.72)'; x.fillRect(a - tw/2 - 8, ly - (nu ? 17 : 13), tw + 16, nu ? 34 : 26); x.fillStyle = '#fff'; x.fillText(lab, a, ly + 1); }
+    { const [a, b] = pt(cur - 1); x.font = '900 22px Trebuchet MS, sans-serif'; x.fillStyle = '#c0221a'; x.textAlign = 'center'; x.fillText('YOU ARE HERE', a, b - 40); }
+    x.fillStyle = 'rgba(30,28,20,0.86)'; x.fillRect(0, 0, W, 64); x.font = '900 34px Trebuchet MS, sans-serif'; x.fillStyle = '#f0e6c0'; x.textAlign = 'left'; x.textBaseline = 'middle'; x.fillText('OPERATION STEP FORWARD', 24, 33);
+    x.textAlign = 'right'; x.fillStyle = '#ffcf5a'; x.fillText('MISSION ' + cur + '/' + n, W - 24, 33);
+    if (t > 1.2){ x.fillStyle = 'rgba(30,28,20,0.86)'; x.fillRect(0, H - 52, W, 52); x.font = '800 26px Trebuchet MS, sans-serif'; x.fillStyle = `rgba(255,255,255,${0.6 + 0.4*Math.sin(t*4)})`; x.textAlign = 'center'; x.fillText(cur < n ? 'NEXT: ' + (NM[cur] || '') + '   ·   PULL TRIGGER TO START' : 'FINAL MISSION   ·   PULL TRIGGER TO START', W/2, H - 26); }
+    x.strokeStyle = '#2a2418'; x.lineWidth = 10; x.strokeRect(5, 5, W - 10, H - 10); x.restore(); this.kaartTx.needsUpdate = true; },
   introKlaar(){ const w = this.introW; try { localStorage.setItem('sf_s' + (this.slot || 1) + '_intro_' + w, '1'); } catch(_){} this.logboek('wapen-intro klaar ' + w); this.introWeg(); this.tik && this.tik(); },
   introWeg(){ this.introW = null; this.introAan = false; if (this.introB){ this.introB.removeFromParent(); this.introB.material.map.dispose(); this.introB.material.dispose(); this.introB.geometry.dispose(); this.introB = null; } },
   wapenNaam(w){
@@ -11005,6 +11049,7 @@ AFRAME.registerComponent('zombies', {
           if (!BASIS_PLEK.some(b => b[0] === st.i || b[0] === st.doel) && st.fase === 'open') st.gaNaar(BASIS_PLEK[BASIS_VAR_NU][0]); } }
       this.levenTick && this.levenTick(s); return; }   // eerst je hand kiezen
     if (this.gepauzeerd){ this.boogZie && this.boogZie(false); return; }                // pauze: alles staat stil
+    if (this.kaartToon){ this.boogZie && this.boogZie(false); this.kaartTick(s); return; }   /* v246: campagnekaart */
     if (this.introW){ this.boogZie && this.boogZie(false); this.introTick(s); return; }   /* v223: wapen-intro: alles staat stil tot je de stick duwt */
     this.wapenUpdate(s);
     const ik = new T.Vector3(); cam.getWorldPosition(ik); ik.y = 0;
