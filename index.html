@@ -2372,7 +2372,7 @@ KWERELD.basis = (T, R, seed) => {
 </script>
 <script>
 /* ================= REGELKNOPPEN ================= */
-const VERSIE = "v227";
+const VERSIE = "v228";
 const BOOG    = 180;   // hoeveel graden breed een panorama is (links-rechts)
 const OOG     = 1.6;   // ooghoogte waarmee het plaatje is "gefotografeerd" (m)
 const STRAAL  = 30;    // afstand van de gebogen wand (m)
@@ -4703,7 +4703,7 @@ AFRAME.registerComponent('zombies', {
     const o = Math.random, R = this.rngVan((this.lvlNr || 1)*7919 + (this.waveNr || 1)*104729 + 424243);
     Math.random = R; try { this.waveBegin0(); } finally { Math.random = o; }
     this.wq.unshift({t:0, geenSoldaat:true, f:() => { const K = this.kaartNu(); if (K && K.S && K.S.swatPark && !(this.wagens || []).some(w => w.park && !w.weg)) this.wagen('swat_truck', 4, {park:[K.S.swatPark[0] - K.o[0], K.S.swatPark[1] - K.o[1]], kit:'swat'}); }});
-    if (this.waveNr === 1 && WAPEN_INTRO[this.lvlNr] && !this.introGezien(WAPEN_INTRO[this.lvlNr].w)){ this.introW = WAPEN_INTRO[this.lvlNr].w; this.introAan = false; this.vuurt = {}; this.logboek('wapen-intro ' + this.introW); }
+    if (this.waveNr === 1 && WAPEN_INTRO[this.lvlNr] && !this.introGezien(WAPEN_INTRO[this.lvlNr].w) && this.maxLvl() <= this.lvlNr){   /* v228: had je hem al (verder geweest), dan geen uitleg */ this.introW = WAPEN_INTRO[this.lvlNr].w; this.introAan = false; this.vuurt = {}; this.logboek('wapen-intro ' + this.introW); }
     (this.wq || []).forEach(e => { const f = e.f, s = (R()*4294967296) >>> 0; e.f = () => { const o2 = Math.random; Math.random = this.rngVan(s); try { return f(); } finally { Math.random = o2; } }; }); },
   waveBegin0(){
     const W = this.wave = this.waveDef(), T = this.T, st = this.el.components.stad; this._sN = 0; this._heliN = 0;
