@@ -158,7 +158,7 @@ const KATMOS = {   /* per wereld (= per level): mul = gebakken licht op de werel
   hotel:   {mul:[0.55, 0.6, 0.86], binnenMul:[0.98, 0.93, 0.86], lucht:NACHT_LUCHT, wolk:0.04, sterren:true, licht:[0.55, 0.5], kleur:[0xa8b8ff, 0xb8c6ff], mist:[0x0b1020, 30, 150], binnenMist:[0x12121a, 16, 70], stroom:{vanaf:6}},
   winter:  {mul:[0.76, 0.83, 0.98], lucht:[['0', '#7a8aa0'], ['0.45', '#bcc6d2'], ['0.5', '#d4dbe2'], ['1', '#c4cad2']], wolk:0.4, licht:[0.82, 0.5], kleur:[0xd4e0ff, 0xbcd0ff], mist:[0xb4bec9, 12, 85], binnenMist:[0x161a20, 16, 70], weer:'sneeuw'},
   fabriek: {mul:[0.62, 0.66, 0.86], binnenMul:[0.92, 0.9, 0.85], lucht:NACHT_LUCHT, wolk:0.03, sterren:true, licht:[0.72, 0.66], kleur:[0x8aa0d8, 0xa0b0e8], mist:[0x080c16, 24, 125], binnenMist:[0x0e1014, 16, 70], zoek:true},
-  hq:      {mul:[0.92, 0.62, 0.56], binnenMul:[0.92, 0.66, 0.6], lucht:[['0', '#1a0a0a'], ['0.45', '#3a1410'], ['0.5', '#4a2018'], ['1', '#140808']], wolk:0.3, licht:[0.62, 0.5], kleur:[0xffa090, 0xffb4a0], mist:[0x220c0a, 18, 90], binnenMist:[0x1c0a0a, 12, 60], alarm:true},
+  hq:      {alarmPer:true, mul:[0.86, 0.86, 0.9], binnenMul:[0.95, 0.94, 0.92], lucht:[['0', '#1a0a0a'], ['0.45', '#3a1410'], ['0.5', '#4a2018'], ['1', '#140808']], wolk:0.3, licht:[0.62, 0.5], kleur:[0xffa090, 0xffb4a0], mist:[0x220c0a, 18, 90], binnenMist:[0x101216, 14, 64], alarm:true},
   loods:   {mul:[0.62, 0.66, 0.86], binnenMul:[0.92, 0.9, 0.85], lucht:NACHT_LUCHT, wolk:0.03, sterren:true, licht:[0.72, 0.66], kleur:[0x8aa0d8, 0xa0b0e8], mist:[0x080c16, 24, 125], binnenMist:[0x0e1014, 16, 70], zoek:true},
   bunker:  {mul:[0.92, 0.62, 0.56], binnenMul:[0.92, 0.66, 0.6], lucht:[['0', '#1a0a0a'], ['0.45', '#3a1410'], ['0.5', '#4a2018'], ['1', '#140808']], wolk:0.3, licht:[0.62, 0.5], kleur:[0xffa090, 0xffb4a0], mist:[0x220c0a, 18, 90], binnenMist:[0x1c0a0a, 12, 60], alarm:true}};
 const BAAS_PROF = [   /* per level de baas van de laatste wave: hp in treffer-punten (lijf 0,4 · hoofd 1,4 · gewricht 0,8 · Desert Eagle/explosie 2,2) */
@@ -2195,7 +2195,7 @@ function kSetBouwer(B, R, ST){
       for (let x = -HW + 2.5; x <= HW - 2.4; x += 4.6) for (let z = oz + 1; z >= zF + 2; z -= 4.5) B.lamp(r, x, H - 0.02, z, 0.8); }
     else B.vlakH(o.grond || 'beton', -HW - 5, zF - 4, HW + 5, oz + 5, 0, {stap:2.2, tint:o.vt});
     const aL = z => 3 - z, aR = z => z + D;   /* positie langs de zijwand bij relatieve z (negatief = voor je) */
-    const E = kGevel(B, R, {x0:-HW, z0:zF, x1:HW, z1:zF, n:[0, 1], H:Hb, mat, tint, deuren:o.dE, ramen:o.rE, gaten:o.gE, kamerW:o.kw, plaf:o.binnen ? H : undefined});
+    const E = kGevel(B, R, {x0:-HW, z0:zF, x1:HW, z1:zF, n:[0, 1], H:Hb, mat, tint, deuren:o.dE, ramen:o.rE, gaten:o.gE, kamerW:o.kw, plaf:o.binnen ? H : undefined, dy:o.dyE});
     const L = kGevel(B, R, {x0:-HW, z0:oz + 3, x1:-HW, z1:zF, n:[1, 0], H, mat:o.matZ || mat, tint, deuren:(o.dL || []).map(aL), ramen:(o.rL || []).map(([z, y]) => [aL(z), y]), kamerW:o.kw, plaf:o.binnen ? H : undefined});
     const Rr = kGevel(B, R, {x0:HW, z0:zF, x1:HW, z1:oz + 3, n:[-1, 0], H, mat:o.matZ || mat, tint, deuren:(o.dR || []).map(aR), ramen:(o.rR || []).map(([z, y]) => [aR(z), y]), kamerW:o.kw, plaf:o.binnen ? H : undefined});
     zw(o.matZ || mat, HW, oz + 3, -HW, oz + 3, H, {tint});
@@ -2203,7 +2203,7 @@ function kSetBouwer(B, R, ST){
     if (o.decor) o.decor(oz, HW, D, H, zF, r, props);
     const deuren = E.deuren.concat(L.deuren, Rr.deuren), ramen = E.ramen.concat(L.ramen, Rr.ramen);
     ST.push(Object.assign({x:0, z:oz, naam:o.naam, binnen:!!o.binnen, lucht:!o.binnen, geenWagens:true, geenMuur:!!o.binnen || !!o.hoog, breed:o.breed || 2.6, props, plek:kRaamPlekken(ramen, () => true),
-      spawns:dS(deuren, 0, oz, (o.extra || []).map(q => ({p:[q.p[0], oz + q.p[1]], via:(q.via || []).map(v => [v[0], oz + v[1]])})))}, o.hoog ? {hoog:o.hoog} : {}, o.tank ? {tank:true} : {}, {geenBlok:true})); };   /* sets zijn dicht: geen eindgevels nodig */
+      spawns:dS(deuren, 0, oz, (o.extra || []).map(q => ({p:[q.p[0], oz + q.p[1]], via:(q.via || []).map(v => [v[0], oz + v[1]])})))}, o.hoog ? {hoog:o.hoog} : {}, o.tank ? {tank:true} : {}, {geenBlok:true}, o.S || {})); };   /* sets zijn dicht: geen eindgevels nodig */
 }
 function kSteiger(B, x, z, h){   /* steiger: houten vloer op stalen buizen, reling van buizen */
   B.doos('plank', x - 2.2, z - 2.0, x + 2.2, z + 2.6, h - 0.12, h, {tint:[0.62, 0.5, 0.38]});
@@ -2257,26 +2257,58 @@ KWERELD.hq = (T, R) => {
   set(0, {naam:'BLAST DOOR', mat:'beton', tint:BETON, hw:9, d:12, H:9, gE:[{a0:6, a1:12, b0:0, b1:5}], dE:[3, 15], dL:[-7], dR:[-8], rE:[[2.5, 3.2], [15.5, 3.2]], props:[['zand', -3.6, -5.4, 'x'], ['zand', 3.8, -6.4, 'x'], ['vaten', -6.4, -9]], extra:[{p:[-1.2, -17], via:[[-1.2, -12.6]]}, {p:[1.4, -17], via:[[1.4, -12.6]]}],
     decor:(oz, HW, D, H, zF) => { B.doos('kleur', -3.2, zF - 0.25, -0.1, zF + 0.05, 0, 5, {tint:[0.45, 0.45, 0.42], geenBots:true}); B.doos('kleur', 0.1, zF - 0.25, 3.2, zF + 0.05, 0, 5, {tint:[0.45, 0.45, 0.42], geenBots:true});   /* open drukdeur */
       B.kamer(0, zF - 0.3, 0, 1, 6, 8, 0, 5, {f:0.2}); for (let x = -3; x <= 3; x += 1.2) B.doos('kleur', x, zF + 0.06, x + 0.6, zF + 0.08, 5.1, 5.5, {tint:x % 2.4 ? [0.9, 0.75, 0.1] : [0.1, 0.1, 0.1], geenBots:true}); }});
-  set(1, {naam:'GUARD POST', binnen:true, vloer:'tapijt', mat:'beton', tint:BETON, hw:6.5, d:10, H:3.6, dE:[2.5, 10.5], dL:[-5], dR:[-6], rE:[[6.5, 0]], vt:[0.6, 0.6, 0.6],
-    decor:(oz) => { B.doos('beton2', -3, oz - 5.6, 3, oz - 5, 0, 1.05, {tint:[0.7, 0.7, 0.68]}); B.doos('licht', -2.9, oz - 5.5, 2.9, oz - 5.1, 1.05, 1.07, {geenBots:true}); }});
+  const kl = (x0, z0, x1, z1, y0, y1, t, bots) => B.doos('kleur', x0, z0, x1, z1, y0, y1, {tint:t, geenBots:!bots});
+  const streep = (x0, z0, x1, z1, y0, y1) => { const L = Math.max(Math.abs(x1 - x0), Math.abs(z1 - z0)), n = Math.max(2, Math.round(L/0.5)), lx = Math.abs(x1 - x0) >= Math.abs(z1 - z0);   /* geel-zwart */
+    for (let k = 0; k < n; k++){ const a = k/n, b = (k + 1)/n, t = k % 2 ? [0.08, 0.08, 0.08] : [0.95, 0.75, 0.08]; lx ? kl(x0 + (x1 - x0)*a, z0, x0 + (x1 - x0)*b, z1, y0, y1, t) : kl(x0, z0 + (z1 - z0)*a, x1, z0 + (z1 - z0)*b, y0, y1, t); } };
+  // 1 · GUARD POST: smal en laag, koel tl-licht; balie met monitoren, kluisjes, camera's
+  set(1, {naam:'GUARD POST', binnen:true, vloer:'tegels', mat:'beton', tint:BETON, hw:5.5, d:9, H:3.0, dE:[2.5, 8.5], dL:[-5], dR:[-6], rE:[[5.5, 0]], vt:[0.72, 0.74, 0.74],
+    S:{licht:[0.78, 0.55], kleur:[0xdcefe4, 0xe8fff0]},
+    decor:(oz, HW, D, H, zF) => { B.doos('beton2', -2.8, oz - 5.0, 2.8, oz - 4.4, 0, 1.05, {tint:[0.62, 0.64, 0.62]}); kl(-2.9, oz - 5.1, 2.9, oz - 4.3, 1.05, 1.1, [0.3, 0.32, 0.34]);
+      [-1.8, 0, 1.8].forEach(x => { kl(x - 0.35, oz - 4.95, x + 0.35, oz - 4.85, 1.1, 1.55, [0.06, 0.06, 0.07]); B.doos('licht', x - 0.3, oz - 4.84, x + 0.3, oz - 4.83, 1.15, 1.5, {geenBots:true, geenAo:true}); });
+      for (let k = 0; k < 6; k++) kl(-HW + 0.05, oz - 8.6 + k*0.62, -HW + 0.55, oz - 8.04 + k*0.62, 0, 1.9, k % 2 ? [0.32, 0.4, 0.36] : [0.36, 0.45, 0.4], true);   /* kluisjes */
+      [[-HW + 0.3, zF + 0.3], [HW - 0.3, zF + 0.3]].forEach(([x, z]) => { kl(x - 0.12, z - 0.12, x + 0.12, z + 0.25, H - 0.45, H - 0.25, [0.85, 0.85, 0.82]); kl(x - 0.04, z + 0.25, x + 0.04, z + 0.28, H - 0.38, H - 0.32, [0.1, 0.1, 0.1]); }); }});
+  // 2 · ARMORY: oranje werklicht, geweerrekken, gele vloerstrepen, munitiekisten
   set(2, {naam:'ARMORY', binnen:true, mat:'beton', tint:DONK, hw:7, d:11, H:3.8, dE:[3, 11], dL:[-6], dR:[-5], vt:[0.55, 0.55, 0.55],
-    decor:(oz) => { [-3.6, 0.4, 4].forEach(x => { B.doos('kleur', x - 1.2, oz - 7.6, x + 1.2, oz - 7.1, 0, 2.1, {tint:[0.25, 0.28, 0.25]}); for (let k = 0; k < 6; k++) B.doos('kleur', x - 1.05 + k*0.38, oz - 7.05, x - 0.95 + k*0.38, oz - 7.0, 0.5, 1.6, {tint:[0.1, 0.1, 0.1], geenBots:true}); }); }});
-  set(3, {naam:'BARRACKS', binnen:true, mat:'behang', tint:[0.78, 0.76, 0.7], hw:7, d:11, H:3.2, dE:[3.5, 10.5], dL:[-4], dR:[-7], vloer:'plank', vt:[0.7, 0.65, 0.6]});
-  set(4, {naam:'SERVER HALL', binnen:true, mat:'beton', tint:DONK, hw:8, d:13, H:4, dE:[4, 12], dL:[-6], dR:[-9], vt:[0.45, 0.47, 0.5], basis:0.26,
-    decor:(oz) => { [[-4.4, -4.6], [4.4, -4.6], [-4.4, -9.6], [4.4, -9.6]].forEach(([x, z]) => { B.doos('kleur', x - 2, oz + z - 0.45, x + 2, oz + z + 0.45, 0, 2.2, {tint:[0.08, 0.09, 0.1]});
-      for (let k = 0; k < 9; k++) B.doos('licht', x - 1.8 + k*0.42, oz + z + 0.45, x - 1.75 + k*0.42, oz + z + 0.47, 0.4 + (k % 3)*0.55, 0.45 + (k % 3)*0.55, {geenBots:true}); }); }});
-  set(5, {naam:'CONTROL ROOM', binnen:true, vloer:'tapijt', mat:'beton', tint:DONK, hw:8, d:12, H:4.6, dE:[2.5, 13.5], dL:[-6], dR:[-6], vt:[0.4, 0.42, 0.45],
-    decor:(oz, HW, D, H, zF) => { B.doos('licht', -5.5, zF + 0.16, 5.5, zF + 0.2, 1.4, 3.9, {geenBots:true}); B.doos('kleur', -5.7, zF + 0.15, 5.7, zF + 0.17, 1.3, 4.0, {tint:[0.05, 0.05, 0.05], geenBots:true});   /* grote schermwand */
-      [-4, 0, 4].forEach(x => { B.doos('kleur', x - 1.4, oz - 6.2, x + 1.4, oz - 5.4, 0, 0.95, {tint:[0.2, 0.22, 0.25]}); B.doos('licht', x - 1.2, oz - 6.1, x + 1.2, oz - 5.6, 0.96, 0.98, {geenBots:true}); }); }});
-  set(6, {naam:'FREIGHT LIFT', binnen:true, mat:'golf_grijs', tint:[0.6, 0.62, 0.65], hw:6, d:10, H:8, dE:[2.5, 9.5], dL:[-6], dR:[-6], vt:[0.5, 0.5, 0.5], basis:0.28,
-    decor:(oz, HW, D, H) => { B.doos('kleur', -2.6, oz - 1.8, 2.6, oz + 2.6, 0, 0.08, {tint:[0.85, 0.7, 0.1], geenBots:true}); [-2.6, 2.6].forEach(x => B.doos('kleur', x - 0.1, oz - 1.8, x + 0.1, oz + 2.6, 0.08, H, {tint:[0.3, 0.3, 0.32], geenBots:true})); }});
-  set(7, {naam:'MISSILE SILO', binnen:true, mat:'beton', tint:BETON, hw:10, d:16, H:16, hoog:3.6, dE:[4, 16], dL:[-8, -13], dR:[-10], rE:[[10, 4.4]], vt:[0.6, 0.6, 0.6], basis:0.3,
+    S:{licht:[0.6, 0.55], kleur:[0xffd2a4, 0xffb47a]}, props:[['kratten', 4.6, -3.6, 'x'], ['kratten', -4.8, -4.2, 'x']],
+    decor:(oz) => { [-3.6, 0.4, 4].forEach(x => { kl(x - 1.2, oz - 7.6, x + 1.2, oz - 7.1, 0, 2.1, [0.25, 0.28, 0.25], true); for (let k = 0; k < 6; k++) kl(x - 1.05 + k*0.38, oz - 7.05, x - 0.95 + k*0.38, oz - 7.0, 0.5, 1.6, [0.1, 0.1, 0.1]); streep(x - 1.3, oz - 6.6, x + 1.3, oz - 6.45, 0.006, 0.012); }); }});
+  // 3 · BARRACKS: lange lage slaapzaal met stapelbedden langs de wanden, warm lamplicht
+  set(3, {naam:'BARRACKS', binnen:true, mat:'behang', tint:[0.78, 0.76, 0.7], hw:6, d:13, H:3.0, dE:[3, 9], dL:[-5.2, -9.8], dR:[-5.2], vloer:'plank', vt:[0.7, 0.65, 0.6],
+    S:{licht:[0.5, 0.42], kleur:[0xffe2b8, 0xffcf90]},
+    decor:(oz, HW) => { [-3.0, -7.5, -12].forEach(z => [-1, 1].forEach(s => { if (s > 0 && z === -7.5) return; const x0 = s*(HW - 1.15) - 0.5, z0 = oz + z - 1.0, x1 = x0 + 1.0, z1 = z0 + 2.0;
+      [[x0, z0], [x1 - 0.06, z0], [x0, z1 - 0.06], [x1 - 0.06, z1 - 0.06]].forEach(([a, b]) => kl(a, b, a + 0.06, b + 0.06, 0, 1.85, [0.22, 0.3, 0.22])); B.box(x0, 0, z0, x1, 1.85, z1);
+      [0.42, 1.32].forEach(y => { kl(x0, z0, x1, z1, y, y + 0.06, [0.22, 0.3, 0.22]); kl(x0 + 0.04, z0 + 0.04, x1 - 0.04, z1 - 0.04, y + 0.06, y + 0.2, [0.42, 0.44, 0.3]); kl(x0 + 0.1, z0 + 0.08, x1 - 0.1, z0 + 0.45, y + 0.2, y + 0.3, [0.85, 0.85, 0.8]); }); })); }});
+  // 4 · SERVER HALL: rijen hoge rekken met smalle gangen, blauw licht, kabelgoten
+  set(4, {naam:'SERVER HALL', binnen:true, mat:'beton', tint:DONK, hw:8, d:13, H:4, dE:[4, 12], dL:[-6], dR:[-9.6], vloer:'tegels', vt:[0.4, 0.42, 0.46], basis:0.22,
+    S:{licht:[0.42, 0.42], kleur:[0x9ab8ff, 0x7aa0ff]},
+    decor:(oz, HW, D, H) => { [-4.4, -8, -11.2].forEach(z => [-1, 1].forEach(s => { const xa = s > 0 ? 1.4 : -6.4, xb = xa + 5, z0 = oz + z;
+      kl(xa, z0 - 0.4, xb, z0 + 0.4, 0, 2.5, [0.07, 0.08, 0.1], true); for (let k = 0; k < 12; k++) B.doos('licht', xa + 0.2 + k*0.4, z0 + 0.4, xa + 0.26 + k*0.4, z0 + 0.42, 0.3 + (k % 4)*0.5, 0.36 + (k % 4)*0.5, {geenBots:true, geenAo:true});
+      kl(xa, z0 - 0.15, xb, z0 + 0.15, H - 0.5, H - 0.42, [0.45, 0.46, 0.48]); })); }});
+  // 5 · CONTROL ROOM: oplopende vloer (2 treden) met rijen consoles, groen schermlicht, grote schermwand
+  { const t1 = -6.6, t2 = -8.8, h1 = 0.35, h2 = 0.7;
+  set(5, {naam:'CONTROL ROOM', binnen:true, vloer:'tapijt', mat:'beton', tint:DONK, hw:8, d:12, H:4.6, dE:[2.5, 13.5], dyE:h2, dL:[-5.6], dR:[-5.6], vt:[0.4, 0.42, 0.45],
+    S:{licht:[0.46, 0.42], kleur:[0xa8ffd0, 0x88e8b0], grondH:(x, z) => { const r = z - (-100*5); return r < t2 ? h2 : r < t1 ? h1 : 0; }},
+    decor:(oz, HW, D, H, zF) => { B.doos('beton', -HW, zF, HW, oz + t1, 0, h1, {tint:[0.32, 0.33, 0.36], geenBots:true}); B.doos('beton', -HW, zF, HW, oz + t2, h1, h2, {tint:[0.32, 0.33, 0.36], geenBots:true});
+      streep(-HW, oz + t1 - 0.08, HW, oz + t1, h1, h1 + 0.01); streep(-HW, oz + t2 - 0.08, HW, oz + t2, h2, h2 + 0.01);
+      kl(-5.7, zF + 0.15, 5.7, zF + 0.17, h2 + 1.1, h2 + 3.6, [0.05, 0.05, 0.05]); kl(-5.5, zF + 0.17, 5.5, zF + 0.19, h2 + 1.2, h2 + 3.5, [0.25, 0.75, 0.45]);   /* schermwand */
+      [[-5.4, 0], [-7.6, h1], [-9.9, h2]].forEach(([z, y], r) => [-4.2, 0, 4.2].forEach((x, k) => { if (r === 0 && k === 1) return; kl(x - 1.4, oz + z - 0.4, x + 1.4, oz + z + 0.4, y, y + 0.95, [0.2, 0.22, 0.25], true);
+        kl(x - 1.2, oz + z + 0.1, x + 1.2, oz + z + 0.3, y + 0.95, y + 1.35, [0.08, 0.08, 0.09]); B.doos('licht', x - 1.1, oz + z + 0.31, x + 1.1, oz + z + 0.32, y + 1.0, y + 1.3, {geenBots:true, geenAo:true}); })); }}); }
+  // 6 · FREIGHT LIFT: hier gaat het alarm af. Hoge schacht, gestreepte randen, hangende vracht
+  set(6, {naam:'FREIGHT LIFT', binnen:true, mat:'golf_grijs', tint:[0.6, 0.62, 0.65], hw:6, d:10, H:8, dE:[2.5, 9.5], dL:[-6], dR:[-6], vt:[0.5, 0.5, 0.5], basis:0.28, S:{alarm:true},
+    decor:(oz, HW, D, H, zF) => { kl(-2.6, oz - 1.8, 2.6, oz + 2.6, 0, 0.08, [0.85, 0.7, 0.1]); [-2.6, 2.6].forEach(x => kl(x - 0.1, oz - 1.8, x + 0.1, oz + 2.6, 0.08, H, [0.3, 0.3, 0.32]));
+      streep(-HW + 0.02, zF + 0.02, HW - 0.02, zF + 0.1, 0.9, 1.15); [-1, 1].forEach(s => streep(s*(HW - 0.06), zF, s*(HW - 0.02), oz + 3, 0.9, 1.15));
+      const zc = oz - 6.2; B.doos('krat_foto', -1.0, zc - 0.8, 1.0, zc + 0.8, 4.6, 6.0, {geenBots:true}); [[-0.8, -0.6], [0.8, -0.6], [-0.8, 0.6], [0.8, 0.6]].forEach(([a, b]) => kl(a - 0.02, zc + b - 0.02, a + 0.02, zc + b + 0.02, 6.0, H, [0.25, 0.25, 0.27])); }});
+  set(7, {naam:'MISSILE SILO', binnen:true, mat:'beton', tint:BETON, hw:10, d:16, H:16, hoog:3.6, dE:[4, 16], dL:[-8, -13], dR:[-10], rE:[[10, 4.4]], vt:[0.6, 0.6, 0.6], basis:0.3, S:{alarm:true},
     props:[['kratten', -6, -7, 'x'], ['vaten', 6.2, -8.6]],
     decor:(oz, HW, D, H) => { const z = oz - 10.5; B.cilinder('kleur', 0, z, 1.25, 0, 11, {tint:[0.92, 0.92, 0.9]}); B.cilinder('kleur', 0, z, 0.9, 11, 12.6, {tint:[0.92, 0.92, 0.9], geenBots:true}); B.cilinder('kleur', 0, z, 0.45, 12.6, 13.6, {tint:[0.8, 0.12, 0.1], geenBots:true});
       B.cilinder('kleur', 0, z, 1.28, 6, 6.6, {tint:[0.1, 0.1, 0.1], geenBots:true}); B.box(-1.3, 0, z - 1.3, 1.3, 13.6, z + 1.3); kLoopbrug(B, oz, 3.6, 2.4, 2.2); }});
+  // 8 · WAR ROOM: houten lambrisering, grote kaarttafel met stoelen, verlichte wandkaart; warm en stil
   set(8, {naam:'WAR ROOM', binnen:true, mat:'lambris', tint:[0.7, 0.6, 0.5], hw:7, d:11, H:3.8, dE:[3, 11], dL:[-6], dR:[-6], vloer:'parket', vt:[0.8, 0.72, 0.62],
-    decor:(oz) => { B.doos('plank', -2.4, oz - 7.4, 2.4, oz - 4.8, 0, 0.92, {tint:[0.45, 0.32, 0.22]}); B.doos('licht', -2.2, oz - 7.2, 2.2, oz - 5.0, 0.92, 0.94, {geenBots:true}); }});
-  set(9, {naam:'HELIPAD', mat:'beton', tint:BETON, hw:11, d:16, H:4, dE:[5, 17], dL:[-7], dR:[-11], rE:[[11, 0]], extra:[{p:[-9, -14], via:[[-5, -12]]}, {p:[9, -6], via:[[5.6, -6]]}],
+    S:{licht:[0.6, 0.5], kleur:[0xffe0b0, 0xffd090]},
+    decor:(oz, HW, D, H, zF) => { B.doos('plank', -2.4, oz - 7.4, 2.4, oz - 4.8, 0, 0.92, {tint:[0.45, 0.32, 0.22]}); kl(-2.2, oz - 7.2, 2.2, oz - 5.0, 0.92, 0.94, [0.55, 0.62, 0.45]);
+      for (let k = 0; k < 6; k++) kl(-1.9 + k*0.7, oz - 6.5 + (k % 2)*0.6, -1.7 + k*0.7, oz - 6.3 + (k % 2)*0.6, 0.94, 0.97, [0.75, 0.15, 0.1]);   /* pionnen op de kaart */
+      [-1.6, 0, 1.6].forEach(x => [-8.0, -4.2].forEach(z => { kl(x - 0.24, oz + z - 0.24, x + 0.24, oz + z + 0.24, 0.45, 0.52, [0.35, 0.22, 0.14]); kl(x - 0.24, oz + z + (z < -6 ? -0.28 : 0.2), x + 0.24, oz + z + (z < -6 ? -0.2 : 0.28), 0.52, 1.05, [0.35, 0.22, 0.14]); }));
+      kl(-3.2, zF + 0.16, 3.2, zF + 0.2, 1.3, 3.1, [0.3, 0.22, 0.14]); kl(-3.0, zF + 0.2, 3.0, zF + 0.22, 1.4, 3.0, [0.62, 0.72, 0.55]); }});
+  set(9, {naam:'HELIPAD', mat:'beton', tint:BETON, hw:11, d:16, H:4, dE:[5, 17], dL:[-7], dR:[-11], rE:[[11, 0]], extra:[{p:[-9, -14], via:[[-5, -12]]}, {p:[9, -6], via:[[5.6, -6]]}], S:{alarm:true},
     props:[['zand', -4.4, -4.6, 'x'], ['vaten', 5.4, -9.6], ['kratten', -6, -11, 'x']],
     decor:(oz) => { const z = oz - 9; for (let k = 0; k < 24; k++){ const a = k/24*Math.PI*2; B.doos('kleur', Math.cos(a)*4.6 - 0.35, z + Math.sin(a)*4.6 - 0.35, Math.cos(a)*4.6 + 0.35, z + Math.sin(a)*4.6 + 0.35, 0.01, 0.02, {tint:[0.95, 0.85, 0.15], geenBots:true}); }
       B.doos('kleur', -1.6, z - 1.8, -1.0, z + 1.8, 0.01, 0.02, {tint:[0.95, 0.95, 0.95], geenBots:true}); B.doos('kleur', 1.0, z - 1.8, 1.6, z + 1.8, 0.01, 0.02, {tint:[0.95, 0.95, 0.95], geenBots:true}); B.doos('kleur', -1.0, z - 0.3, 1.0, z + 0.3, 0.01, 0.02, {tint:[0.95, 0.95, 0.95], geenBots:true}); }});
@@ -2372,7 +2404,7 @@ KWERELD.basis = (T, R, seed) => {
 </script>
 <script>
 /* ================= REGELKNOPPEN ================= */
-const VERSIE = "v228";
+const VERSIE = "v229";
 const BOOG    = 180;   // hoeveel graden breed een panorama is (links-rechts)
 const OOG     = 1.6;   // ooghoogte waarmee het plaatje is "gefotografeerd" (m)
 const STRAAL  = 30;    // afstand van de gebogen wand (m)
@@ -2516,8 +2548,8 @@ AFRAME.registerComponent('stad', {
     this.kaartS = {W, S, o, naam:S.naam, breed:S.breed, wagZ:S.wagZ, mg:S.mg ? {x:S.mg[0], z:S.mg[1]} : null, binnen:!!S.binnen, geenWagens:!!S.geenWagens, lucht:!!S.lucht, tank:!!S.tank, geenMuur:!!S.geenMuur,
       plekken, scheid:sch, spawns:kAanvulRT(this.T, W, S, (S.spawns || []).filter(s => !this.achterBlok(blok, s.p))).map(s => ({p:v(s.p), via:(s.via || []).map(v), deur:s.deur || null, dicht:!!s.dicht, hoofd:!!s.hoofd}))};
     const A = this.atmos = KATMOS[W.soort] || null;
-    this.lichtZet(S.licht ? S.licht[0] : S.binnen ? 0.6 : A ? A.licht[0] : 1, S.licht ? S.licht[1] : S.binnen ? 0.5 : A ? A.licht[1] : 1, A ? A.kleur : null);
-    const mi = A ? (S.binnen ? A.binnenMist : A.mist) : null;
+    this.lichtZet(S.licht ? S.licht[0] : S.binnen ? 0.6 : A ? A.licht[0] : 1, S.licht ? S.licht[1] : S.binnen ? 0.5 : A ? A.licht[1] : 1, S.kleur || (A ? A.kleur : null));   /* v229: kleur per plek */
+    const mi = S.binnen && S.binnenMist ? S.binnenMist : A ? (S.binnen ? A.binnenMist : A.mist) : null;
     this.el.object3D.fog = mi ? new T.Fog(mi[0], mi[1], mi[2]) : S.mist ? new T.Fog(S.mist[0], S.mist[1], S.mist[2]) : new T.Fog(S.binnen ? 0x16181b : 0xc4cbd1, S.binnen ? 16 : 35, S.binnen ? 70 : 170);
     this.atmosBasis = {fog:this.el.object3D.fog.color.getHex(), near:this.el.object3D.fog.near, far:this.el.object3D.fog.far, a:S.licht ? S.licht[0] : S.binnen ? 0.6 : A ? A.licht[0] : 1, d:S.licht ? S.licht[1] : S.binnen ? 0.5 : A ? A.licht[1] : 1, binnen:!!S.binnen};
     // deuren staan open; meubels draaien naar jou toe (nooit op hun kant)
@@ -2543,7 +2575,7 @@ AFRAME.registerComponent('stad', {
     if (fog){ const m = storm && !B.binnen ? A.storm.mist : null; if (m){ fog.color.setHex(m[0]); fog.near += (m[1] - fog.near)*Math.min(1, s*0.6); fog.far += (m[2] - fog.far)*Math.min(1, s*0.6); } }
     if (A.stroom && wv >= A.stroom.vanaf){ const p = 0.55 + 0.45*Math.max(0, Math.sin(nu*2.2)) + (Math.random() < 0.02 ? 0.4 : 0);   /* stroom uitgevallen: rood noodlicht dat pulseert */
       this.lichtZet(B.a*0.55*p, B.d*0.32*p, [0xff4a38, 0xff6050]); if (fog) fog.color.setHex(0x1a0606); }
-    else if (A.alarm){ const p = 0.75 + 0.25*Math.sin(nu*4.5); this.lichtZet(B.a*p, B.d*p, [0xff9080 , 0xffa898]); }
+    else if (A.alarm && (!A.alarmPer || (this.kaartS && this.kaartS.S && this.kaartS.S.alarm))){ const p = 0.75 + 0.25*Math.sin(nu*4.5); this.lichtZet(B.a*p, B.d*p, [0xff9080 , 0xffa898]); }
     this.zoekTick(A.zoek && !B.binnen, nu); },
   weerZet(soort){ if ((this._weer && this._weer.soort) === soort) return; if (this._weer){ this._weer.m.removeFromParent(); this._weer.m.geometry.dispose(); this._weer = null; } if (!soort) return;
     const T = this.T, N = soort === 'regen' ? 900 : soort === 'sneeuw' ? 1400 : 1100, pos = new Float32Array(N*(soort === 'regen' ? 6 : 3)), v = new Float32Array(N*3);
