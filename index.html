@@ -1665,6 +1665,12 @@ KWERELD.oud = (T, R) => {
 /* === HAVEN (level 3): containerterrein, kade, scheepsdek, kraan, vishal, havenkantoor, botenloods, pier, havenmeester, terminalpoort.
    Draai: soldaten springen uit containers met deuren die openzwaaien. === */
 // container met de deuren naar de speler (n = [0, 1]); deur = echte deur die opengetrapt wordt
+function kSlagboom(B, xa, xb, z, open){ const s = Math.sign(xb - xa) || 1, L = Math.abs(xb - xa), n = Math.max(4, Math.round(L/0.5)), st = L/n, rood = [0.85, 0.12, 0.1], wit = [0.95, 0.95, 0.92];
+  B.doos('kleur', xa - 0.24, z - 0.2, xa + 0.24, z + 0.2, 0, 1.05, {tint:[0.36, 0.38, 0.42]}); B.doos('kleur', xa - 0.27, z - 0.23, xa + 0.27, z + 0.23, 1.05, 1.12, {tint:[0.25, 0.26, 0.28], geenBots:true});
+  for (let i = 0; i < n; i++){ const tint = i % 2 ? wit : rood;
+    if (open) B.doos('kleur', xa - 0.05, z - 0.05, xa + 0.05, z + 0.05, 1.12 + i*st, 1.12 + (i + 1)*st, {tint, geenBots:true});
+    else { const a = xa + s*(0.27 + i*(L - 0.27)/n), b = a + s*(L - 0.27)/n; B.doos('kleur', Math.min(a, b), z - 0.05, Math.max(a, b), z + 0.05, 0.98, 1.08, {tint, geenBots:true}); } }
+  if (!open) B.doos('kleur', xb - 0.05, z - 0.05, xb + 0.05, z + 0.05, 0, 0.98, {tint:[0.36, 0.38, 0.42], geenBots:true}); }   /* v221: echte slagboom i.p.v. een zwevende rode balk */
 function kContainer(B, R, x, z, o){ o = o || {}; const L = o.lang || 6, k = kKies(R, ['rood', 'blauw', 'groen', 'oranje', 'blauw']), kl = K_CONT_TOP[k].map(v => v*1.25), y0 = o.y0 || 0;   /* v197: foto-container */
   if (!o.deur){ B.container(k, x - 1.22, z - L, x + 1.22, z, y0, y0 + 2.6, {kop:1}); return {deuren:[], ramen:[]}; }
   B.container(k, x - 1.22, z - L, x + 1.22, z - 0.16, y0, y0 + 2.6, {kop:-1});
@@ -1778,10 +1784,11 @@ KWERELD.kade = (T, R) => {
     ST.push({x:0, z:oz, naam:'HARBOUR MASTER', lucht:true, geenWagens:true, breed:3, props, plek:kRaamPlekken(E.ramen.concat(L.ramen, Rr.ramen), c => c[1] < oz - 3), spawns:dS(E.deuren.concat(L.deuren, Rr.deuren), 0, oz)}); }
 
   // 9 · TERMINALPOORT: slagbomen en poorthuisjes, containers, de zware jongens komen
-  { const oz = -900, HW = 8; B.vlakH('asfalt', -HW, oz - 13, HW, oz + 4, 0, {stap:2.2});
+  { const oz = -900, HW = 8; B.vlakH('beton_platen', -HW, oz - 19, HW, oz + 4, 0, {stap:2.2}); B.vlakH('asfalt', -2.4, oz - 10.2, 2.4, oz + 4, 0.004, {stap:2.2});   /* v221: een echte weg door de poort */
+    B.doos('kleur', -2.3, oz - 4.75, 2.3, oz - 4.45, 0.004, 0.014, {tint:[0.92, 0.92, 0.88], geenBots:true}); for (let z = oz + 3; z > oz - 10; z -= 2.6) if (z > oz - 4.2 || z < oz - 5.2) B.doos('kleur', -0.06, z - 1.3, 0.06, z, 0.004, 0.014, {tint:[0.92, 0.92, 0.88], geenBots:true});
     const P1 = kGevel(B, R, {x0:-5.4, z0:oz - 6, x1:-2.4, z1:oz - 6, n:[0, 1], H:2.8, mat:'pleister1', tint:[0.9, 0.9, 0.85], deuren:[1.5]}), P2 = kGevel(B, R, {x0:2.4, z0:oz - 6, x1:5.4, z1:oz - 6, n:[0, 1], H:2.8, mat:'pleister1', tint:[0.9, 0.9, 0.85], ramen:[[1.5, 0]]});
     [[-5.4, -2.4], [2.4, 5.4]].forEach(([a, b]) => { zw('pleister1', a, oz - 6, a, oz - 9, 2.8, {tint:[0.9, 0.9, 0.85]}); zw('pleister1', b, oz - 9, b, oz - 6, 2.8, {tint:[0.9, 0.9, 0.85]}); zw('pleister1', a, oz - 9, b, oz - 9, 2.8, {tint:[0.9, 0.9, 0.85]}); B.vlakH('beton', a, oz - 9, b, oz - 6, 2.8, {plafond:true}); });
-    B.doos('kleur', -2.3, oz - 5.6, 2.3, oz - 5.5, 1.0, 1.1, {tint:[0.9, 0.15, 0.12], geenBots:true});
+    kSlagboom(B, -2.25, 2.3, oz - 5.55, true);
     const C = alle([kContainer(B, R, -6, oz - 12, {deur:true}), kContainer(B, R, 0, oz - 13, {deur:true}), kContainer(B, R, 6.2, oz - 12, {deur:true})]);
     zw('golf_grijs', -HW, oz + 4, HW, oz + 4, 6); zw('golf_grijs', -HW, oz + 4, -HW, oz - 19, 6); zw('golf_grijs', HW, oz - 19, HW, oz + 4, 6); zw('golf_grijs', -HW, oz - 19, HW, oz - 19, 6);
     const props = [kProp(B, R, 'zand', -3.6, oz - 3.6, {as:'x'}), kProp(B, R, 'vaten', 3.2, oz - 10.4)].filter(Boolean);
@@ -2068,7 +2075,7 @@ KWERELD.winter = (T, R) => {
   // 0 · CONTROLEPOST: slagboom, wachthuisjes, zandzakken, een wachttoren
   { const oz = 0; sneeuw(-13, oz - 14, 13, oz + 4);
     const H1 = hut(-4.4, oz - 6, 3, 2.6, 2.8, {deuren:[1.5]}), H2 = hut(4.6, oz - 7, 3, 2.6, 2.8, {ramen:[[1.5, 0]]}), T1 = toren(-1.2, oz - 11.2), H3 = hut(6.8, oz - 11.4, 3.4, 2.6, 2.8, {deuren:[1.7]});
-    B.doos('kleur', -2.8, oz - 5.6, 3, oz - 5.5, 1.0, 1.12, {tint:[0.9, 0.15, 0.12], geenBots:true});
+    kSlagboom(B, -2.75, 3, oz - 5.55, true);
     omheining(-13, oz + 4, 13, oz - 15, 3);
     const props = [kProp(B, R, 'zand', -1.6, oz - 3.6, {as:'x'}), kProp(B, R, 'zand', 2.6, oz - 9.2, {as:'x'}), kProp(B, R, 'vaten', -6.8, oz - 9.4)].filter(Boolean);
     ST.push({x:0, z:oz, naam:'CHECKPOINT', lucht:true, geenWagens:true, geenMuur:true, breed:3, props, plek:kRaamPlekken(H2.ramen.concat(T1.ramen), () => true), spawns:dS(H1.deuren.concat(H3.deuren), 0, oz, [{p:[-12, oz - 12], via:[[-6, oz - 12]]}, {p:[12, oz - 3.6], via:[[7.6, oz - 3.6]]}])}); }
@@ -2345,7 +2352,7 @@ KWERELD.basis = (T, R, seed) => {
 </script>
 <script>
 /* ================= REGELKNOPPEN ================= */
-const VERSIE = "v220";
+const VERSIE = "v221";
 const BOOG    = 180;   // hoeveel graden breed een panorama is (links-rechts)
 const OOG     = 1.6;   // ooghoogte waarmee het plaatje is "gefotografeerd" (m)
 const STRAAL  = 30;    // afstand van de gebogen wand (m)
@@ -4841,7 +4848,7 @@ AFRAME.registerComponent('zombies', {
     if (this.overleden){ this.doodTick(s); return; }
     { const sf = this.el.components.stad; if (sf && this.modus === 'lvl' && sf.fase !== 'open' && PLEKKEN[sf.doel ?? sf.i] && PLEKKEN[sf.doel ?? sf.i].kaart) return; }
     { const so = this.el.components.stad; if (this.modus === 'lvl' && so && so.fase === 'open' && so.kaartNu() && this.onwStand !== so.i && this.wt > 0.5){ this.onwStand = so.i; if (!this.arcadeAan()) this.zetOnwetend(); } }   /* arcade: geen rondhangers, alles volgens het script */
-    this.focFxTick && this.focFxTick(s); this.dirTick(s); const D = this.modus === 'lvl' && this.dir; const FOC = this.focusTick ? this.focusTick(s) : false;   /* v213 */
+    this.sniperVeeg(false); this.focFxTick && this.focFxTick(s); this.dirTick(s); const D = this.modus === 'lvl' && this.dir; const FOC = this.focusTick ? this.focusTick(s) : false;   /* v213 */
     if (!FOC) this.wt += s*(D ? (D.fase === 'rust' && !this.arcadeAan() ? 0 : D.kalm > 6 ? 1.8 : 1) : 1);
     const arc = this.arcadeAan && this.arcadeAan();
     if (arc){ const B = this.beat || (this.beat = {fase:'vol', t:0}), lev = this.levend(), mx = this.maxNu(); B.fase = 'vol';
@@ -4892,7 +4899,7 @@ AFRAME.registerComponent('zombies', {
     const dood = this.lijst.filter(q => q.dood && q.grp && q.grp.parent && !q.wagen); if (dood.length <= 6) return;
     for (const q of dood.slice(0, dood.length - 6)){ if (q.s3d && q.s3d.rag && !q.s3d.rag.slaap && q.s3d.rag.t < 6) continue; q.grp.removeFromParent(); this.darmWeg && this.darmWeg(q); q.opgeruimd = true; }
     this.lijst = this.lijst.filter(q => !q.opgeruimd); },
-  opruimen(){   // wrakken en lijken van twee waves terug weg, dekking blijft
+  opruimen(){ this.sniperVeeg && this.sniperVeeg(true);   // wrakken en lijken van twee waves terug weg, dekking blijft
     this.lijst.filter(z => z.dood).forEach(z => { z.grp.removeFromParent(); this.darmWeg(z); }); this.lijst = this.lijst.filter(z => !z.dood);   /* v210: lijken weg */
     (this.los || []).forEach(l => l.o.removeFromParent()); this.los = []; (this.vliegt || []).forEach(p => p.g.removeFromParent()); this.vliegt = []; this.spuiters = [];
     if (this.plas) this.plas.count = 0; if (this.schroei) this.schroei.count = 0;
@@ -7074,10 +7081,10 @@ AFRAME.registerComponent('zombies', {
     const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'); const gr = x.createRadialGradient(32, 32, 1, 32, 32, 30); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.2, 'rgba(255,240,200,0.8)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
     x.fillStyle = gr; x.fillRect(0, 0, 64, 64); x.fillStyle = 'rgba(255,255,255,0.9)'; x.fillRect(30, 2, 4, 60); x.fillRect(2, 30, 60, 4);
     const sp = new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(c), transparent:true, depthWrite:false, opacity:0})); sp.scale.setScalar(0.6); this.sc.add(sp);
-    return z.sLijn = {l, sp};
+    (this._sLijnen = this._sLijnen || new Set()).add(z); return z.sLijn = {l, sp};
   },
   sniperTick(z, s){
-    const ai = z.ai, T = this.T, L = this.sniperLijn(z), mond = this.mondVan(z); ai.stil = true; ai.mik = true; ai.houding = ai.raamSniper ? 'staan' : 'kniel'; ai.zakDoel = 0;
+    z._sTick = this.nu; const ai = z.ai, T = this.T, L = this.sniperLijn(z), mond = this.mondVan(z); ai.stil = true; ai.mik = true; ai.houding = ai.raamSniper ? 'staan' : 'kniel'; ai.zakDoel = 0;
     ai.sT = (ai.sT ?? 2 + Math.random()*2) - s;
     const ik = this.el.camera.getWorldPosition(new T.Vector3()).add(new T.Vector3(0, -0.25, 0));
     const richt = ai.sT < 2.2 && !this.overleden;                                  // 2,2 s van tevoren: laser en glinstering
@@ -7086,7 +7093,9 @@ AFRAME.registerComponent('zombies', {
     if (richt && !ai.glintGeluid){ ai.glintGeluid = true; this.stinger('sniper', z.grp.position); } if (!richt) ai.glintGeluid = false;
     if (ai.sT <= 0){ ai.sT = 4 + Math.random()*2.5; if (!this.overleden) this.vijandSchot(z, this.VWAPEN.sniper.schade, 0); }
   },
-  sniperWeg(z){ if (z.sLijn){ z.sLijn.l.removeFromParent(); z.sLijn.sp.removeFromParent(); z.sLijn = null; } },
+  sniperWeg(z){ if (z.sLijn){ z.sLijn.l.removeFromParent(); z.sLijn.sp.removeFromParent(); z.sLijn = null; } this._sLijnen && this._sLijnen.delete(z); },
+  sniperVeeg(alles){ const S = this._sLijnen; if (!S || !S.size) return; S.forEach(z => { if (alles || z.dood || !z.sLijn || !(this.lijst || []).includes(z)){ this.sniperWeg(z); return; }   /* v221: weg of dood zonder sniperWeg: laser mee weg */
+      if (z._sTick !== this.nu){ z.sLijn.l.material.opacity = 0; z.sLijn.sp.material.opacity = 0; } }); },   /* v221: niet meer aan het mikken (geraakt, verdoofd, ander gedrag): laser uit */
   mondVan(z){ return z.geweer && z.geweer.userData.mond ? z.geweer.userData.mond.getWorldPosition(new this.T.Vector3()) : z.grp.position.clone().setY(1.4); },
   /* ---- zware jongen: volledig pantser, M60 op de heup, lange salvo's ---- */
   baasKomt(W){ const B = W.baasProf;
@@ -7538,7 +7547,7 @@ AFRAME.registerComponent('zombies', {
     if (this.muur){ this.muur.m.removeFromParent(); this.muur = null; }
     if (this.upBord) this.upBord.visible = false; this.upVast = false; if (this.vlieger) this.vlieger.visible = false; if (this.mbord) this.mbord.visible = false;
     this.overleden = false; this.auto = null; this.gestart = false; this.vuurt = {}; this.rood = 0; if (this.vignet) this.vignet.material.opacity = 0;
-    try { this.opruimen(); this.leeg(); } catch(e){ console.warn('menu-opruim', e); }   /* v215: naar het menu: geen lichaamsdelen, bloed of wrakken mee */
+    try { this.sniperVeeg(true); this.opruimen(); this.leeg(); } catch(e){ console.warn('menu-opruim', e); }   /* v215: naar het menu: geen lichaamsdelen, bloed of wrakken mee */
     const st = this.el.components.stad; if (st){ st.kaartWeg(); st.i = -1; st.gaNaar(BASIS_PLEK[basisVolgende()][0]); }   // zwart, dan het menubeeld; nieuw spel bouwt de wereld opnieuw
     if (this.menu){ this.menu.removeFromParent(); this.menu = null; } this.maakMenu();
     ['handL', 'handR'].forEach(id => { const h = document.getElementById(id); h && h.setAttribute('raycaster', 'showLine', true); }); },
