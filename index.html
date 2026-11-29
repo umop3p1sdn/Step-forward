@@ -2463,7 +2463,7 @@ KWERELD.basis = (T, R, seed) => {
 </script>
 <script>
 /* ================= REGELKNOPPEN ================= */
-const VERSIE = "v236";
+const VERSIE = "v237";
 const BOOG    = 180;   // hoeveel graden breed een panorama is (links-rechts)
 const OOG     = 1.6;   // ooghoogte waarmee het plaatje is "gefotografeerd" (m)
 const STRAAL  = 30;    // afstand van de gebogen wand (m)
@@ -7049,7 +7049,8 @@ AFRAME.registerComponent('zombies', {
       const licht = wapen === 'pistool' || wapen === 'auto', opHelm = S.helm && !S.helmAf && !nek && !zwaar && !groteLaser && (!S.kopMesh || this.s3dKopLok(z, p).fy > 0.115);   /* helm zit boven de wenkbrauwen: gezicht is gezicht */
       if (opHelm){
         this.s3dPlak(S.helmMesh, p, dir, 0.014, 0x3b3a33); this.ketst(p, dir, 16, true); this.helmTik(); this.trefMerk(p, 'pantser');
-        if (Math.random() < 0.6) this.s3dHelmWeg(z, dir); this.s3dHoofd(z, p, dir, wapen); this.omver(z, dir, {wapen, hoofd:true}); return;   /* v235: hoofd is altijd raak, ook met helm */
+        if (wapen !== 'kanon'){ this.s3dHit(z, 'Hit_Head', p, dir, 2.0); this.wankel(z, dir, 0.35); S.helmVast = false; this.s3dHelmWeg(z, dir); S.helmAf = true; this.s3dTreffer(z, p, dir, null); return; }   /* v237: eerste schot op de helm: helm eraf; het volgende hoofdschot is dodelijk */
+        this.s3dHelmWeg(z, dir); this.s3dHoofd(z, p, dir, wapen); this.omver(z, dir, {wapen, hoofd:true}); return;   /* zwaar kaliber: dwars door de helm */
         this.s3dHit(z, 'Hit_Head', p, dir, 2.0); this.wankel(z, dir, 0.3); if (Math.random() < 0.35) this.s3dHelmWeg(z, dir); this.s3dTreffer(z, p, dir, null); return; }
       this.trefMerk(p, 'kop');
       if (nek && S.kopMesh && S.kopMesh.visible && (wapen === 'shotgun' || (wapen === 'auto' && this.lv('auto') >= 5)) && Math.random() < 0.5){ this.s3dKopEraf(z, dir); this.omver(z, dir, {wapen, hoofd:true}); return; }
