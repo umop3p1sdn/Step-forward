@@ -2593,7 +2593,7 @@ KWERELD.basis = (T, R, seed) => {
 </script>
 <script>
 /* ================= REGELKNOPPEN ================= */
-const VERSIE = "v250";
+const VERSIE = "v251";
 const BOOG    = 180;   // hoeveel graden breed een panorama is (links-rechts)
 const OOG     = 1.6;   // ooghoogte waarmee het plaatje is "gefotografeerd" (m)
 const STRAAL  = 30;    // afstand van de gebogen wand (m)
@@ -9273,7 +9273,12 @@ AFRAME.registerComponent('zombies', {
       if (!this.wapenKnal(w, WS)) this.knal(WS ? 0.55 + WS.fp/100*1.15 : 1); this.tril(bron, WS ? Math.min(1, 0.2 + WS.rec/110) : 0.6, WS ? 35 + WS.rec*0.7 : 50);
       const t = this.treffers(true)[0], pr = this.propRaak(), rk = this.schietDoel(o, d);
       const dt = t ? t.d : 1e9, dp = pr ? pr.d : 1e9, dr = rk ? rk.d : 1e9;
-      if (rk && dr < dt && dr < dp) rk.doe();
+      const de = w === 'pistool' && WS && WS.naam === 'DESERT EAGLE';
+      if (de){ if (rk && dr < dt && dr < dp) rk.doe();   /* v251: doorslag */
+        const hits = this.treffers(false).filter(h => !(h.z && h.z.dood) && h.d < 70).sort((a, b) => a.d - b.d);
+        if (pr && (!hits.length || dp < hits[0].d)) this.propSchade(pr.ding, pr.p, d, 'kanon', pr.obj);
+        hits.slice(0, 3).forEach(h => { if (h.z.dood) return; this.raak(h.z, h.deel, h.p, d, {ledemaat1:true, wapen:'kanon', uv:h.uv}); }); }
+      else if (rk && dr < dt && dr < dp) rk.doe();
       else if (pr && dp < dt) this.propSchade(pr.ding, pr.p, d, kanon ? 'kanon' : w, pr.obj);
       else if (t) this.raak(t.z, t.deel, t.p, d, {ledemaat1: w === 'auto' || kanon, wapen: kanon ? 'kanon' : w, uv:t.uv});
     } else if (w === 'shotgun'){ this.shotgunSchot(bron, o, d);
