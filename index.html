@@ -1704,12 +1704,22 @@ KWERELD.oud = (T, R) => {
       kGevel(B, R, {x0:xa, z0:zW1, x1:xb, z1:zW1, n:[0, 1], H:9, mat:s > 0 ? 'baksteen' : 'baksteen_geel', ramen:rm, kamerW:1.0});
       B.wand(s > 0 ? 'baksteen_geel' : 'baksteen', xa, zW0, xb, zW0, 0, 7.5, {dik:0.3}); });
     const L = rij(-1, zW1, zE, {hw:HW, x:{hoekA:true}}), Rr = rij(1, zW1, zE, {hw:HW, x:{hoekB:true}});
-    const E = kGevel(B, R, {x0:-HW, z0:zE, x1:HW, z1:zE, n:[0, 1], H:10, mat:'gevel_wit', deuren:[5.25, 9.75], kamerW:1.2, ramen:[[3, 4.2], [7.5, 4.2], [12, 4.2]], gaten:[{a0:1.5, a1:4.5, b0:0, b1:3.2}, {a0:6, a1:9, b0:0, b1:3.2}, {a0:10.5, a1:13.5, b0:0, b1:3.2}]});
-    [-4.5, 0, 4.5].forEach(x => B.kamer(x, zE - 0.3, 0, 1, 3, 4, 0, 3.2, {f:0.4}));
+    const AH = 4.6, AW = 3.4, boog = [];   /* rondbogen: rechthoekig gat tot de kämpfer, de ronding met kleine blokjes dichtgezet */
+    const E = kGevel(B, R, {x0:-HW, z0:zE, x1:HW, z1:zE, n:[0, 1], H:11, mat:'baksteen', vastDeur:true, ramen:[[3, 6.2], [12, 6.2]], kamerW:1.2, gaten:[{a0:1.8, a1:1.8 + AW, b0:0, b1:AH}, {a0:5.8, a1:5.8 + AW, b0:0, b1:AH}, {a0:9.8, a1:9.8 + AW, b0:0, b1:AH}]});
+    [1.8, 5.8, 9.8].forEach(a0 => { const cx = -HW + a0 + AW/2, r = AW/2, yk = AH - r;   // ronding + stenen omlijsting
+      for (let k = 0; k < 24; k++){ const u0 = k/24, u1 = (k + 1)/24, xa = cx - r + u0*AW, xb = cx - r + u1*AW, um = (u0 + u1)/2*2 - 1, yb = yk + Math.sqrt(Math.max(0, 1 - um*um))*r; B.doos('baksteen', xa, zE - 0.15, xb, zE + 0.15, yb, AH, {geenBots:true}); }
+      for (let k = 0; k <= 30; k++){ const t = Math.PI*k/30, x = cx - Math.cos(t)*(r + 0.1), y = yk + Math.sin(t)*(r + 0.1); B.doos('kleur', x - 0.1, zE + 0.12, x + 0.1, zE + 0.22, y - 0.1, y + 0.1, {tint:[0.86, 0.82, 0.74], geenBots:true, geenAo:true}); }
+      [-1, 1].forEach(s2 => B.doos('kleur', cx + s2*(r + 0.12) - 0.18, zE + 0.1, cx + s2*(r + 0.12) + 0.18, zE + 0.26, 0, yk, {tint:[0.82, 0.78, 0.7], geenAo:true})); });
+    B.doos('kleur', -HW, zE + 0.1, HW, zE + 0.32, 5.4, 5.65, {tint:[0.84, 0.8, 0.72], geenBots:true, geenAo:true}); B.doos('kleur', -HW - 0.1, zE + 0.1, HW + 0.1, zE + 0.4, 10.6, 11.0, {tint:[0.84, 0.8, 0.72], geenBots:true, geenAo:true});
+    B.zadel('dak_pannen', [-HW, zE], [HW, zE], 0, 1, 10.95, 12, 3.4, 'baksteen', [1, 1, 1]);
+    { const zA = zE - 11, hk = [0.55, 0.5, 0.45]; zw('baksteen', -HW + 0.2, zA, HW - 0.2, zA, 7.6, {tint:hk}); zw('baksteen', -HW + 0.2, zE - 0.2, -HW + 0.2, zA, 7.6, {tint:hk}); zw('baksteen', HW - 0.2, zA, HW - 0.2, zE - 0.2, 7.6, {tint:hk});   /* de hal zelf: dicht, met een houten kap */
+      B.doos('plank', -HW + 0.2, zA, HW - 0.2, zE - 0.2, 7.6, 7.75, {tint:[0.45, 0.33, 0.24], geenBots:true}); B.vlakH('tegels', -HW + 0.2, zA, HW - 0.2, zE - 0.2, 0.006, {stap:1.4});
+      for (let z = zE - 1.5; z > zA; z -= 2.2) B.doos('plank', -HW + 0.2, z - 0.12, HW - 0.2, z + 0.12, 7.1, 7.6, {tint:[0.38, 0.27, 0.19], geenBots:true}); B.ruimte(-HW + 0.2, zA, HW - 0.2, zE - 0.2, 7.6); } for (let z = zE - 2; z > zE - 11; z -= 3) [-4.5, 0, 4.5].forEach(x => B.cilinder('kleur', x, z, 0.03, 4.6, 7.4, {tint:[0.2, 0.2, 0.2], geenBots:true}));
+    const kr = []; [[-4.5, zE - 3.2], [0.2, zE - 5.4], [4.6, zE - 3.6], [-3.8, zE - 7.6], [3.6, zE - 8.2]].forEach(([x, z]) => kr.push(kKraam(B, R, x, z, 2.2)));
     zw('baksteen', -HW, oz + 4, HW, oz + 4, 7);
-    const props = [kProp(B, R, 'muurtje', -3.4, zW1 - 1.4, {as:'x'}), kProp(B, R, 'muurtje', 3.2, zW1 - 1.9, {as:'x'})].filter(Boolean);
-    ST.push({x:0, z:oz, naam:'MARKET HALL', lucht:true, breed:3, props, wagZ:[zW1 + 0.6 - oz, zW0 - 0.6 - oz], plek:kRaamPlekken(L.ramen.concat(Rr.ramen, E.ramen), c => c[1] < oz - 5),
-      spawns:dS(L.deuren.concat(Rr.deuren, E.deuren), 0, oz, [{p:[-4.5, zE - 2.6], via:[[-4.5, zE + 0.8]]}, {p:[0, zE - 2.6], via:[[0, zE + 0.8]]}, {p:[4.5, zE - 2.6], via:[[4.5, zE + 0.8]]}, {p:[-16, zW1 + 1.2], via:[[-6, zW1 + 1.2]]}])}); }
+    const props = [kKraam(B, R, -3.6, zW1 - 2.0, 2.4), kKraam(B, R, 3.4, zW1 - 2.1, 2.4)].concat(kr);
+    ST.push({x:0, z:oz, naam:'MARKET HALL', maxSpawn:15, geenBlok:true, lucht:true, breed:3, props, wagZ:[zW1 + 0.6 - oz, zW0 - 0.6 - oz], plek:kRaamPlekken(L.ramen.concat(Rr.ramen, E.ramen), c => c[1] < oz - 5),
+      spawns:dS(L.deuren.concat(Rr.deuren, E.deuren), 0, oz, [{p:[-4.2, zE - 9.4], via:[[-4.2, zE - 1.2], [-4.2, zE + 0.8]]}, {p:[0.3, zE - 9.6], via:[[0.3, zE - 1.2], [0.3, zE + 0.8]]}, {p:[4.3, zE - 9.4], via:[[4.3, zE - 1.2], [4.3, zE + 0.8]]}, {p:[-16, zW1 + 1.2], via:[[-6, zW1 + 1.2]]}])}); }
 
   { const lu = B.extra[0]; ST.forEach(S => { if (S.lucht && Math.abs(S.z) > 150){ const m = lu.clone(); m.position.set(S.x, 0, S.z); B.extra.push(m); } }); }
   B.standen.push(...ST);
@@ -2463,7 +2473,7 @@ KWERELD.basis = (T, R, seed) => {
 </script>
 <script>
 /* ================= REGELKNOPPEN ================= */
-const VERSIE = "v239";
+const VERSIE = "v240";
 const BOOG    = 180;   // hoeveel graden breed een panorama is (links-rechts)
 const OOG     = 1.6;   // ooghoogte waarmee het plaatje is "gefotografeerd" (m)
 const STRAAL  = 30;    // afstand van de gebogen wand (m)
