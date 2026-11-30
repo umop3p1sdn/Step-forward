@@ -2332,7 +2332,7 @@ KWERELD.winter = (T, R) => {
     [-1, 1].forEach(s => { zw('golf_grijs', s*HW, oz + 4, s*HW, zW0, 3, {tint:STAAL}); zw('golf_grijs', s*HW, zW1, s*HW, zE, 10, {tint:STAAL}); zw('golf_grijs', s*HW, zW0, s*40, zW0, 3, {tint:STAAL}); zw('golf_grijs', s*HW, zW1, s*40, zW1, 3, {tint:STAAL}); B.wand('golf_grijs', s*40, zW1, s*40, zW0, 0, 3, {}); });
     zw('golf_grijs', -HW, oz + 4, HW, oz + 4, 3, {tint:STAAL});
     const props = [kProp(B, R, 'zand', -3.6, zW1 - 1.6, {as:'x'}), kProp(B, R, 'kratten', 3.8, zW1 - 2.2, {as:'x'})].filter(Boolean);
-    ST.push({x:0, z:oz, naam:'HANGAR', lucht:true, breed:3, geenBlok:true, maxSpawn:17, spawnMax:7, props:props.concat(hangJ), wagZ:[zW1 + 0.6 - oz, zW0 - 0.6 - oz], plek:[],
+    ST.push({x:0, z:oz, naam:'HANGAR', lucht:true, breed:3, geenBlok:true, maxSpawn:17, spawnMax:5, props:props.concat(hangJ), wagZ:[zW1 + 0.6 - oz, zW0 - 0.6 - oz], plek:[],
       spawns:dS(zijD, 0, oz, [{p:[-5.5, zA + 1.5], via:[[-4, zE - 2], [-4, zE + 1]]}, {p:[5.5, zA + 1.5], via:[[4, zE - 2], [4, zE + 1]]}, {p:[-3, zA + 1.2], via:[[-2.2, zE - 1], [-2.2, zE + 1]]}, {p:[3, zA + 1.2], via:[[2.2, zE - 1], [2.2, zE + 1]]}, {p:[-16, zW1 + 1.2], via:[[-6, zW1 + 1.2]]}])}); }
 
   { const lu = B.extra[0]; ST.forEach(S => { if (S.lucht && Math.abs(S.z) > 150){ const m = lu.clone(); m.position.set(S.x, 0, S.z); B.extra.push(m); } }); }
@@ -2596,7 +2596,7 @@ KWERELD.basis = (T, R, seed) => {
 </script>
 <script>
 /* ================= REGELKNOPPEN ================= */
-const VERSIE = "v258";
+const VERSIE = "v259";
 const BOOG    = 180;   // hoeveel graden breed een panorama is (links-rechts)
 const OOG     = 1.6;   // ooghoogte waarmee het plaatje is "gefotografeerd" (m)
 const STRAAL  = 30;    // afstand van de gebogen wand (m)
@@ -2956,9 +2956,13 @@ AFRAME.registerComponent('stad', {
     if (this.fase === 'dicht'){ this.dek = Math.min(1, this.dek + s/DOOF); if (this.dek >= 1) this.fase = 'zwart'; }
     else if (this.fase === 'zwart'){
       const tx = this.laad(this.doel);
-      if (tx.image && tx.image.complete !== false && tx.image.width){ this.toon(this.doel); this.fase = 'op';
+      if (tx.image && tx.image.complete !== false && tx.image.width){ this.toon(this.doel); this.fase = 'gpu'; this.gpuStap = 0;
         this.tex.forEach((t, j) => { if (t && j !== this.doel && j !== this.voorlaad){ t.dispose(); this.tex[j] = null; } }); }   // oude plaatjes uit het geheugen
     }
+    else if (this.fase === 'gpu'){ const R = this.el.sceneEl.renderer, sc = this.el.sceneEl.object3D, cam = this.el.sceneEl.camera;   /* v259: in stapjes, achter het zwarte doek */
+      try { if (this.gpuStap === 0 && R && R.compile) R.compile(sc, cam);
+        else if (this.gpuStap === 1 && R && R.initTexture){ const g = this.kaartG; const seen = new Set(); g && g.traverse(o => { const m = o.material; (Array.isArray(m) ? m : [m]).forEach(mm => { if (mm && mm.map && !seen.has(mm.map) && mm.map.image){ seen.add(mm.map); R.initTexture(mm.map); } }); }); } } catch(_){}
+      if (++this.gpuStap >= 2) this.fase = 'op'; }
     else if (this.fase === 'op'){ this.dek = Math.max(0, this.dek - s/DOOF); if (this.dek <= 0) this.fase = 'open'; }
     this.doek.material.opacity = this.dek; this.doek.visible = this.dek > 0.001;
     if (this.naamT > 0) this.naamT -= s;
@@ -4727,7 +4731,10 @@ AFRAME.registerComponent('zombies', {
       let kant = ai.kant || 1, d = 0; if (st){ const o = g.clone().setY(1.2), l = st.kaartStraal(o, zij.clone().negate(), 2.2), r = st.kaartStraal(o, zij, 2.2);
         const dl = l ? l.d ?? o.distanceTo(l.p) : 9, dr = r ? r.d ?? o.distanceTo(r.p) : 9; if (Math.min(dl, dr) < 2.2){ kant = dl < dr ? -1 : 1; d = Math.min(dl, dr); } }
       let schuil = d ? g.clone().addScaledVector(zij, kant*Math.max(0, d - 0.35)) : g.clone();
-      if (!d){ const druk = p => this.lijst.some(q => q !== z && !q.dood && q.ai && q.ai.post && q.ai.post.schuil && q.ai.post.schuil.distanceTo(p) < 1.1);
+      { const druk = p => this.lijst.some(q => q !== z && !q.dood && q.ai && q.ai.post && ((q.ai.post.schuil && q.ai.post.schuil.distanceTo(p) < 1.1) || (q.ai.post.uit && q.ai.post.uit.distanceTo(p.clone().addScaledVector(zij, -kant*0.85)) < 1.0)));
+        if (d && druk(schuil)) for (let k = 0; k < 8; k++){ const c = schuil.clone().addScaledVector(naar, (k % 2 ? 1 : -1)*(1.2 + (k >> 1)*0.5));   /* langs de muur opschuiven */
+          if (inKegel(c) && !druk(c) && this.kaartVrij(c, 0.3) && !this.kaartSegZ(schuil.clone().setY(0.6), c.clone().setY(0.6))){ schuil = c; break; } }
+        if (!d)
         if (druk(schuil)) for (let k = 0; k < 10; k++){ const c = g.clone().addScaledVector(zij, (Math.random()*2 - 1)*(2 + k*0.4)).addScaledVector(naar, -Math.random()*1.5);
           if (inKegel(c) && !druk(c) && this.kaartVrij(c, 0.3) && !this.kaartSegZ(g.clone().setY(0.6), c.clone().setY(0.6))){ schuil = c; break; } } }
       const uit = schuil.clone().addScaledVector(zij, -kant*0.85);
@@ -5193,6 +5200,7 @@ AFRAME.registerComponent('zombies', {
     { const sf = this.el.components.stad; if (sf && this.modus === 'lvl' && sf.fase !== 'open' && PLEKKEN[sf.doel ?? sf.i] && PLEKKEN[sf.doel ?? sf.i].kaart) return; }
     { const so = this.el.components.stad; if (this.modus === 'lvl' && so && so.fase === 'open' && so.kaartNu() && this.onwStand !== so.i && this.wt > 0.5){ this.onwStand = so.i; if (!this.arcadeAan()) this.zetOnwetend(); } }   /* arcade: geen rondhangers, alles volgens het script */
     { const Kh = this.kaartNu(); if (Kh && !Kh._hkKlaar && this.modus === 'lvl' && !this.zijpad) this.hoeken(Kh); }   /* v252: hoeken alvast op de achtergrond */
+    this.s3dPoolTick(s);
     if (this.zijpad){ this.padTick(s); return; }   /* v247: zijpad bezig; wave 1 wacht */
     this.sniperVeeg(false); this.decorTick && this.decorTick(s); this.focFxTick && this.focFxTick(s); this.dirTick(s); const D = this.modus === 'lvl' && this.dir; const FOC = this.focusTick ? this.focusTick(s) : false;   /* v213 */
     if (!FOC) this.wt += s*(D ? (D.fase === 'rust' && !this.arcadeAan() ? 0 : D.kalm > 6 ? 1.8 : 1) : 1);
@@ -6349,7 +6357,10 @@ AFRAME.registerComponent('zombies', {
   bladAfst(x, z, s){ const dx = s[2] - s[0], dz = s[3] - s[1], L = dx*dx + dz*dz || 1, t = Math.max(0, Math.min(1, ((x - s[0])*dx + (z - s[1])*dz)/L)), qx = s[0] + dx*t, qz = s[1] + dz*t; return [Math.hypot(x - qx, z - qz), qx, qz]; },
   bladVrij(K, a, b, r){ const bl = this.bladen(K); if (!bl.length) return true; const n = Math.max(1, Math.ceil(a.distanceTo(b)/0.1));
     for (let i = 0; i <= n; i++){ const x = a.x + (b.x - a.x)*i/n, z = a.z + (b.z - a.z)*i/n; for (const s of bl) if (this.bladAfst(x, z, s)[0] < r) return false; } return true; },
-  muurDuw(){ const K = this.kaartNu(); if (!K || !K.W) return; if (K._mbx !== K.W.boxen.length){ K._mbx = K.W.boxen.length; K._muren = K.W.boxen.filter(b => !b.uit && !b.deur && b.max.y - b.min.y > 1.2); }
+  elkaarDuw(){ const L = this.lijst.filter(q => !q.dood && q.ai && !q.wagen && !q.para && !q.sprong && !q.rag && !q.ai.padRit && !q.ai.vast && q.ai.staat !== 'raam' && q.ai.script !== 'raam' && !(q.ai.plek && q.ai.plek.raam) && !q.baas), M = 0.62;   /* v259 */
+    for (let i = 0; i < L.length; i++){ const a = L[i].grp.position; for (let j = i + 1; j < L.length; j++){ const b = L[j].grp.position; if (Math.abs(a.y - b.y) > 0.8) continue; const dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz); if (d >= M) continue;
+      const nx = d > 1e-4 ? dx/d : 1, nz = d > 1e-4 ? dz/d : 0, k = Math.min(0.03, (M - d)*0.25); a.x -= nx*k; a.z -= nz*k; b.x += nx*k; b.z += nz*k; } } },
+  muurDuw(){ this.elkaarDuw(); const K = this.kaartNu(); if (!K || !K.W) return; if (K._mbx !== K.W.boxen.length){ K._mbx = K.W.boxen.length; K._muren = K.W.boxen.filter(b => !b.uit && !b.deur && b.max.y - b.min.y > 1.2); }
     const R = 0.32;   /* veiligheidsnet: wie (half) in een muur staat, schuift er netjes uit (ook knieën) */
     for (const q of this.lijst){ if (q.dood || !q.ai || q.wagen || q.para || q.sprong || q.rag || q.ai.padRit) continue; const st = q.ai.staat; if (st === 'bak' || st === 'touw' || st === 'zwaar') continue;
       const p = q.grp.position, y = p.y;
@@ -6592,6 +6603,11 @@ AFRAME.registerComponent('zombies', {
     const t = new this.T.CanvasTexture(c); t.flipY = false; t.colorSpace = this.T.SRGBColorSpace; t.anisotropy = 4;
     return this._kleding[n] = new this.T.MeshLambertMaterial({map:t, color:new this.T.Color(0.8, 0.8, 0.8)});
   },
+  s3dPak(B){ const P = this._s3dPool; if (P && P.B === B && P.l.length) return P.l.pop(); return this.s3dKloon(B.scene); },   /* v259 */
+  s3dPoolTick(s){ const B = this.s3dBron; if (!B || !B.scene || !this.drieD) return; let P = this._s3dPool; if (!P || P.B !== B) P = this._s3dPool = {B, l:[], t:0};
+    if (this.ac && !this._ruisWarm){ const W = [[0.018,12],[0.03,8],[0.04,6],[0.045,7],[0.05,6],[0.06,5],[0.06,6],[0.07,8],[0.08,5],[0.09,3],[0.11,3],[0.14,3],[0.14,4],[0.18,2],[0.18,4],[0.2,2],[0.25,3],[0.25,4],[0.25,5],[0.35,3],[0.6,1.2],[0.7,1.5],[0.7,2],[0.7,2.6],[0.9,1.5],[0.9,2],[0.9,2.2],[1.2,1],[1.6,2.5],[0.4,3],[0.3,2.6],[0.8,1.4],[0.35,1.4],[0.12,0.5],[0.35,0.5],[0.08,0.5]];   /* v259 */
+      const i = this._ruisI = (this._ruisI || 0); if (i >= W.length*3) this._ruisWarm = true; else { this.ruisBuf(this.ac, W[i % W.length][0], W[i % W.length][1]); this._ruisI++; } }
+    if ((P.t -= s) > 0 || P.l.length >= 5) return; P.t = 0.35; const t0 = performance.now(); P.l.push(this.s3dKloon(B.scene)); P.ms = performance.now() - t0; },
   s3dKloon(src){                        // skinned mesh klonen met een eigen skelet
     const map = new Map(), kl = src.clone(true), a = [], b = [];
     src.traverse(o => a.push(o)); kl.traverse(o => b.push(o)); a.forEach((o, i) => map.set(o, b[i]));
@@ -6600,7 +6616,7 @@ AFRAME.registerComponent('zombies', {
   },
   s3dMag(opt){ return this.drieD && this.s3dBron && !['mg'].includes(opt.soort); },   /* boordschutters op de trucks: ook 3D */
   s3dMaak(z){
-    const T = this.T, B = this.s3dBron, m = this.s3dKloon(B.scene), S0 = {};
+    const T = this.T, B = this.s3dBron, m = this.s3dPak(B), S0 = {};
     z.grp.traverse(o => { if (o.isMesh){ o.visible = false; o.userData.D = null; } });     // 2D-plaatjes weg (skelet blijft voor de AI)
     m.scale.setScalar(B.schaal); z.grp.add(m); m.updateMatrixWorld(true);
     const kit = this.s3dKit(), kl = this.s3dKleding(z.n); S0.kleding = kl;
@@ -9116,7 +9132,7 @@ AFRAME.registerComponent('zombies', {
     const tx = new T.CanvasTexture(c); tx.colorSpace = T.SRGBColorSpace; const B = this.introB = new T.Mesh(new T.PlaneGeometry(1.36, 0.745), new T.MeshBasicMaterial({map:tx, transparent:true, depthTest:false, depthWrite:false})); B.renderOrder = 2960; B.raycast = () => {};
     const cam = this.el.camera, ik = cam.getWorldPosition(new T.Vector3()), v = new T.Vector3(0, 0, -1).applyQuaternion(cam.getWorldQuaternion(new T.Quaternion())); v.y = 0; v.normalize();
     B.position.copy(ik).addScaledVector(v, 1.5); B.position.y = ik.y + 0.05; B.lookAt(ik.x, B.position.y, ik.z); this.sc.add(B); this.pling && this.pling(1); this.tril(this.gunHand, 0.5, 120); },
-  kaartTick(s){ const st = this.el.components.stad;
+  kaartTick(s){ const st = this.el.components.stad; this.s3dPoolTick(s);
     if (!this.kaartAan){ if (!st || st.fase !== 'open' || (this.upBord && this.upBord.visible)) return;   /* eerst de leveltitel, dan de kaart */
       this.kaartAan = true; this.kaartT0 = performance.now(); if (this.mbord) this.mbord.visible = false;
       const T = this.T, c = this.kaartC = document.createElement('canvas'); c.width = 1100; c.height = this.padOpties ? 860 : 720; const tx = this.kaartTx = new T.CanvasTexture(c); tx.colorSpace = T.SRGBColorSpace;
@@ -9893,8 +9909,10 @@ AFRAME.registerComponent('zombies', {
   },
   /* ---------- geluiden ---------- */
   geluid(f){ try { const A = this.ac || (this.ac = new (window.AudioContext||window.webkitAudioContext)()); if (A.state === 'suspended') A.resume(); this.knal(0); f(A, A.currentTime); } catch(_){} },
-  ruisBuf(A, dur, macht){ const n = A.sampleRate*dur|0, b = A.createBuffer(1, n, A.sampleRate), d = b.getChannelData(0);
-    for (let i=0;i<n;i++) d[i] = (Math.random()*2-1)*Math.pow(1-i/n, macht); return b; },
+  ruisBuf(A, dur, macht){ const C = this._ruisC || (this._ruisC = {}), k = dur + '|' + macht, L = C[k] || (C[k] = []);   /* v259: cache, 3 varianten per soort */
+    if (L.length >= 3) return L[(Math.random()*3)|0];
+    const n = A.sampleRate*dur|0, b = A.createBuffer(1, n, A.sampleRate), d = b.getChannelData(0);
+    for (let i=0;i<n;i++) d[i] = (Math.random()*2-1)*Math.pow(1-i/n, macht); L.push(b); return b; },
   speel(A, buf, type, f, vol, t0=0){ const s = A.createBufferSource(); s.buffer = buf; const fl = A.createBiquadFilter(); fl.type = type; fl.frequency.value = f;
     const g = A.createGain(); g.gain.value = vol; s.connect(fl).connect(g).connect(this.uit); s.start(A.currentTime + t0); return s; },
   boem(k){ this.geluid((A,n) => { this.speel(A, this.ruisBuf(A, 1.6, 2.5), 'lowpass', 500, 1.6*k); this.speel(A, this.ruisBuf(A, 0.25, 4), 'lowpass', 2200, 1.2*k);
