@@ -2596,7 +2596,7 @@ KWERELD.basis = (T, R, seed) => {
 </script>
 <script>
 /* ================= REGELKNOPPEN ================= */
-const VERSIE = "v263";
+const VERSIE = "v264";
 const BOOG    = 180;   // hoeveel graden breed een panorama is (links-rechts)
 const OOG     = 1.6;   // ooghoogte waarmee het plaatje is "gefotografeerd" (m)
 const STRAAL  = 30;    // afstand van de gebogen wand (m)
@@ -4725,11 +4725,10 @@ AFRAME.registerComponent('zombies', {
     if (!this.kaartVrij(d, 0.3) || this.kaartSegZ(g.clone().setY(0.4), d.clone().setY(0.4))) d = g.clone(); z.kruipDoel = d.setY(0);
     if (!this._mt && !this.lijst.some(q => q.baas && !q.dood)) this._mt = {gew:z, fase:'wacht', t:2.5 + Math.random()}; },
   zorgAi(z, s){ const ai = z.ai, g = z.grp; ai.mik = false; ai.stil = true; ai.zakDoel = 0; ai.houding = null; ai.armen = null;
-    ai.zak = 0; if (z.zorg === 'gewond' && !z.opBrancard) g.position.y = ai.y0 || 0;
+    ai.zak = 0; g.visible = true; if (z.zorg === 'gewond' && !z.opBrancard) g.position.y = ai.y0 || 0;
     if (z.zorg === 'gewond' && !z.opBrancard && z.kruipDoel){ const v = z.kruipDoel.clone().sub(g.position).setY(0), d = v.length(); if (d > 0.1) g.position.addScaledVector(v.normalize(), Math.min(d, 0.3*s)); } },
   medicMaak(p){ let m; this._kitF = 'medic'; try { m = this.soldaat(p.clone(), {soort:'dekking'}); } finally { this._kitF = null; } if (!m || !m.ai) return null;
-    if (m.geweer){ m.geweer.removeFromParent(); m.geweer = null; } m.ongewapend = true; m.herwapenT = 1e9; m.burger = true; m.medic = true; m.zorg = 'medic'; m.ai.vast = true; m.ai.arcade = false; m.ai.staat = 'zorg';
-    if (m.s3d && m.s3d.helmMesh) m.s3d.helmMesh.visible = false; const T = this.T, b = m.s3d && (m.s3d.bot.upperarm_l || m.s3d.bot.upperarm_r);
+    if (m.geweer){ m.geweer.removeFromParent(); m.geweer = null; } m.ongewapend = true; m.herwapenT = 1e9; m.burger = true; m.medic = true; m.zorg = 'medic'; m.ai.vast = true; m.ai.arcade = false; m.ai.staat = 'zorg'; const T = this.T, b = m.s3d && (m.s3d.bot.upperarm_l || m.s3d.bot.upperarm_r);
     if (b){ const sc = b.getWorldScale(new T.Vector3()).x || 1, band = new T.Group(); band.scale.setScalar(1/sc); const w = new T.Mesh(new T.CylinderGeometry(0.058, 0.058, 0.09, 12), new T.MeshLambertMaterial({color:0xf4f4f0})); w.rotation.z = Math.PI/2; band.add(w);   /* armband met rood kruis */
       [[0.012, 0.06, 0.02], [0.012, 0.02, 0.06]].forEach(([a, h, l]) => { const k = new T.Mesh(new T.BoxGeometry(a, h, l), new T.MeshBasicMaterial({color:0xd0101e})); k.position.set(0, 0.06, 0); k.rotation.z = Math.PI/2; band.add(k); }); band.position.set(0.12/sc, 0, 0); b.add(band); }
     return m; },
@@ -6851,7 +6850,7 @@ AFRAME.registerComponent('zombies', {
     const hurkDekking = ai.staat === 'dekking' ? 0.62 : ai.staat === 'arcade' ? 1 : 0;   /* gehurkt is gehurkt: niet de grond in zakken */
     { const K = this.kaartNu(), Hf = K && K.S && K.S.grondH; if (Hf && !ai.raamSniper && !ai.vast && !ai.absVal && !z.dood && !['toren','deur','abseil','touw','bak','put','rijder','mg','mgVuur'].includes(ai.staat) && (ai.y0 || 0) < 1.5){   /* v224: trap en bordes */
         const yd = Hf(g.position.x + K.o[0], g.position.z + K.o[1]), y = ai.y0 || 0; ai.y0 = y + Math.max(-s*5, Math.min(s*5, yd - y)); } }
-    g.position.y = (ai.y0 || 0) - Math.max(0, zak - hurkDekking) + this.reactie(z, s);
+    if (!z.opBrancard) g.position.y = (ai.y0 || 0) - Math.max(0, zak - hurkDekking) + this.reactie(z, s);
     g.rotation.z = z.nekT ? Math.sin(z.t*5.5)*0.09 : (z.mank && S.snel > 0.2 ? Math.max(0, Math.sin(z.t*5.2))*0.16*(z.mank === 'L' ? 1 : -1) : 0);   // hinken: zakt door op het zere been
     g.rotation.x = 0;
     if (z.flinch) z.flinch = Math.max(0, z.flinch - s*7);
@@ -9279,7 +9278,8 @@ AFRAME.registerComponent('zombies', {
     x.textAlign = 'right'; x.fillStyle = '#ffcf5a'; x.fillText('MISSION ' + cur + '/' + n, W - 24, 33);
     if (t > 1.2 || padL){ x.fillStyle = 'rgba(30,28,20,0.86)'; x.fillRect(0, H - 52, W, 52); x.font = '800 26px Trebuchet MS, sans-serif'; x.fillStyle = `rgba(255,255,255,${0.6 + 0.4*Math.sin(t*4)})`; x.textAlign = 'center'; x.fillText(padL ? (PO.length > 1 ? 'CHOOSE YOUR SIDE PATH:  PUSH THE STICK ◀ LEFT  OR  RIGHT ▶' : 'SIDE PATH:  PUSH THE STICK TO GO') : cur < n ? 'NEXT: ' + (NM[cur] || '') + '   ·   PULL TRIGGER TO START' : 'FINAL MISSION   ·   PULL TRIGGER TO START', W/2, H - 26); }
     x.strokeStyle = '#2a2418'; x.lineWidth = 10; x.strokeRect(5, 5, W - 10, H - 10); x.restore(); this.kaartTx.needsUpdate = true; },
-  padKeuzes(){ const Ln = LEVELS[(this.lvlNr || 1) - 1], binnen0 = Ln && Ln.stijl && Ln.stijl[0] === 'binnen', alle = Object.keys(PAD_SOORT).filter(a => !(a === 'sniper' && binnen0)),   /* v254: sniper alleen buiten */ k = 'sf_s' + (this.slot || 1) + '_pad'; let had = []; try { had = JSON.parse(localStorage.getItem(k) || '[]'); } catch(_){}
+  padKeuzes(){ ['k_water', 'k_kade', 'k_bunker', 'k_boot', 'k_zand', 'k_olijf', 'k_gevel_baksteen', 'k_gevel_pleister', 'k_gevel_woestijn'].forEach(n => KAART.tex(this.T, n));   /* v264: rit-plaatjes alvast laden (geen zwart water) */
+ const Ln = LEVELS[(this.lvlNr || 1) - 1], binnen0 = Ln && Ln.stijl && Ln.stijl[0] === 'binnen', alle = Object.keys(PAD_SOORT).filter(a => !(a === 'sniper' && binnen0)),   /* v254: sniper alleen buiten */ k = 'sf_s' + (this.slot || 1) + '_pad'; let had = []; try { had = JSON.parse(localStorage.getItem(k) || '[]'); } catch(_){}
     let vrij = alle.filter(a => !had.includes(a)); if (vrij.length < 2){ had = []; try { localStorage.setItem(k, '[]'); } catch(_){} vrij = vrij.concat(alle.filter(a => !vrij.includes(a))); }   /* alles gehad: opnieuw */
     vrij.sort(() => Math.random() - 0.5); return vrij.slice(0, 2); },
   padKies(i){ if (!this.padOpties || !this.kaartAan || performance.now() - this.kaartT0 < 800) return; const soort = this.padOpties[Math.min(i, this.padOpties.length - 1)]; if (!soort) return;
