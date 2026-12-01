@@ -30,10 +30,10 @@
    staat in wereldcoördinaten en wordt bij het wisselen omgerekend. */
 const KAART_MAP = 'art/map/';
 const KAART_MAAT = {"weg":[512,512],"weg2":[512,512],"stoep":[512,512],"gevel_wit":[512,512],"gevel_beige":[512,512],"gevel_afbl":[512,512],"gevel_geel":[512,512],"gevel_grijs":[512,512],"grind":[512,512],"beton":[512,512],"muur_afbl":[512,512],"muur_afbl2":[512,512],"muur_afbl3":[512,512],"muur_vlek":[512,512],"plafond":[512,512],"plank":[512,512],"baksteen":[512,512],"baksteen2":[512,512],"dak_rood":[512,512],"dak_grijs":[512,512],"dak_oud":[512,512],"golf_roest":[512,512],"golf_roest2":[512,512],"golf_grijs":[512,512],"dambord":[512,512],"dambord2":[512,512],"lambris":[512,512],"deur_b1":[307,512],"deur_b2":[311,512],"deur_b3":[373,512],"deur_b4":[332,512],"deur_b5":[307,512],"raam_b1":[365,512],"raam_b2":[388,512],"raam_b3":[404,512],"raam_b4":[392,512],"raam_b5":[352,512],"raam_b6":[352,512],"raam_b7":[512,388],"raam_b8":[379,512],"raam_b9":[512,482],"deur_i1":[267,512],"deur_i2":[353,512],"deur_i3":[257,512],"deur_i4":[302,512],"deur_i5":[360,512],"raam_i1":[511,512],"raam_i2":[512,494],"raam_i3":[512,512],"asfalt":[512,512],"asfalt2":[512,512],"pleister1":[512,512],"pleister2":[512,512],"pleister3":[512,512],"pleister4":[512,512],"behang1":[512,512],"behang2":[1024,1024],"parket":[512,512],"tegels":[512,512],"stoep2":[512,512],"gevel_rood":[512,512],"gevel_blauw":[512,512],"gevel_schil":[512,512],"gevel_ruw":[512,512],"baksteen3":[512,512],"baksteen4":[512,512],"baksteen5":[512,512],"baksteen6":[512,512],"beton2":[512,512],"kinderkop":[512,512],"zak":[256,256],"cont_voor_rood":[512,484],"cont_voor_blauw":[512,484],"cont_voor_groen":[512,484],"cont_voor_oranje":[512,484],"cont_zij_rood":[384,512],"cont_zij_blauw":[384,512],"cont_zij_groen":[384,512],"cont_zij_oranje":[384,512],"vat_blauw":[256,258],"vat_rood":[256,258],"krat_foto":[512,384],"pallet_foto":[512,400],"putdeksel":[256,256],"deur_hout":[300,512],"deur_staal":[300,512],"deur_kapot":[300,512],"klinker_vis":[512,268],"asfalt_foto":[512,268],"stoeptegels":[512,268],"golf_blauw":[384,512],"rolluik_foto":[300,360],"trapgevel":[512,304],"plafond_paneel":[256,632],"plafond_staal":[512,164],"plaf_rooster":[160,208],"plaf_rooster2":[160,214],"plaf_rond":[128,128],"tapijt":[512,512],"zand_rand":[768,256],"zand_vlek":[512,512],"beton_platen":[768,768],"sneeuw_foto":[768,768],"zand_foto":[768,768],"raam_nl":[512,481],"raam_luiken":[364,512],"raam_kantoor":[512,471],"dak_pannen":[1024,949],"dak_lei":[1024,1094],"behang":[768,768],"tegel_zw":[768,768],"baksteen_geel":[1024,1024],"pleister_wit":[1024,1024],"leem":[1024,1024],"planken":[1024,1024],"kerktoren":[616,920],"poster1":[310,384],"poster2":[323,384],"poster3":[315,384],"poster4":[323,384],"graf1":[384,261],"graf2":[384,244],"graf3":[384,204],"graf4":[384,224],"graf5":[384,238],"graf6":[384,211],"winkel1":[282,384],"winkel2":[299,384],"winkel3":[279,384],"winkel4":[291,384],"winkel5":[384,220],"winkel6":[384,307]};
-const K_DECAL = {"poster1":[310,384],"poster2":[323,384],"poster3":[315,384],"poster4":[323,384],"graf1":[384,261],"graf2":[384,244],"graf3":[384,204],"graf4":[384,224],"graf5":[384,238],"graf6":[384,211],"winkel1":[282,384],"winkel2":[299,384],"winkel3":[279,384],"winkel4":[291,384],"winkel5":[384,220],"winkel6":[384,307]};
+const K_DECAL = {"wwinkel1":[384,220],"wwinkel2":[384,220],"wwinkel3":[384,220],"wwinkel4":[384,220],"wposter1":[320,384],"wposter2":[320,384],"poster1":[310,384],"poster2":[323,384],"poster3":[315,384],"poster4":[323,384],"graf1":[384,261],"graf2":[384,244],"graf3":[384,204],"graf4":[384,224],"graf5":[384,238],"graf6":[384,211],"winkel1":[282,384],"winkel2":[299,384],"winkel3":[279,384],"winkel4":[291,384],"winkel5":[384,220],"winkel6":[384,307]};
 Object.assign(KAART_MAAT, {k_hooi:[512, 256], k_server:[1024, 576], k_tapijt1:[384, 512], k_tapijt2:[384, 512]});
 const KAART_ZACHT = {zand_rand:1, zand_vlek:1};   /* v208: zachte rand (doorzichtig mengen) */
-const KAART_PNG = {bord_stop:1, bord_voorrang:1, bord_inrijverbod:1, bord_50:1, bord_zebra:1, bord_checkpoint:1, zand_rand:1, zand_vlek:1, trapgevel:1, kerktoren:1, poster1:1,poster2:1,poster3:1,poster4:1,graf1:1,graf2:1,graf3:1,graf4:1,graf5:1,graf6:1,winkel1:1,winkel2:1,winkel3:1,winkel4:1,winkel5:1,winkel6:1};   /* v198: met doorzichtige lucht */
+const KAART_PNG = {wwinkel1:1, wwinkel2:1, wwinkel3:1, wwinkel4:1, wposter1:1, wposter2:1, bord_stop:1, bord_voorrang:1, bord_inrijverbod:1, bord_50:1, bord_zebra:1, bord_checkpoint:1, zand_rand:1, zand_vlek:1, trapgevel:1, kerktoren:1, poster1:1,poster2:1,poster3:1,poster4:1,graf1:1,graf2:1,graf3:1,graf4:1,graf5:1,graf6:1,winkel1:1,winkel2:1,winkel3:1,winkel4:1,winkel5:1,winkel6:1};   /* v198: met doorzichtige lucht */
 // hoe breed (m) één tegel van de texture in de wereld is
 const KAART_TEGEL = {k_hooi:1.1, k_water:7, k_zand:4, k_bunker:2.6, k_kade:3, k_boot:2.4, k_olijf:1.4, weg:4.0, weg2:4.0, stoep:2.0, gevel_wit:2.6, gevel_beige:2.6, gevel_afbl:2.8, gevel_geel:2.6, gevel_grijs:2.6, grind:3.0, beton:2.6,
   muur_afbl:2.2, muur_afbl2:2.2, muur_afbl3:2.2, muur_vlek:2.4, plafond:2.4, plank:1.6, baksteen:1.9, baksteen2:1.7, dak_rood:2.0, dak_grijs:2.0, dak_oud:2.0,
@@ -53,7 +53,7 @@ function kLuchtFoto(x, img, LF){ const W = 2048, H = 1024, tw = LF.tw || 512, th
   if (LF.nacht) for (let i=0;i<900;i++){ x.fillStyle = `rgba(255,255,255,${0.25 + Math.random()*0.6})`; x.fillRect(Math.random()*W, Math.random()*(top + 30), Math.random() < 0.12 ? 2 : 1, Math.random() < 0.12 ? 2 : 1); }   // sterren boven de foto door
   for (let i=0;i<W/tw;i++){ x.save(); if (i % 2){ x.translate((i + 1)*tw, 0); x.scale(-1, 1); x.drawImage(f, 0, top); } else x.drawImage(f, i*tw, top); x.restore(); }   // gespiegeld: naadloos rond
   if (LF.tint){ x.globalCompositeOperation = 'multiply'; x.fillStyle = LF.tint; x.fillRect(0, 0, W, H); x.globalCompositeOperation = 'source-over'; } }
-const K_DECO = {oud:{winkel:0.5, poster:0.3, graf:0.08}, stad:{winkel:0.35, poster:0.4, graf:0.45}, kade:{poster:0.15, graf:0.5}, fabriek:{poster:0.1, graf:0.35}, woestijn:{winkel:0.15, poster:0.25}, hotel:{winkel:0.3, poster:0.2}};   /* v202: kans per huis */
+const K_DECO = {oud:{winkel:0.5, poster:0.3, graf:0.08}, stad:{winkel:0.35, poster:0.4, graf:0.45}, kade:{poster:0.15, graf:0.5}, fabriek:{poster:0.1, graf:0.35}, woestijn:{winkel:0.45, poster:0.3}, hotel:{winkel:0.3, poster:0.2}};   /* v202: kans per huis */
 function kKegel(B, x, z, r, y0, y1, t, tTop){ const N = 12, kl = (p, tt, f) => B.kl(p[0], p[1], p[2], f, tt), top = [x, y1, z];   /* v205: kegel (dennen) */
   for (let i = 0; i < N; i++){ const a0 = i/N*6.2832, a1 = (i + 1)/N*6.2832, A = [x + Math.cos(a0)*r, y0, z + Math.sin(a0)*r], Bq = [x + Math.cos(a1)*r, y0, z + Math.sin(a1)*r];
     B.tri('kleur', [A, top, Bq], [[0, 0], [0.5, 1], [1, 0]], [kl(A, t, 0.75), kl(top, tTop || t, 1.05), kl(Bq, t, 0.75)]);
@@ -101,6 +101,13 @@ function kZijHoeken(T, W, S, kant){ const key = '_zh' + kant; if (S[key]) return
         q = [qx, qz]; break; } }
     if (q && !uit.some(u => Math.hypot(u.via[0][0] - q[0], u.via[0][1] - q[1]) < 1.6)) uit.push({p:[px, pz], via:[q], aanvul:true}); }
   return S[key] = uit.slice(0, 6); }
+function kTafel(B, x, z, w){ w = w || 1.5; const o = t => ({tint:t, geenBots:true});   /* v267: gedekte tafel */
+  B.doos('kleur', x - w/2, z - 0.38, x + w/2, z + 0.38, 0.72, 0.765, o([1.0, 0.99, 0.95])); B.doos('kleur', x - w/2 - 0.02, z - 0.4, x + w/2 + 0.02, z + 0.4, 0.42, 0.72, o([0.93, 0.91, 0.86]));
+  [-0.38, 0.38].forEach(dx => { B.cilinder('kleur', x + dx, z + 0.14, 0.13, 0.765, 0.78, o([1.0, 1.0, 0.98])); B.cilinder('kleur', x + dx, z + 0.14, 0.07, 0.78, 0.8, o([0.72, 0.5, 0.3])); B.cilinder('kleur', x + dx + 0.2, z - 0.14, 0.032, 0.765, 0.9, o([0.72, 0.84, 0.9])); B.cilinder('kleur', x + dx + 0.2, z - 0.14, 0.03, 0.765, 0.83, o([0.55, 0.08, 0.12])); });
+  B.cilinder('kleur', x, z - 0.12, 0.025, 0.765, 0.88, o([1, 0.96, 0.84])); B.cilinder('kleur', x, z - 0.12, 0.012, 0.88, 0.92, o([1, 0.75, 0.3])); B.cilinder('kleur', x - 0.16, z - 0.2, 0.04, 0.765, 1.0, o([0.18, 0.06, 0.08])); }
+function kStoel(B, x, z, r){ const o = t => ({tint:t, geenBots:true}), h = [0.42, 0.26, 0.16];   /* r = kant van de rugleuning (+1/-1 in z) */
+  B.doos('kleur', x - 0.22, z - 0.22, x + 0.22, z + 0.22, 0.43, 0.48, o(h)); B.doos('kleur', x - 0.2, z - 0.21, x + 0.2, z + 0.21, 0.48, 0.5, o([0.55, 0.12, 0.12]));
+  B.doos('kleur', x - 0.22, z + r*0.19, x + 0.22, z + r*0.23, 0.48, 0.98, o(h)); [[-0.18, -0.18], [0.18, -0.18], [-0.18, 0.18], [0.18, 0.18]].forEach(([a, b]) => B.cilinder('kleur', x + a, z + b, 0.02, 0, 0.43, o(h))); }
 function kPlant(B, x, z){   /* v205: terracotta pot, aarde, 14 gebogen bladeren (vast patroon per plek, geen R()) */
   const hs = k => ((Math.sin(x*12.9898 + z*78.233 + k*37.719)*43758.5453) % 1 + 1) % 1, kl = (p, f, t) => B.kl(p[0], p[1], p[2], f, t);
   B.cilinder('kleur', x, z, 0.2, 0, 0.4, {tint:[0.62, 0.32, 0.2], geenBots:true}); B.cilinder('kleur', x, z, 0.23, 0.36, 0.44, {tint:[0.58, 0.3, 0.19], geenBots:true});
@@ -117,8 +124,8 @@ function kDeco(B, P, nx, nz, a0, a1, gaten, deuren, sd, binnen, voor){ const dc 
   { const q = P((a0 + a1)/2, voor + 0.35); if ((B.binnen || []).some(r => q[0] > r.x0 && q[0] < r.x1 && q[1] > r.z0 && q[1] < r.z1)) binnen = true; }   /* v205: muur in een kamer: geen graffiti of winkelbord */
   const vrij = (x0, x1, y0, y1) => x0 > a0 + 0.15 && x1 < a1 - 0.15 && gaten.concat(bezet).every(g => g.a1 < x0 || g.a0 > x1 || g.b1 < y0 || g.b0 > y1);
   const zet = (n, c, y0, bw) => { const sz = K_DECAL[n], bh = bw*sz[1]/sz[0], q = P(c, voor + 0.025); B.decal(n, q[0], q[1], nx, nz, y0, bw, bh, {geenAo:true}); bezet.push({a0:c - bw/2 - 0.1, a1:c + bw/2 + 0.1, b0:y0, b1:y0 + bh}); };
-  if (!binnen && dc.winkel && deuren.length && hs(1) < dc.winkel){ const c = deuren[hs(7)*deuren.length|0], n = 'winkel' + (1 + (hs(2)*6|0)), sz = K_DECAL[n], bw = sz[0] > sz[1] ? 1.3 : 0.72; if (vrij(c - bw/2, c + bw/2, 2.36, 2.4 + bw*sz[1]/sz[0])) zet(n, c, 2.4, bw); }
-  if (dc.poster && hs(3) < dc.poster*(binnen ? 0.5 : 1)){ const n = 'poster' + (1 + (hs(4)*4|0)); for (let t = 0; t < 10; t++){ const c = a0 + 0.5 + hs(10 + t)*(a1 - a0 - 1); if (vrij(c - 0.33, c + 0.33, 1.0, 1.85)){ zet(n, c, 1.05, 0.62); break; } } }
+  if (!binnen && dc.winkel && deuren.length && hs(1) < dc.winkel){ const c = deuren[hs(7)*deuren.length|0], n = B._soort === 'woestijn' ? 'wwinkel' + (1 + (hs(2)*4|0)) : 'winkel' + (1 + (hs(2)*6|0)), sz = K_DECAL[n], bw = sz[0] > sz[1] ? 1.3 : 0.72; if (vrij(c - bw/2, c + bw/2, 2.36, 2.4 + bw*sz[1]/sz[0])) zet(n, c, 2.4, bw); }
+  if (dc.poster && hs(3) < dc.poster*(binnen ? 0.5 : 1)){ const n = B._soort === 'woestijn' ? 'wposter' + (1 + (hs(4)*2|0)) : 'poster' + (1 + (hs(4)*4|0)); for (let t = 0; t < 10; t++){ const c = a0 + 0.5 + hs(10 + t)*(a1 - a0 - 1); if (vrij(c - 0.33, c + 0.33, 1.0, 1.85)){ zet(n, c, 1.05, 0.62); break; } } }
   if (!binnen && dc.graf && hs(5) < dc.graf){ const n = 'graf' + (1 + (hs(6)*6|0)), bw = 0.9 + hs(8)*0.6, bh = bw*K_DECAL[n][1]/K_DECAL[n][0];
     for (let t = 0; t < 12; t++){ const c = a0 + bw/2 + 0.2 + hs(20 + t)*(a1 - a0 - bw - 0.4); if (vrij(c - bw/2, c + bw/2, 0.5, 0.5 + bh)){ zet(n, c, 0.5, bw); break; } } } }
 const FOCUS_AAN = false;   /* v219: draaien + inzoomen in lvl 1 staat uit */
@@ -2121,9 +2128,14 @@ KWERELD.hotel = (T, R) => {
     zw('pleister1', xa, oz + 3, xb, oz + 3, H, {tint:ROOM});
     [-3.6, 3.6].forEach(x => [oz - 4.4, oz - 9].forEach(z => zuil(x, z, H)));
     const props = [blok(0, oz - 6.6, 4, 0.8, 1.1, 'plank', [0.4, 0.26, 0.16]), blok(-5.6, oz - 8.6, 1.4, 1.4, 0.95, 'kleur', [0.2, 0.32, 0.22])];
-    B.doos('kleur', -1.2, oz - 7.8, 1.2, oz - 5.4, 5.6, 6.2, {tint:GOUD, geenBots:true});
+    { const cz = oz - 3.4, o = t => ({tint:t, geenBots:true});   /* v267: kroonluchter i.p.v. gouden blok */
+      B.cilinder('kleur', 0, cz, 0.025, 5.6, H, o(GOUD)); B.cilinder('kleur', 0, cz, 0.22, 5.0, 5.7, o(GOUD)); B.cilinder('kleur', 0, cz, 0.95, 5.3, 5.36, o(GOUD)); B.cilinder('kleur', 0, cz, 0.55, 5.85, 5.9, o(GOUD));
+      for (let i = 0; i < 12; i++){ const a = i/12*6.283, px = Math.cos(a)*0.9, pz = cz + Math.sin(a)*0.9; B.cilinder('kleur', px, pz, 0.04, 5.36, 5.48, o(GOUD)); B.cilinder('kleur', px, pz, 0.045, 5.48, 5.6, o([1, 0.92, 0.7])); B.cilinder('kleur', Math.cos(a + 0.26)*0.75, cz + Math.sin(a + 0.26)*0.75, 0.018, 4.95 + (i % 3)*0.08, 5.3, o([0.92, 0.95, 1])); }
+      for (let i = 0; i < 6; i++){ const a = i/6*6.283; B.cilinder('kleur', Math.cos(a)*0.5, cz + Math.sin(a)*0.5, 0.04, 5.9, 6.02, o([1, 0.92, 0.7])); B.cilinder('kleur', Math.cos(a)*0.4, cz + Math.sin(a)*0.4, 0.016, 4.8, 5.0, o([0.92, 0.95, 1])); } }
+    B.vlakH('kleur', -0.95, oz + 3, 0.95, oz - 5.95, 0.012, {tint:[0.5, 0.07, 0.09]}); [-1, 1].forEach(s => B.vlakH('kleur', s*0.95, oz + 3, s*1.07, oz - 5.95, 0.014, {tint:GOUD}));   /* rode loper */
+    [[-6.9, oz + 2.2], [6.9, oz + 2.2], [-6.9, oz - 10.6], [6.9, oz - 10.6], [-2.4, oz - 6.6], [2.4, oz - 6.6]].forEach(([x, z]) => kPlant(B, x, z));
     for (let z = oz - 1; z > zE; z -= 4) [-4, 4].forEach(x => B.lamp(r, x, H - 0.05, z, 0.85));
-    ST.push({x:0, z:oz, naam:'LOBBY', binnen:true, geenWagens:true, geenMuur:true, breed:3, props, plek:kRaamPlekken(E.ramen, () => true), spawns:dS(E.deuren.concat(L.deuren, Rr.deuren), 0, oz, [{p:[0, zE - 2.6], via:[[0, zE + 1]]}])}); }
+    ST.push({x:0, z:oz, naam:'LOBBY', licht:[0.72, 0.56], kleur:[0xffdcb0, 0xffc890], binnen:true, geenWagens:true, geenMuur:true, breed:3, props, plek:kRaamPlekken(E.ramen, () => true), spawns:dS(E.deuren.concat(L.deuren, Rr.deuren), 0, oz, [{p:[0, zE - 2.6], via:[[0, zE + 1]]}])}); }
 
   // 5 · RESTAURANT: zitjes met hoge rug als dekking, bar, klapdeuren naar de keuken
   { const oz = -500, H = 3.4, xa = -7, xb = 7, zE = oz - 11; const r = binnen(xa, oz + 3, xb, zE, H, 'parket', [0.7, 0.5, 0.36]);
@@ -2131,6 +2143,9 @@ KWERELD.hotel = (T, R) => {
     zw('pleister1', xa, oz + 3, xb, oz + 3, H, {tint:[0.9, 0.8, 0.65]});
     const props = [[-3.4, oz - 4.2], [2.6, oz - 5], [-1, oz - 7.4], [4, oz - 8.2]].map(([x, z]) => blok(x, z, 2, 0.35, 1.15, 'kleur', [0.5, 0.12, 0.12]));
     blok(-5.6, oz - 8.4, 1.2, 2.6, 1.1, 'plank', [0.35, 0.22, 0.14]);
+    [[-3.4, oz - 4.2], [2.6, oz - 5], [-1, oz - 7.4], [4, oz - 8.2]].forEach(([x, z]) => { B.doos('kleur', x - 1, z + 0.17, x + 1, z + 0.55, 0.4, 0.5, {tint:[0.45, 0.1, 0.1], geenBots:true}); kTafel(B, x, z + 0.95); [-0.45, 0.45].forEach(dx => kStoel(B, x + dx, z + 1.72, 1)); });   /* v267: zitjes worden gedekte tafels */
+    for (let i = 0; i < 7; i++){ const z = oz - 9.4 + i*0.32, kl = [[0.2, 0.35, 0.15], [0.45, 0.25, 0.1], [0.12, 0.12, 0.14], [0.6, 0.55, 0.4]][i % 4]; B.cilinder('kleur', -5.75, z, 0.04, 1.1, 1.36, {tint:kl, geenBots:true}); B.cilinder('kleur', -5.75, z, 0.015, 1.36, 1.43, {tint:kl, geenBots:true}); }
+    [oz - 9.2, oz - 8.4, oz - 7.6].forEach(z => { B.cilinder('kleur', -4.7, z, 0.03, 0, 0.72, {tint:[0.3, 0.3, 0.32], geenBots:true}); B.cilinder('kleur', -4.7, z, 0.19, 0.72, 0.78, {tint:[0.5, 0.12, 0.12], geenBots:true}); });
     for (let z = oz - 1; z > zE; z -= 3.5) [-3, 3].forEach(x => B.lamp(r, x, H - 0.03, z, 0.55));
     ST.push({x:0, z:oz, naam:'RESTAURANT', licht:[0.62, 0.5], kleur:[0xffd49a, 0xffc070], binnen:true, geenWagens:true, geenMuur:true, breed:2.4, props, plek:kRaamPlekken(E.ramen, () => true), spawns:dS(E.deuren.concat(L.deuren, Rr.deuren), 0, oz)}); }
 
@@ -2596,7 +2611,7 @@ KWERELD.basis = (T, R, seed) => {
 </script>
 <script>
 /* ================= REGELKNOPPEN ================= */
-const VERSIE = "v266";
+const VERSIE = "v267";
 const BOOG    = 180;   // hoeveel graden breed een panorama is (links-rechts)
 const OOG     = 1.6;   // ooghoogte waarmee het plaatje is "gefotografeerd" (m)
 const STRAAL  = 30;    // afstand van de gebogen wand (m)
@@ -5267,7 +5282,7 @@ AFRAME.registerComponent('zombies', {
     { const sf = this.el.components.stad; if (sf && this.modus === 'lvl' && sf.fase !== 'open' && PLEKKEN[sf.doel ?? sf.i] && PLEKKEN[sf.doel ?? sf.i].kaart) return; }
     { const so = this.el.components.stad; if (this.modus === 'lvl' && so && so.fase === 'open' && so.kaartNu() && this.onwStand !== so.i && this.wt > 0.5){ this.onwStand = so.i; if (!this.arcadeAan()) this.zetOnwetend(); } }   /* arcade: geen rondhangers, alles volgens het script */
     { const Kh = this.kaartNu(); if (Kh && !Kh._hkKlaar && this.modus === 'lvl' && !this.zijpad) this.hoeken(Kh); }   /* v252: hoeken alvast op de achtergrond */
-    this.s3dPoolTick(s); this.deLichtTick(s); this.medicTick(s);
+    this.s3dPoolTick(s); this.deLichtTick(s); this.medicTick(s); this.sfeerTick(s);
     if (this.zijpad){ this.padTick(s); return; }   /* v247: zijpad bezig; wave 1 wacht */
     this.sniperVeeg(false); this.decorTick && this.decorTick(s); this.focFxTick && this.focFxTick(s); this.dirTick(s); const D = this.modus === 'lvl' && this.dir; const FOC = this.focusTick ? this.focusTick(s) : false;   /* v213 */
     if (!FOC) this.wt += s*(D ? (D.fase === 'rust' && !this.arcadeAan() ? 0 : D.kalm > 6 ? 1.8 : 1) : 1);
@@ -9387,16 +9402,17 @@ AFRAME.registerComponent('zombies', {
     [-1, 1].forEach(s => { doos(3.2, 0.16, LEN, s*5.6, 0.06, -LEN/2 + 10, stoep); doos(0.18, 0.18, LEN, s*4.05, 0.07, -LEN/2 + 10, L(0xa8a49c)); });
     const bal = []; let z = 8, k = 0;
     [-1, 1].forEach(s => { z = 8; while (z > -LEN + 10){ const w = 8 + Math.floor(Math.random()*3)*4, h = 3.2*(2 + Math.floor(Math.random()*3)), kl = PAL[(k++) % PAL.length]; const g = new T.BoxGeometry(9, h, w), uv = g.attributes.uv;   /* gebouw met ramen */
-        for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i)*(w/4), uv.getY(i)*(h/3.2)); const m = new T.MeshLambertMaterial({map:KAART.tex(T, soort === 'woestijn' ? 'k_gevel_woestijn' : /oud|kade|winter/.test(soort) ? 'k_gevel_baksteen' : 'k_gevel_pleister'), color:new T.Color(kl).lerp(new T.Color(0xffffff), 0.62)});   /* v257: Kling-gevels */ const o = new T.Mesh(g, m); o.position.set(s*11.7, h/2, z - w/2); R.add(o);
+        for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i)*(w/4), uv.getY(i)*(h/3.2)); const m = new T.MeshLambertMaterial({map:KAART.tex(T, soort === 'woestijn' ? 'k_gevel_woestijn' : /oud|kade|winter/.test(soort) ? 'k_gevel_baksteen' : 'k_gevel_pleister'), color:new T.Color(kl).lerp(new T.Color(0xffffff), 0.62)});   /* v257: Kling-gevels */ const o = new T.Mesh(g, m); o.position.set(s*11.7, h/2, z - w/2); R.add(o); (R.userData.gb = R.userData.gb || []).push({s, zc:z - w/2, w, h});
         doos(9.4, 0.4, w + 0.3, s*11.7, h + 0.2, z - w/2, L(soort === 'winter' ? 0xf2f4f6 : 0x5a4a40));
         if (Math.random() < 0.55){ const bz = z - w/2 + (Math.random() - 0.5)*(w - 3); doos(1.1, 0.15, 2.6, s*6.65, 3.2, bz, stoep); doos(0.06, 0.9, 2.6, s*6.12, 3.7, bz, L(0x222222)); bal.push({x:s*6.6, y:3.28, z:bz, s}); }   /* balkon */
-        z -= w + (Math.random() < 0.3 ? 2.4 : 0); } });
+        { const gat = Math.random() < 0.3; if (gat) (R.userData.gaten = R.userData.gaten || []).push({s, z:z - w - 1.2}); z -= w + (gat ? 2.4 : 0); } } });
     const dek = [];
     for (let z2 = -18; z2 > -LEN + 20; z2 -= 9 + Math.random()*8){ const s = Math.random() < 0.5 ? -1 : 1, r = Math.random();   /* dekking langs de weg */
       if (r < 0.4){ const kl = [0x8a2a22, 0x2a4a7a, 0xcfcac0, 0x3c5a3a][(Math.random()*4)|0]; doos(1.8, 0.75, 4.0, s*2.9, 0.55, z2, L(kl)); doos(1.6, 0.5, 2.0, s*2.9, 1.15, z2 + 0.2, L(0x1c2228)); [[-0.95, -1.3], [0.95, -1.3], [-0.95, 1.3], [0.95, 1.3]].forEach(([a, b]) => { const wl = new T.Mesh(new T.CylinderGeometry(0.34, 0.34, 0.25, 12), L(0x111111)); wl.rotation.z = Math.PI/2; wl.position.set(s*2.9 + a, 0.34, z2 + b); R.add(wl); }); dek.push({x:s*2.9, z:z2 - 2.6, kniel:false}); }
       else if (r < 0.7){ for (let i = 0; i < 3; i++){ const v = new T.Mesh(new T.CylinderGeometry(0.3, 0.3, 0.9, 12), L([0x9a2a1a, 0x2a4a8a, 0x5a6a3a][i])); v.position.set(s*(4.8 + i*0.62), 0.6, z2); R.add(v); } dek.push({x:s*5.4, z:z2 - 0.9, kniel:true}); }
       else { doos(2.4, 0.9, 0.7, s*5.2, 0.6, z2, L(0xb8a47c)); dek.push({x:s*5.2, z:z2 - 0.8, kniel:true}); } }
     doos(8, 2, 1.5, 0, 1.0, -LEN + 6, L(0x6a5a3a));   /* barricade aan het eind */
+    this.straatDecor(R, LEN, soort);
     { const BN = ['bord_50', 'bord_zebra', 'bord_voorrang', 'bord_stop', 'bord_inrijverbod']; let k = 0; for (let z = -14; z > -LEN + 40; z -= 32 + Math.random()*16) this.ritBord(R, (k % 2 ? 1 : -1)*4.4, z, BN[(k++) % BN.length]); this.ritBord(R, 3.6, -LEN + 9, 'bord_checkpoint'); }   /* v257: verkeersborden */
     const J = new T.Group(), ol = new T.MeshLambertMaterial({map:KAART.tex(T, 'k_olijf'), color:0xc8d0b0}), zw = L(0x1e1f1c), gl = L(0x223038);   /* de jeep onder je voeten */
     const jd = (w, h, d, x, y, zz, m) => { const o = new T.Mesh(new T.BoxGeometry(w, h, d), m); o.position.set(x, y, zz); J.add(o); return o; };
@@ -9411,7 +9427,9 @@ AFRAME.registerComponent('zombies', {
     J.wielen.forEach(w => w.rotation.x -= dz/0.42); if (!J.boot) J.J.rotation.z = Math.sin(P.t*5.3)*0.006;
     for (const z of this.lijst){ z.grp.position.z += dz; if (z.grp.position.z > (z.dood ? 14 : 3)){ if (!z.dood) this.sniperWeg && this.sniperWeg(z); if (z.ai && z.ai.padRit) this.rijderWeg(z); } }
     (this.los || []).forEach(l => { if (l.o) l.o.position.z += dz; }); for (const b of this.blokken || []) if (b.rit && b.geland && !b.weg){ b.g.position.z += dz*(J.boot ? 0.45 : 1); if (b.g.position.z > 6){ b.weg = true; b.g.removeFromParent(); } }   /* v265: drijft mee / ligt stil op de weg */
-    if (J.boot && J.zog) J.zog.forEach(m => { m.map.offset.y += dz*0.12; }); (this.kisten || []).forEach(k => { if (!k.weg && k.g && k.g.visible) k.g.position.z += dz; });
+    if (J.boot && J.zog) J.zog.forEach(m => { m.map.offset.y += dz*0.12; });
+    { const t = this.nu || 0; (J.dobber || []).forEach(d => { d.o.position.y = d.y0 + Math.sin(t*d.f + d.ph)*0.07; d.o.rotation.z = Math.sin(t*d.f*0.8 + d.ph)*0.05; d.o.rotation.x = Math.sin(t*d.f*0.6 + d.ph + 1)*0.03; });
+      (J.meeuwen || []).forEach(m => { const a = m.ph + t*m.w; m.g.position.set(m.c.x + Math.cos(a)*m.r, m.c.y + Math.sin(t*0.7 + m.ph)*0.4, m.c.z + Math.sin(a)*m.r); m.g.rotation.y = -a + (m.w > 0 ? Math.PI : 0); const f = Math.sin(t*7 + m.ph)*0.5; m.vl[0].rotation.z = f; m.vl[1].rotation.z = -f; }); } (this.kisten || []).forEach(k => { if (!k.weg && k.g && k.g.visible) k.g.position.z += dz; });
     if ((J.nT -= s) <= 0 && J.af < J.LEN - 45){ J.nT = 1.3 + Math.random()*0.9; const lev = P.vij.filter(z => !z.dood).length;
       if (lev < 5){ const voor = -(J.af) - 32 - Math.random()*10, kies = Math.random(); let p = null, y0 = 0, kn = false;   /* plek in straat-coordinaten → relatief aan jou */
         const bal = J.bal.filter(b => b.z < voor + 8 && b.z > voor - 8), dk = J.dek.filter(d => d.z < voor + 10 && d.z > voor - 10);
@@ -9427,6 +9445,110 @@ AFRAME.registerComponent('zombies', {
       gr.addColorStop(0, 'rgba(255,255,255,' + (0.35 + Math.random()*0.4) + ')'); gr.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = gr; x.beginPath(); x.arc(px, py, r, 0, 6.283); x.fill(); }
     if (!streep){ x.globalCompositeOperation = 'destination-in'; const gr = x.createRadialGradient(64, 64, 10, 64, 64, 62); gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = gr; x.fillRect(0, 0, 128, 128); }
     const t = new this.T.CanvasTexture(cv); t.colorSpace = this.T.SRGBColorSpace; return this[k] = t; },
+  ritInst(R, geo, mat, L){ const T = this.T, m = new T.InstancedMesh(geo, mat, Math.max(1, L.length)), M = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(), sc = new T.Vector3(), p = new T.Vector3();   /* v267: veel dezelfde dingen in één keer */
+    L.forEach((a, i) => { e.set(a[4] || 0, a[3] || 0, a[5] || 0); q.setFromEuler(e); const s = a[6] || 1; sc.set(a[7] || s, a[8] || s, a[9] || s); M.compose(p.set(a[0], a[1], a[2]), q, sc); m.setMatrixAt(i, M); }); m.count = L.length; m.instanceMatrix.needsUpdate = true; m.frustumCulled = false; R.add(m); return m; },
+  ritTekst(t, bg, fg){ const k = 'rt|' + t + bg + fg; this._rtx = this._rtx || {}; if (this._rtx[k]) return this._rtx[k]; const cv = document.createElement('canvas'); cv.width = 256; cv.height = 64; const x = cv.getContext('2d');
+    x.fillStyle = bg; x.fillRect(0, 0, 256, 64); x.strokeStyle = 'rgba(0,0,0,0.35)'; x.lineWidth = 6; x.strokeRect(3, 3, 250, 58); x.fillStyle = fg; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = '800 34px Trebuchet MS, sans-serif'; const b = x.measureText(t).width; if (b > 230) x.font = '800 ' + Math.floor(34*230/b) + 'px Trebuchet MS, sans-serif'; x.fillText(t, 128, 34);
+    const tx = new this.T.CanvasTexture(cv); tx.colorSpace = this.T.SRGBColorSpace; return this._rtx[k] = new this.T.MeshLambertMaterial({map:tx}); },
+  etalage(i){ this._etal = this._etal || []; const k = i % 4; if (this._etal[k]) return this._etal[k]; const T = this.T, cv = document.createElement('canvas'); cv.width = 256; cv.height = 160; const x = cv.getContext('2d');
+    const g = x.createLinearGradient(0, 0, 0, 160); g.addColorStop(0, '#2a3440'); g.addColorStop(1, '#141a20'); x.fillStyle = g; x.fillRect(0, 0, 256, 160);
+    const wl = x.createRadialGradient(128, 40, 10, 128, 60, 150); wl.addColorStop(0, 'rgba(255,214,150,0.35)'); wl.addColorStop(1, 'rgba(255,214,150,0)'); x.fillStyle = wl; x.fillRect(0, 0, 256, 160);
+    const PK = [['#c84a3a', '#e8c870', '#5a7aa8', '#e8e4da'], ['#6a9a5a', '#d8a030', '#a8322a', '#efe6d0'], ['#8a5a3a', '#e8d4a8', '#b8642a', '#3a5a6a'], ['#d0d4d8', '#2a5a8a', '#c0281e', '#f2d890']][k];
+    [42, 86, 130].forEach((y, r) => { x.fillStyle = 'rgba(30,24,20,0.9)'; x.fillRect(12, y, 232, 5); for (let px = 16; px < 236; ){ const w = 8 + ((px*7 + r*13 + k*5) % 14), h = 12 + ((px*3 + r*11) % 18); x.fillStyle = PK[(px + r) % 4]; x.fillRect(px, y - h, w, h); px += w + 4; } });
+    x.fillStyle = 'rgba(255,255,255,0.13)'; x.beginPath(); x.moveTo(30, 0); x.lineTo(90, 0); x.lineTo(40, 160); x.lineTo(-20, 160); x.fill(); x.fillStyle = 'rgba(255,255,255,0.07)'; x.beginPath(); x.moveTo(150, 0); x.lineTo(175, 0); x.lineTo(125, 160); x.lineTo(100, 160); x.fill();
+    x.strokeStyle = '#1a1614'; x.lineWidth = 10; x.strokeRect(0, 0, 256, 160); x.lineWidth = 5; x.beginPath(); x.moveTo(128, 0); x.lineTo(128, 160); x.stroke();
+    const t = new T.CanvasTexture(cv); t.colorSpace = T.SRGBColorSpace; return this._etal[k] = new T.MeshLambertMaterial({map:t, emissive:0xffffff, emissiveMap:t, emissiveIntensity:0.35}); },
+  ritStreep(a, b){ const k = 'st|' + a + b; this._rtx = this._rtx || {}; if (this._rtx[k]) return this._rtx[k]; const cv = document.createElement('canvas'); cv.width = 128; cv.height = 64; const x = cv.getContext('2d');
+    for (let i = 0; i < 8; i++){ x.fillStyle = i % 2 ? b : a; x.fillRect(i*16, 0, 16, 64); } x.fillStyle = 'rgba(0,0,0,0.25)'; x.fillRect(0, 54, 128, 10); for (let i = 0; i < 8; i++){ x.fillStyle = i % 2 ? b : a; x.beginPath(); x.arc(i*16 + 8, 56, 8, 0, Math.PI); x.fill(); }
+    const tx = new this.T.CanvasTexture(cv); tx.colorSpace = this.T.SRGBColorSpace; return this._rtx[k] = new this.T.MeshLambertMaterial({map:tx, side:this.T.DoubleSide}); },
+  ritLuifel(R, x, z, w, s, kl, y){ const T = this.T, m = new T.Mesh(new T.PlaneGeometry(w, 1.25), this.ritStreep(kl[0], kl[1])); m.rotation.order = 'YXZ'; m.rotation.y = s > 0 ? -Math.PI/2 : Math.PI/2; m.rotation.x = -1.05; m.position.set(x - s*0.53, y, z); R.add(m); [-1, 1].forEach(k => { const zk = new T.Mesh(new T.BufferGeometry().setFromPoints([new T.Vector3(0, 0.3, 0), new T.Vector3(0, -0.3, 0), new T.Vector3(-s*1.08, -0.3, 0)]), m.material); zk.position.set(x, y, z + k*w/2); R.add(zk); }); return m; },
+  kadeDecor(R, LEN){ const T = this.T, L = c => new T.MeshLambertMaterial({color:c}), dob = [], meeuw = [], zw = L(0x1d1e20), roest = L(0x6a4a36), hout = L(0x7a5a3a), add = (o, x, y, z) => { o.position.set(x, y, z); R.add(o); return o; };   /* v267: kade aankleden */
+    const bol = [], kap = [], band = [], paal = [], arm = [], kop = [], gloed = [], rail = [], sport = [];
+    for (let z = 6; z > -LEN + 10; z -= 6){ bol.push([-9.45, 1.22, z]); kap.push([-9.45, 1.47, z]); band.push([-8.88, 0.32, z - 3, Math.PI/2]); }
+    for (let z = 2; z > -LEN + 10; z -= 14){ paal.push([-10.05, 3.1, z]); arm.push([-9.7, 5.15, z]); kop.push([-9.3, 5.08, z]); gloed.push([-9.3, 5.0, z]); }
+    for (let z = -9; z > -LEN + 10; z -= 27 + Math.random()*12){ [-0.24, 0.24].forEach(d => rail.push([-8.93, 0.35, z + d])); for (let y = -0.3; y < 1.0; y += 0.28) sport.push([-8.93, y, z]); }
+    this.ritInst(R, new T.CylinderGeometry(0.13, 0.17, 0.45, 10), zw, bol); this.ritInst(R, new T.CylinderGeometry(0.21, 0.21, 0.07, 12), zw, kap); this.ritInst(R, new T.TorusGeometry(0.27, 0.1, 8, 16), L(0x151515), band);
+    this.ritInst(R, new T.CylinderGeometry(0.07, 0.09, 4.2, 8), L(0x2c3a34), paal); this.ritInst(R, new T.BoxGeometry(0.8, 0.06, 0.06), L(0x2c3a34), arm); this.ritInst(R, new T.BoxGeometry(0.38, 0.14, 0.24), L(0x2c3a34), kop); this.ritInst(R, new T.BoxGeometry(0.3, 0.02, 0.18), new T.MeshBasicMaterial({color:0xffe0a0}), gloed);
+    this.ritInst(R, new T.BoxGeometry(0.05, 1.5, 0.05), roest, rail); this.ritInst(R, new T.BoxGeometry(0.04, 0.04, 0.48), roest, sport);
+    /* aangemeerde vissersbootjes, dobberen */
+    const bsh = new T.Shape(); bsh.moveTo(-0.85, 0); bsh.quadraticCurveTo(-0.8, -1.0, 0, -1.6); bsh.quadraticCurveTo(0.8, -1.0, 0.85, 0); bsh.lineTo(-0.85, 0); const bg = new T.ExtrudeGeometry(bsh, {depth:0.75, bevelEnabled:false, curveSegments:6});
+    for (let z = -16; z > -LEN + 20; z -= 26 + Math.random()*20){ const g = new T.Group(), kl = L([0x2a5a8a, 0xa8322a, 0xe8e4da, 0x2e6a4a, 0xd8a030][(Math.random()*5)|0]), wit = L(0xeeeae2);
+      const romp = new T.Mesh(new T.BoxGeometry(1.7, 0.75, 3.4), kl); romp.position.set(0, 0, 0.6); g.add(romp); const boeg = new T.Mesh(bg, kl); boeg.rotation.x = Math.PI/2; boeg.position.set(0, 0.375, -1.1); g.add(boeg);
+      const streep = new T.Mesh(new T.BoxGeometry(1.74, 0.08, 3.42), wit); streep.position.set(0, 0.3, 0.6); g.add(streep); const dekje = new T.Mesh(new T.BoxGeometry(1.5, 0.05, 3.2), hout); dekje.position.set(0, 0.36, 0.6); g.add(dekje);
+      const hut = new T.Mesh(new T.BoxGeometry(1.1, 0.9, 1.2), wit); hut.position.set(0, 0.85, 1.2); g.add(hut); const rm = new T.Mesh(new T.BoxGeometry(1.12, 0.25, 0.9), L(0x203040)); rm.position.set(0, 1.0, 1.2); g.add(rm);
+      const mast = new T.Mesh(new T.CylinderGeometry(0.04, 0.05, 3.2, 6), hout); mast.position.set(0, 1.9, -0.2); g.add(mast); const ra = new T.Mesh(new T.BoxGeometry(1.4, 0.04, 0.04), hout); ra.position.set(0, 2.8, -0.2); g.add(ra);
+      if (Math.random() < 0.6){ const net = new T.Mesh(new T.SphereGeometry(0.45, 8, 6), L(0x2e4a3c)); net.scale.set(1, 0.45, 1.2); net.position.set(0.2, 0.5, -0.4); g.add(net); [0, 1, 2].forEach(k => { const f = new T.Mesh(new T.SphereGeometry(0.08, 6, 5), L(0xe86a1e)); f.position.set(-0.1 + k*0.2, 0.62, -0.5 + k*0.15); g.add(f); }); }
+      g.position.set(-7.25, -0.2, z); g.rotation.y = (Math.random() - 0.5)*0.08; R.add(g); dob.push({o:g, y0:-0.2, f:1.1 + Math.random()*0.6, ph:Math.random()*6});
+      const a = new T.Vector3(-8.0, 0.35, z - 1.0), b = new T.Vector3(-9.45, 1.35, Math.round((z - 1.5)/6)*6), tw = new T.Mesh(new T.CylinderGeometry(0.02, 0.02, a.distanceTo(b), 5), L(0xc8b48a)); tw.position.copy(a).add(b).multiplyScalar(0.5); tw.lookAt(b); tw.rotateX(Math.PI/2); R.add(tw); }
+    /* boeien */
+    for (let z = -30, k = 0; z > -LEN + 20; z -= 38 + Math.random()*14, k++){ const g = new T.Group(), kl = L(k % 2 ? 0x2a8a3a : 0xc0281e); const c = new T.Mesh(new T.CylinderGeometry(0.32, 0.38, 0.9, 10), kl); g.add(c); const top = new T.Mesh(new T.ConeGeometry(0.28, 0.6, 10), kl); top.position.y = 0.75; g.add(top); const lp = new T.Mesh(new T.SphereGeometry(0.07, 6, 5), new T.MeshBasicMaterial({color:k % 2 ? 0x8aff8a : 0xff7a6a})); lp.position.y = 1.1; g.add(lp);
+      g.position.set(k % 2 ? 5.6 : -5.4, -0.2, z); R.add(g); dob.push({o:g, y0:-0.2, f:1.5 + Math.random(), ph:Math.random()*6}); }
+    /* winkelpuien, luifels en borden aan de gevels */
+    const NM = ['FISH MARKET', 'HARBOUR BAR', 'CHANDLERY', 'CAFE', "SEAMEN'S INN", 'NETS & ROPES', 'ICE', 'BAIT & TACKLE', 'SHIP SUPPLY', 'OYSTERS'], KL = [['#2a5a8a', '#e8e4da'], ['#a8322a', '#efe6d0'], ['#2e6a4a', '#efe6d0'], ['#d8a030', '#3a3a3a']];
+    (R.userData.gb || []).forEach((b, i) => { const r = Math.random(); if (r < 0.62){ const w = Math.min(b.w - 2, 4.5); this.ritLuifel(R, -14.45, b.zc, w, 1, KL[(Math.random()*4)|0], 3.55);
+        add(new T.Mesh(new T.BoxGeometry(0.06, 2.2, 1.1), L(0x2a2420)), -14.97, 2.1, b.zc - w/4); { const e = add(new T.Mesh(new T.PlaneGeometry(w*0.45, 1.5), this.etalage(i)), -14.96, 2.2, b.zc + w/5); e.rotation.y = Math.PI/2; }
+        const bd = add(new T.Mesh(new T.PlaneGeometry(2.4, 0.6), this.ritTekst(NM[i % NM.length], ['#efe6d0', '#22303a', '#6a1e18'][i % 3], ['#22303a', '#efe6d0', '#f2d890'][i % 3])), -14.94, 4.55, b.zc); bd.rotation.y = Math.PI/2; }
+      else if (r < 0.85){ const rd = add(new T.Mesh(new T.PlaneGeometry(3.4, 3.0), new T.MeshLambertMaterial({map:KAART.tex(T, 'rolluik_foto')})), -14.95, 2.5, b.zc); rd.rotation.y = Math.PI/2; add(new T.Mesh(new T.BoxGeometry(0.12, 0.25, 3.7), L(0x3a3a3a)), -14.94, 4.05, b.zc); } });
+    /* rommel voor de gevels: viskratten, netten, pallets, touw, bankjes */
+    for (let z = -4; z > -LEN + 15; z -= 6 + Math.random()*7){ const r = Math.random(), x = -14.3;
+      if (r < 0.3){ for (let k = 0; k < 2 + (Math.random()*4|0); k++) add(new T.Mesh(new T.BoxGeometry(0.62, 0.28, 0.42), L([0x2a6aa8, 0xe8e4da, 0xc8402a][k % 3])), x + (k % 2)*0.05, 1.14 + k*0.28, z + (Math.random() - 0.5)*0.1); }
+      else if (r < 0.5){ const n = add(new T.Mesh(new T.SphereGeometry(0.7, 8, 6), L(0x34523e)), x, 1.05, z); n.scale.set(0.8, 0.35, 1.3); for (let k = 0; k < 4; k++) add(new T.Mesh(new T.SphereGeometry(0.09, 6, 5), L(0xe86a1e)), x + 0.4, 1.25, z - 0.6 + k*0.4); }
+      else if (r < 0.68){ for (let k = 0; k < 3; k++) add(new T.Mesh(new T.BoxGeometry(1.0, 0.13, 1.2), L(0x9a7a52)), x, 1.07 + k*0.14, z); }
+      else if (r < 0.82){ const t = add(new T.Mesh(new T.TorusGeometry(0.3, 0.07, 8, 18), L(0xc8b48a)), x + 0.3, 1.07, z); t.rotation.x = Math.PI/2; const t2 = add(new T.Mesh(new T.TorusGeometry(0.22, 0.06, 8, 16), L(0xc8b48a)), x + 0.3, 1.18, z); t2.rotation.x = Math.PI/2; }
+      else { add(new T.Mesh(new T.BoxGeometry(0.45, 0.06, 1.6), hout), x, 1.45, z); add(new T.Mesh(new T.BoxGeometry(0.06, 0.45, 1.6), hout), x - 0.22, 1.7, z); [-0.65, 0.65].forEach(d => add(new T.Mesh(new T.BoxGeometry(0.4, 0.45, 0.06), zw), x, 1.22, z + d)); } }
+    /* strand: tankversperringen, prikkeldraad, wrak, steiger, vuurtoren */
+    const balk = []; for (let z = -8; z > -LEN + 15; z -= 7 + Math.random()*8){ const x = 9.6 + Math.random()*2.6, ry = Math.random()*3; balk.push([x, 0.55, z, ry, 0.95, 0], [x, 0.55, z, ry, -0.95, 0], [x, 0.55, z, ry + Math.PI/2, 0, 0.95]); }
+    this.ritInst(R, new T.BoxGeometry(0.11, 0.11, 1.7), L(0x4a3a30), balk);
+    const ring = [], pos = []; for (let z0 = -20; z0 > -LEN + 20; z0 -= 30 + Math.random()*20){ for (let k = 0; k < 34; k++) ring.push([13.4, 0.55, z0 - k*0.24, 0, 0, 0, 1]); pos.push([13.4, 0.55, z0 + 0.2], [13.4, 0.55, z0 - 8.2]); }
+    this.ritInst(R, new T.TorusGeometry(0.36, 0.014, 4, 14), L(0x55585a), ring); this.ritInst(R, new T.BoxGeometry(0.07, 1.1, 0.07), hout, pos);
+    { const w = new T.Group(), rm = new T.Mesh(new T.BoxGeometry(2.0, 0.9, 5.5), roest); w.add(rm); const bo = new T.Mesh(bg, roest); bo.rotation.x = Math.PI/2; bo.scale.set(1.15, 1.3, 1.2); bo.position.set(0, 0.45, -2.75); w.add(bo); const ht = new T.Mesh(new T.BoxGeometry(1.2, 0.8, 1.2), L(0x5a5048)); ht.position.set(0, 0.8, 1.2); w.add(ht);
+      w.position.set(15.5, 0.5, -95); w.rotation.set(0, 0.5, 0.32); R.add(w); }   /* wrak op het strand */
+    { const z0 = -150; for (let x = 10.5; x > 4.2; x -= 1.5) [-0.75, 0.75].forEach(d => add(new T.Mesh(new T.CylinderGeometry(0.1, 0.1, 1.6, 6), hout), x, -0.2, z0 + d)); add(new T.Mesh(new T.BoxGeometry(6.6, 0.12, 1.8), L(0x8a6a48)), 7.4, 0.5, z0); }   /* steiger */
+    { const x = 18, z = -LEN + 45, wit = L(0xf0ece4), rood = L(0xb8281e); add(new T.Mesh(new T.CylinderGeometry(1.5, 1.6, 0.8, 16), L(0x8a8a86)), x, 0.6, z); for (let k = 0; k < 6; k++) add(new T.Mesh(new T.CylinderGeometry(1.15 - k*0.06, 1.2 - k*0.06, 2, 14), k % 2 ? rood : wit), x, 2 + k*2, z);
+      add(new T.Mesh(new T.CylinderGeometry(0.75, 0.75, 1.0, 12), new T.MeshBasicMaterial({color:0xfff0b0})), x, 13.5, z); add(new T.Mesh(new T.ConeGeometry(0.95, 1.0, 12), rood), x, 14.5, z); }   /* vuurtoren */
+    /* meeuwen */
+    const mw = L(0xf2f2ee), mg = L(0x9aa0a4); for (let i = 0; i < 12; i++){ const g = new T.Group(), body = new T.Mesh(new T.BoxGeometry(0.09, 0.09, 0.34), mw); g.add(body); const vl = [-1, 1].map(s => { const p = new T.Group(), v = new T.Mesh(new T.BoxGeometry(0.42, 0.015, 0.14), mg); v.position.x = s*0.21; p.add(v); g.add(p); return p; });
+      const c = new T.Vector3(-14 + Math.random()*28, 6 + Math.random()*5, -8 - Math.random()*(LEN - 40)); g.position.copy(c); R.add(g); meeuw.push({g, c, vl, r:3 + Math.random()*5, w:(0.35 + Math.random()*0.3)*(Math.random() < 0.5 ? -1 : 1), ph:Math.random()*6}); }
+    R.userData.dobber = dob; R.userData.meeuwen = meeuw; },
+  straatDecor(R, LEN, soort){ const T = this.T, L = c => new T.MeshLambertMaterial({color:c}), add = (o, x, y, z) => { o.position.set(x, y, z); R.add(o); return o; }, gb = R.userData.gb || [], meeuw = [];   /* v267: straat aankleden */
+    const paal = [], arm = [], kop = [], gloed = [], kl0 = soort === 'winter' ? 0x30343a : 0x26302c;
+    for (let z = 0, k = 0; z > -LEN + 12; z -= 16, k++){ const s = k % 2 ? 1 : -1; paal.push([s*4.35, 2.2, z]); arm.push([s*3.95, 4.3, z]); kop.push([s*3.6, 4.22, z]); gloed.push([s*3.6, 4.14, z]); }
+    this.ritInst(R, new T.CylinderGeometry(0.07, 0.1, 4.4, 8), L(kl0), paal); this.ritInst(R, new T.BoxGeometry(0.85, 0.06, 0.06), L(kl0), arm); this.ritInst(R, new T.BoxGeometry(0.4, 0.15, 0.25), L(kl0), kop); this.ritInst(R, new T.BoxGeometry(0.32, 0.02, 0.2), new T.MeshBasicMaterial({color:0xffe4a8}), gloed);
+    /* bomen per thema */
+    const stam = [], kroon = [], kroon2 = [], rooster = [], blad = [];
+    for (let z = -6, k = 0; z > -LEN + 15; z -= 15 + Math.random()*10, k++){ const s = k % 2 ? -1 : 1, x = s*6.5;
+      if (soort === 'fabriek' || soort === 'hq') continue;
+      if (soort === 'woestijn'){ const h = 4.5 + Math.random()*1.5; stam.push([x, h/2, z, 0, 0, 0, 1, 1, h/4]); for (let i = 0; i < 7; i++){ const a = i/7*6.283; blad.push([x + Math.cos(a)*0.85, h - 0.1, z + Math.sin(a)*0.85, -a + Math.PI/2, 0, 0.45]); } }
+      else if (soort === 'winter'){ stam.push([x, 0.8, z, 0, 0, 0, 1, 1, 0.4]); kroon.push([x, 2.1, z, 0, 0, 0, 1.3, 1.3, 2.0]); kroon2.push([x, 2.9, z, 0, 0, 0, 0.9, 0.9, 1.4]); }
+      else { const h = 2.4 + Math.random()*0.6; stam.push([x, h/2, z, 0, 0, 0, 1, 1, h/4]); kroon.push([x, h + 0.7, z, Math.random()*3, 0, 0, 1.5 + Math.random()*0.3]); kroon2.push([x + 0.4, h + 1.2, z - 0.3, Math.random()*3, 0, 0, 1.0 + Math.random()*0.3]); }
+      rooster.push([x, 0.15, z]); }
+    if (stam.length){ this.ritInst(R, new T.CylinderGeometry(0.12, 0.17, 4, 7), L(soort === 'woestijn' ? 0x7a5a3a : 0x4a3a2c), stam); this.ritInst(R, new T.BoxGeometry(1.1, 0.04, 1.1), L(0x222426), rooster);
+      if (soort === 'winter'){ this.ritInst(R, new T.ConeGeometry(1, 1, 8), L(0x2a4a38), kroon); this.ritInst(R, new T.ConeGeometry(1, 1, 8), L(0xe8eef2), kroon2); }
+      else if (soort === 'woestijn') this.ritInst(R, new T.BoxGeometry(0.4, 0.05, 2.0), L(0x3a7a2a), blad);
+      else { this.ritInst(R, new T.IcosahedronGeometry(1, 0), L(0x3e6a2e), kroon); this.ritInst(R, new T.IcosahedronGeometry(1, 0), L(0x4f7a34), kroon2); } }
+    /* winkelpuien */
+    const NM = {woestijn:['TEA HOUSE', 'SOUK', 'SPICES', 'CARPETS', 'BAKERY', 'HAMMAM'], winter:['DEPOT', 'SUPPLY', 'FUEL', 'MESS HALL', 'GARAGE'], fabriek:['WORKSHOP', 'PARTS', 'WELDING', 'DEPOT', 'TOOLS'], hq:['ARMORY', 'COMMS', 'DEPOT', 'MOTOR POOL', 'MEDIC']}[soort] || ['BAKERY', 'PHARMACY', 'CAFE', 'BOOKS', 'BARBER', 'GROCERY', 'PIZZA', 'HOTEL', 'FLOWERS', 'TAILOR', 'BAR', 'NEWS'];
+    const KL = soort === 'woestijn' ? [['#b8642a', '#e8d4a8'], ['#7a3a2a', '#d8b878'], ['#2a5a6a', '#e8d4a8']] : /winter|fabriek|hq/.test(soort) ? [['#4a5a3a', '#6a7a5a'], ['#5a5a5a', '#7a7a7a']] : [['#a8322a', '#efe6d0'], ['#2a5a8a', '#efe6d0'], ['#2e6a4a', '#efe6d0'], ['#d8a030', '#3a3a3a'], ['#6a2a5a', '#efe6d0']];
+    gb.forEach((b, i) => { const s = b.s, xf = s*7.2, r = Math.random(); if (r < 0.6){ const w = Math.min(b.w - 2.4, 5); this.ritLuifel(R, s*6.7, b.zc, w, -s, KL[(Math.random()*KL.length)|0], 2.75);
+        add(new T.Mesh(new T.BoxGeometry(0.06, 2.1, 1.0), L(0x2a2420)), xf - s*0.03, 1.05, b.zc - w/4); { const e = add(new T.Mesh(new T.PlaneGeometry(w*0.45, 1.5), this.etalage(i)), xf - s*0.03, 1.25, b.zc + w/5); e.rotation.y = s > 0 ? -Math.PI/2 : Math.PI/2; }
+        const bd = add(new T.Mesh(new T.PlaneGeometry(2.3, 0.56), this.ritTekst(NM[i % NM.length], ['#efe6d0', '#22303a', '#6a1e18', '#2a4a30'][i % 4], ['#22303a', '#efe6d0', '#f2d890', '#efe6d0'][i % 4])), xf - s*0.04, 3.7, b.zc); bd.rotation.y = s > 0 ? -Math.PI/2 : Math.PI/2; }
+      else if (r < 0.8 && soort !== 'woestijn'){ const rd = add(new T.Mesh(new T.PlaneGeometry(3.0, 2.6), new T.MeshLambertMaterial({map:KAART.tex(T, 'rolluik_foto')})), xf - s*0.04, 1.3, b.zc); rd.rotation.y = s > 0 ? -Math.PI/2 : Math.PI/2; } });
+    /* steegjes */
+    (R.userData.gaten || []).forEach(g => { add(new T.Mesh(new T.BoxGeometry(0.3, 7, 2.6), L(0x1e1f22)), g.s*12.5, 3.5, g.z); add(new T.Mesh(new T.BoxGeometry(2.6, 0.02, 2.4), L(0x2a2b2e)), g.s*9.5, 0.02, g.z); const c = add(new T.Mesh(new T.BoxGeometry(1.0, 1.1, 1.8), L([0x2e5a3a, 0x3a4a6a, 0x5a3a2a][(Math.random()*3)|0])), g.s*9.0, 0.55, g.z); c.rotation.y = 0.1; });
+    /* boven de straat: kabels met was, zonnedoeken of buizen */
+    for (let z = -20, k = 0; z > -LEN + 20; z -= 26 + Math.random()*14, k++){
+      if (soort === 'woestijn'){ const kl = [0xb8642a, 0xd8b878, 0x7a3a2a, 0x2a5a6a][k % 4]; const d = add(new T.Mesh(new T.PlaneGeometry(14, 2.2), new T.MeshLambertMaterial({color:kl, side:T.DoubleSide})), 0, 5.6, z); d.rotation.x = -Math.PI/2 + 0.05; }
+      else if (soort === 'fabriek' || soort === 'hq'){ [0, 0.5].forEach(d => { const p = add(new T.Mesh(new T.CylinderGeometry(0.18, 0.18, 15, 10), L(d ? 0x7a5a40 : 0x6a6e72)), 0, 6.2 + d, z + d*1.2); p.rotation.z = Math.PI/2; }); }
+      else if (soort !== 'winter'){ const kur = new T.CatmullRomCurve3([new T.Vector3(-7.2, 6.8, z), new T.Vector3(0, 6.1, z), new T.Vector3(7.2, 6.8, z)]); add(new T.Mesh(new T.TubeGeometry(kur, 12, 0.015, 4), L(0x1a1a1a)), 0, 0, 0);
+        if (/oud|kade/.test(soort) || k % 2) for (let i = 0; i < 6; i++){ const t = 0.15 + i*0.13, p = kur.getPoint(t), w = add(new T.Mesh(new T.PlaneGeometry(0.5 + Math.random()*0.4, 0.6 + Math.random()*0.4), new T.MeshLambertMaterial({color:[0xe8e4da, 0x5a7aa8, 0xc84a3a, 0xe8c870, 0x6a9a5a][(Math.random()*5)|0], side:T.DoubleSide})), p.x, p.y - 0.4, p.z); w.rotation.y = 0.02; } } }
+    /* stoepdingen: brandkraan, prullenbak, bushokje, uitgebrande auto, sneeuwhopen */
+    for (let z = -10, k = 0; z > -LEN + 20; z -= 11 + Math.random()*9, k++){ const s = Math.random() < 0.5 ? -1 : 1, r = Math.random();
+      if (soort === 'winter' && r < 0.5){ const h = add(new T.Mesh(new T.SphereGeometry(1.0, 8, 6), L(0xf0f4f8)), s*4.4, 0.05, z); h.scale.set(0.7, 0.35, 1.8); continue; }
+      if (r < 0.25){ add(new T.Mesh(new T.CylinderGeometry(0.12, 0.14, 0.6, 8), L(0xc0281e)), s*4.5, 0.4, z); add(new T.Mesh(new T.SphereGeometry(0.12, 8, 6), L(0xc0281e)), s*4.5, 0.7, z); }
+      else if (r < 0.45){ add(new T.Mesh(new T.CylinderGeometry(0.25, 0.22, 0.85, 10), L(0x2a3a30)), s*4.55, 0.55, z); }
+      else if (r < 0.55 && !/woestijn|fabriek|hq|winter/.test(soort)){ const g = 0x9ab0b8, gl = new T.MeshLambertMaterial({color:0xa8c8d0, transparent:true, opacity:0.35}); add(new T.Mesh(new T.BoxGeometry(1.4, 0.06, 3.2), L(0x3a3e42)), s*5.6, 2.5, z); add(new T.Mesh(new T.BoxGeometry(0.05, 2.3, 3.0), gl), s*6.25, 1.3, z); [-1.5, 1.5].forEach(d => add(new T.Mesh(new T.BoxGeometry(0.06, 2.4, 0.06), L(0x3a3e42)), s*4.95, 1.3, z + d)); add(new T.Mesh(new T.BoxGeometry(0.4, 0.06, 2.0), L(0x6a4a30)), s*6.0, 0.55, z); }
+      else if (r < 0.68){ const a = add(new T.Mesh(new T.BoxGeometry(1.7, 0.7, 3.9), L(0x262220)), s*3.0, 0.5, z); a.rotation.y = (Math.random() - 0.5)*0.4; a.rotation.z = s*0.06; add(new T.Mesh(new T.BoxGeometry(1.5, 0.45, 1.9), L(0x1a1716)), s*3.0, 1.05, z + 0.2); if (Math.random() < 0.5) this.fxStart && 0; } }
+    R.userData.meeuwen = meeuw; },
   dekTex(){ if (this._dekM) return this._dekM; const T = this.T, cv = document.createElement('canvas'); cv.width = 256; cv.height = 512; const x = cv.getContext('2d');   /* v266: verweerde houten planken (2 x 4 m) */
     for (let i = 0; i < 8; i++){ const xs = i*32; let y0 = -Math.random()*200;
       while (y0 < 512){ const len = 120 + Math.random()*260; x.fillStyle = 'hsl(' + (24 + Math.random()*10) + ',' + (30 + Math.random()*12) + '%,' + (30 + Math.random()*12) + '%)'; x.fillRect(xs, y0, 32, len);
@@ -9444,7 +9566,7 @@ AFRAME.registerComponent('zombies', {
     const beton = L(0x8a8a86), zand = L(0xd8c49a), bunk = new T.MeshLambertMaterial({map:KAART.tex(T, 'k_bunker')}), donker = L(0x15161a), bal = [], dek = [];
     { const g = new T.BoxGeometry(6, 1.4, LEN), o = new T.Mesh(g, this.ritTex('k_kade', LEN/3, 0.5, g)); o.position.set(-12, 0.3, -LEN/2 + 10); R.add(o); } doos(0.3, 0.12, LEN, -9.05, 1.06, -LEN/2 + 10, L(0x5a5a56));   /* kade links */
     for (let z = 10; z > -LEN; ){ const w = 10 + Math.floor(Math.random()*3)*4, h = 3.2*(2 + Math.floor(Math.random()*2)); const g = new T.BoxGeometry(10, h, w), uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i)*(w/4), uv.getY(i)*(h/3.2));
-      const o = new T.Mesh(g, new T.MeshLambertMaterial({map:gev, color:[0x8a6a52, 0x6f7a80, 0x9a8a70][(Math.random()*3)|0]})); o.position.set(-20, 1.0 + h/2, z - w/2); R.add(o); doos(10.4, 0.4, w + 0.3, -20, 1.0 + h + 0.2, z - w/2, L(0x4a4038)); z -= w + 3; }
+      const o = new T.Mesh(g, new T.MeshLambertMaterial({map:gev, color:[0x8a6a52, 0x6f7a80, 0x9a8a70][(Math.random()*3)|0]})); o.position.set(-20, 1.0 + h/2, z - w/2); R.add(o); (R.userData.gb = R.userData.gb || []).push({zc:z - w/2, w, h}); doos(10.4, 0.4, w + 0.3, -20, 1.0 + h + 0.2, z - w/2, L(0x4a4038)); z -= w + 3; }
     for (let z = -12; z > -LEN + 20; z -= 16 + Math.random()*10){ const r = Math.random();
       if (r < 0.45){ const kl = [0x8a2a22, 0x2a4a7a, 0x3c5a3a, 0xa86a2a][(Math.random()*4)|0]; doos(2.4, 2.5, 6, -12.2, 2.25, z, L(kl)); dek.push({x:-10.6, z:z - 3.3, kniel:false, y0:1.0}); }   /* container */
       else if (r < 0.75){ doos(3.2, 1.8, 3.2, -10.9, 1.9, z, bunk); doos(0.1, 0.25, 2.2, -9.28, 2.15, z, donker); dek.push({x:-10.7, z:z + 2.0, kniel:true, y0:1.0}); bal.push({x:-10.9, y:2.8, z}); }   /* bunker op de kade */
@@ -9454,6 +9576,7 @@ AFRAME.registerComponent('zombies', {
     for (let z = -6; z > -LEN; z -= 22 + Math.random()*14){ const x = 17 + Math.random()*6, h = 4 + Math.random()*2; const st2 = new T.Mesh(new T.CylinderGeometry(0.14, 0.2, h, 7), L(0x7a5a3a)); st2.position.set(x, 0.25 + h/2, z); R.add(st2);
       for (let k = 0; k < 6; k++){ const b = new T.Mesh(new T.BoxGeometry(0.4, 0.06, 2.2), L(0x3a7a2a)); b.position.set(x + Math.cos(k)*0.8, 0.25 + h - 0.1, z + Math.sin(k)*0.8); b.rotation.y = k; b.rotation.x = 0.35; R.add(b); } }   /* palmen */
     for (let z = -20; z > -LEN + 20; z -= 20 + Math.random()*12){ const x = 13.5 + Math.random()*3; doos(3.6, 2.0, 3.0, x, 1.1, z, bunk); doos(0.1, 0.28, 2.4, x - 1.82, 1.6, z, donker); doos(1.6, 0.5, 0.6, x - 2.4, 0.5, z + 2.2, L(0xb8a47c)); dek.push({x:x - 2.5, z:z + 2.8, kniel:true, y0:0.25}); bal.push({x, y:2.1, z}); }   /* bunkers op het strand */
+    this.kadeDecor(R, LEN);
     const J = new T.Group(), grijs = L(0x5a6066), dk = L(0x3a3e42), zw = L(0x1a1b1d), jd = (w, h, d, x, y, zz, m) => { const o = new T.Mesh(new T.BoxGeometry(w, h, d), m); o.position.set(x, y, zz); J.add(o); return o; };   /* de boot */
     { const g = new T.BoxGeometry(2.8, 1.3, 7.5), o = new T.Mesh(g, this.ritTex('k_boot', 3, 1, g)); o.position.set(0, 0.25, -1.6); J.add(o); } const dekM = this.dekTex(); { const o = jd(2.6, 0.1, 7.3, 0, 0.9, -1.6, dk); o.material = [dk, dk, dekM[0], dk, dk, dk]; } { const sh = new T.Shape(); sh.moveTo(-1.4, 0); sh.quadraticCurveTo(-1.35, -1.9, 0, -3.0); sh.quadraticCurveTo(1.35, -1.9, 1.4, 0); sh.lineTo(-1.4, 0);   /* v265: spitse boeg */
       const eg = new T.ExtrudeGeometry(sh, {depth:1.3, bevelEnabled:false, curveSegments:10}), romp = L(0x4c5650), o = new T.Mesh(eg, [dekM[1], romp]); o.rotation.x = Math.PI/2; o.position.set(0, 0.9, -5.33); J.add(o);
@@ -9469,7 +9592,7 @@ AFRAME.registerComponent('zombies', {
       jd(0.55, 0.4, 0.4, -0.78, 1.15, -3.3, oliv); jd(0.5, 0.32, 0.38, -0.76, 1.51, -3.32, oliv); jd(0.4, 0.06, 0.02, -0.78, 1.2, -3.09, L(0xd8c890));
       { const o = new T.Mesh(new T.TorusGeometry(0.27, 0.07, 10, 24), oranje); o.rotation.y = Math.PI/2; o.position.set(1.38, 1.45, -2.2); J.add(o); }
       jd(0.8, 0.04, 0.8, 0, 0.97, -1.4, st); jd(0.3, 0.04, 0.04, 0, 1.0, -1.1, zw); }
-    this.sc.add(J); P.jeep = {R, J, zog:J.userData.zog, wielen:[], bal, dek, boot:true, vmax:5.5, oud:W.g.position.clone(), oudY:st.extraY, ox, oz, RX, LEN, v:0, af:0, nT:2.2, kisten:(this.kisten || []).concat(this.tonnen || []).filter(k => !k.weg && k.g && k.g.visible),
+    this.sc.add(J); P.jeep = {R, J, zog:J.userData.zog, dobber:R.userData.dobber, meeuwen:R.userData.meeuwen, wielen:[], bal, dek, boot:true, vmax:5.5, oud:W.g.position.clone(), oudY:st.extraY, ox, oz, RX, LEN, v:0, af:0, nT:2.2, kisten:(this.kisten || []).concat(this.tonnen || []).filter(k => !k.weg && k.g && k.g.visible),
       rand:() => Math.random() < 0.5 ? {x:-9.8 - Math.random()*1.5, y0:1.0, kn:false} : {x:11.5 + Math.random()*3, y0:0.25, kn:Math.random() < 0.4}};
     P.jeep.kisten.forEach(k => k.g.visible = false); W.g.position.set(-(ox + RX), 0, -oz); st.extraY = 0.95; this.melding('BOAT RAID — FIRE AT WILL!', '#5ad0ff'); return true; },
   jeepStop(P){ const J = P.jeep, st = this.el.components.stad, W = st && st.kaartW; if (!J) return; P.jeep = null; (this.blokken || []).forEach(b => { if (b.rit && !b.weg){ b.weg = true; b.g.removeFromParent(); } });
@@ -9688,6 +9811,27 @@ AFRAME.registerComponent('zombies', {
     } else { g.position.y = 0; straal.visible = true; this.melding('AMMO  -  SHOOT THE CRATE', inh.kleur); }
     this.sc.add(g); this.blokken.push(b); this.pling(0.6);
   },
+  sfeerTick(s){ const T = this.T, st = this.el.components.stad, W = st && st.kaartW, K = this.kaartNu(), aan = !!(K && W && W.soort === 'fabriek' && !(this.zijpad && this.zijpad.jeep) && this.modus === 'lvl');   /* v267: stoom en lasvonken in de fabriek */
+    const F = this._sf; if (F && (!aan || F.K !== K)){ F.G.removeFromParent(); this._sf = null; } if (!aan) return;
+    if (!this._sf){ const H = this.hoeken(K) || []; if (!H.length) return; const oog = this.el.camera.getWorldPosition(new T.Vector3()), vw = this.el.camera.getWorldDirection(new T.Vector3()).setY(0).normalize(), G = new T.Group(); this.sc.add(G);
+      const goed = c => { const d = c.clone().sub(oog).setY(0), l = d.length(); return l > 5 && l < 17 && d.normalize().dot(vw) > 0.35 && this.kaartVrij(c, 0.25) && !this.kaartVrij(c, 0.55) && !this.kaartSegZ(oog.clone().setY(1.5), c.clone().setY(1.2)); };
+      const kand = []; for (let i = 0; i < 400 && kand.length < 10; i++){ const a = Math.random()*6.283, r = 5 + Math.random()*12, c = oog.clone().setY(0).add(new T.Vector3(Math.cos(a)*r, 0, Math.sin(a)*r)); if (goed(c) && kand.every(q => q.distanceTo(c) > 3)) kand.push(c); }
+      if (!this._stoomT){ const cv = document.createElement('canvas'); cv.width = cv.height = 64; const x = cv.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 31); g.addColorStop(0, 'rgba(255,255,255,0.9)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); this._stoomT = new T.CanvasTexture(cv); }
+      const pijp = new T.MeshLambertMaterial({color:0x5c5f62}), V = kand.slice(0, 3).map(c => { const p = new T.Mesh(new T.CylinderGeometry(0.08, 0.08, 1.3, 10), pijp); p.position.copy(c).setY(0.65); G.add(p); const k = new T.Mesh(new T.CylinderGeometry(0.12, 0.1, 0.12, 10), pijp); k.position.copy(c).setY(1.3); G.add(k); return {p:c.clone().setY(1.36), t:Math.random()}; });
+      const vonk = kand.slice(3, 5).map(c => ({p:c.clone().setY(2.3 + Math.random()*0.8), t:1 + Math.random()*2}));
+      if (!this._gloedT){ const cv = document.createElement('canvas'); cv.width = cv.height = 64; const x = cv.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 31); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.25, 'rgba(255,255,255,0.45)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); this._gloedT = new T.CanvasTexture(cv); }
+      const lk = []; for (let i = 0; i < 500 && lk.length < 5; i++){ const a = Math.random()*6.283, r = 6 + Math.random()*18, c = oog.clone().setY(0).add(new T.Vector3(Math.cos(a)*r, 0, Math.sin(a)*r)), d = c.clone().sub(oog).setY(0).normalize(); if (d.dot(vw) > 0.1 && this.kaartVrij(c, 0.2) && !this.kaartVrij(c, 0.45) && !this.kaartSegZ(oog.clone().setY(1.6), c.clone().setY(3.6)) && lk.every(q => q.distanceTo(c) > 5)) lk.push(c); }
+      lk.forEach(c => { const huis = new T.Mesh(new T.BoxGeometry(0.5, 0.18, 0.34), new T.MeshLambertMaterial({color:0x2a2c2e})); huis.position.copy(c).setY(3.8); G.add(huis); const lp = new T.Mesh(new T.BoxGeometry(0.42, 0.03, 0.26), new T.MeshBasicMaterial({color:0xffc47a})); lp.position.copy(c).setY(3.7); G.add(lp);
+        const gl = new T.Sprite(new T.SpriteMaterial({map:this._gloedT, color:0xffa850, transparent:true, opacity:0.55, blending:T.AdditiveBlending, depthWrite:false})); gl.position.copy(c).setY(3.65); gl.scale.setScalar(2.2); G.add(gl);
+        const vl = new T.Mesh(new T.PlaneGeometry(5, 5), new T.MeshBasicMaterial({map:this._gloedT, color:0xff9a40, transparent:true, opacity:0.22, blending:T.AdditiveBlending, depthWrite:false})); vl.rotation.x = -Math.PI/2; vl.position.copy(c).setY(0.03); G.add(vl); });   /* natriumlampen */
+      const puf = []; for (let i = 0; i < 30; i++){ const sp = new T.Sprite(new T.SpriteMaterial({map:this._stoomT, transparent:true, depthWrite:false, opacity:0})); sp.visible = false; G.add(sp); puf.push({sp, t:9}); }
+      const fl = new T.Mesh(new T.SphereGeometry(0.12, 8, 6), new T.MeshBasicMaterial({color:0xffc070})); fl.visible = false; G.add(fl);
+      this._sf = {K, G, V, vonk, puf, fl, pi:0}; }
+    const S = this._sf, ik = this.el.camera.getWorldPosition(new T.Vector3());
+    S.V.forEach(v => { v.t -= s; if (v.t <= 0){ v.t = 0.16 + Math.random()*0.1; const q = S.puf[S.pi++ % S.puf.length]; q.t = 0; q.sp.position.copy(v.p); q.vx = (Math.random() - 0.5)*0.3; q.vz = (Math.random() - 0.5)*0.3; q.sp.visible = true; } });
+    S.puf.forEach(q => { if (q.t > 2.2) { q.sp.visible = false; return; } q.t += s; const f = q.t/2.2; q.sp.position.y += s*(1.3 - f*0.6); q.sp.position.x += q.vx*s; q.sp.position.z += q.vz*s; q.sp.scale.setScalar(0.35 + f*1.7); q.sp.material.opacity = 0.5*(1 - f)*Math.min(1, q.t*6); });
+    if (S.fl.visible && (S.flT -= s) <= 0) S.fl.visible = false;
+    S.vonk.forEach(v => { v.t -= s; if (v.t <= 0){ v.t = 1.6 + Math.random()*3; const d = ik.clone().sub(v.p).setY(0).normalize(); this.ketst(v.p, d, 14, true); S.fl.position.copy(v.p); S.fl.visible = true; S.flT = 0.07; } }); },
   plons(p){ const T = this.T, g = new T.Group(); g.position.copy(p); const m = new T.MeshBasicMaterial({color:0xe8f4ff, transparent:true, opacity:0.9}), d = [], geo = this._plGeo || (this._plGeo = new T.SphereGeometry(0.06, 6, 4));   /* v265: plons in het water */
     for (let i = 0; i < 16; i++){ const o = new T.Mesh(geo, m), a = Math.random()*6.283, r = 0.5 + Math.random()*1.6; o.scale.setScalar(0.6 + Math.random()*1.2); o.userData.v = new T.Vector3(Math.cos(a)*r, 2.0 + Math.random()*2.6, Math.sin(a)*r); g.add(o); d.push(o); }
     const ring = new T.Mesh(new T.RingGeometry(0.32, 0.46, 28), new T.MeshBasicMaterial({color:0xffffff, transparent:true, opacity:0.7, side:T.DoubleSide, depthWrite:false})); ring.rotation.x = -Math.PI/2; ring.position.y = 0.02; g.add(ring);
