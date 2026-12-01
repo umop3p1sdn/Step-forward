@@ -2596,7 +2596,7 @@ KWERELD.basis = (T, R, seed) => {
 </script>
 <script>
 /* ================= REGELKNOPPEN ================= */
-const VERSIE = "v262";
+const VERSIE = "v263";
 const BOOG    = 180;   // hoeveel graden breed een panorama is (links-rechts)
 const OOG     = 1.6;   // ooghoogte waarmee het plaatje is "gefotografeerd" (m)
 const STRAAL  = 30;    // afstand van de gebogen wand (m)
@@ -9313,9 +9313,9 @@ AFRAME.registerComponent('zombies', {
     P.mens.forEach(h => { if (h.dood || h.vrij) return; const c = h.gijzelDoor; if (!c || c.dood){ h.vrij = true; P.gered++; this.puntErbij && this.puntErbij(400, 'HOSTAGE SAVED', h);
       h.ai.staat = 'rennen'; h.ai.vast = false; h.ai.houding = null; const {ik, zij} = this.padVoor(), kant = Math.sign(zij.dot(h.grp.position.clone().sub(ik))) || 1; h.ai.doel = h.grp.position.clone().addScaledVector(zij, kant*12); h.vlucht = {t:0}; } });
     if (P.fase === 'tel'){ P.ft -= s; const k = Math.max(1, Math.ceil(P.ft/0.8)); if (P.lk !== k){ P.lk = k; this.gzTeken('ROUND ' + (P.r + 1) + '/' + P.rondes.length + '  ·  ' + P.mens.length + ' CAPTORS', '' + k, '#ffd040', true); this.tik && this.tik(); }
-      if (P.ft <= 0){ if (!P.mens.length){ this.gijzelRonde(); return; } P.fase = 'los'; P.lt = 3; P.lk = null; this.melding('GO!', '#ffd040'); } return; }
+      if (P.ft <= 0){ if (!P.mens.length){ this.gijzelRonde(); return; } P.fase = 'los'; P.lt = P.lt0 = P.r === P.rondes.length - 1 ? 4 : 3; P.lk = null; this.melding('GO!', '#ffd040'); } return; }
     if (P.fase === 'los'){ P.lt -= s; const open = P.mens.filter(h => !h.dood && !h.vrij), k = Math.max(0, P.lt).toFixed(1);
-      if (P.lk !== k){ P.lk = k; this.gzTeken('', k, P.lt < 1 ? '#ff4a3a' : '#ffd040', false, Math.max(0, P.lt/3)); }
+      if (P.lk !== k){ P.lk = k; this.gzTeken('', k, P.lt < 1 ? '#ff4a3a' : '#ffd040', false, Math.max(0, P.lt/P.lt0)); }
       if (!open.length){ this.gzUit(); P.fase = 'pauze'; P.pt = 1.8; if (!P.mens.some(h => h.dood)) this.melding('CLEAN!', '#7dff7a'); return; }
       if (P.lt <= 0){ this.gzUit(); open.forEach(h => { const c = h.gijzelDoor; if (!c || c.dood) return; const m = this.mondVan ? this.mondVan(c) : null; if (m) this.flits(m); if (c.s3d) c.s3d.kick = 1.5; this.knal && this.knal(0.8);
           const d = h.grp.position.clone().sub(c.grp.position).setY(0).normalize(); this._exec = true; try { this.omver(h, d, {}); } finally { this._exec = false; }
