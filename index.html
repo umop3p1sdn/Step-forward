@@ -2611,7 +2611,7 @@ KWERELD.basis = (T, R, seed) => {
 </script>
 <script>
 /* ================= REGELKNOPPEN ================= */
-const VERSIE = "v290";
+const VERSIE = "v291";
 const BOOG    = 180;   // hoeveel graden breed een panorama is (links-rechts)
 const OOG     = 1.6;   // ooghoogte waarmee het plaatje is "gefotografeerd" (m)
 const STRAAL  = 30;    // afstand van de gebogen wand (m)
@@ -4120,7 +4120,7 @@ AFRAME.registerComponent('zombies', {
         const w = ai.wagen; ai.stil = true; ai.mik = true; ai.zakDoel = 0;
         if (!w || w.kapot || w.weg){ this.omver(z, new T.Vector3(0, 0.5, -1), {wapen:'explosie', dicht:0.3}); break; }
         g.position.copy(w.g.localToWorld(this.bakPunt(w, ai.bakF, 0))).setY(0);
-        if ((ai.zieT = (ai.zieT || 0) - s) <= 0){ ai.zieT = 0.2; ai.bakZie = !this.kaartSegZ(g.clone().setY((ai.y0 || 0) + 1.5), this.el.camera.getWorldPosition(new T.Vector3())); } if (!ai.bakZie){ ai.mik = false; ai.salvo = null; ai.t = Math.max(ai.t, 0.4); break; }
+        if ((ai.zieT = (ai.zieT || 0) - s) <= 0){ ai.zieT = 0.2; ai.bakZie = !this.kaartSegZ(g.position.clone().setY((ai.y0 || 0) + 1.5), this.el.camera.getWorldPosition(new T.Vector3())); } if (!ai.bakZie){ ai.mik = false; ai.salvo = null; ai.t = Math.max(ai.t, 0.4); break; }
         if (ai.bakZwaar){ if (ai.t <= 0){ if ((ai.salvo = (ai.salvo ?? (10 + (Math.random()*10|0))) - 1) > 0){ this.vijandSchot(z, this.VWAPEN.m60.schade, 0.3); ai.t = 0.08; }
             else { ai.salvo = null; ai.t = 1.3 + Math.random()*1.4; } } break; }
         if (ai.t <= 0 && kanSchieten){
