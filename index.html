@@ -2611,7 +2611,7 @@ KWERELD.basis = (T, R, seed) => {
 </script>
 <script>
 /* ================= REGELKNOPPEN ================= */
-const VERSIE = "v284";
+const VERSIE = "v285";
 const BOOG    = 180;   // hoeveel graden breed een panorama is (links-rechts)
 const OOG     = 1.6;   // ooghoogte waarmee het plaatje is "gefotografeerd" (m)
 const STRAAL  = 30;    // afstand van de gebogen wand (m)
@@ -4167,8 +4167,9 @@ AFRAME.registerComponent('zombies', {
       case 'touw': {                                                    // abseilen uit de heli
         const h = ai.heli; ai.stil = true; ai.mik = false; ai.zakDoel = 0;
         if (!h || h.kapot){ this.omver(z, new T.Vector3(0, 0, -1), {wapen:'explosie', dicht:0.2}); break; }
-        const a = this.touwAnker(h, ai.touw); g.position.set(a.x, 0, a.z);
-        ai.y0 = Math.max(0, ai.y0 - 2.6*s);
+        if (h.weggaan && !ai.touwLos) ai.touwLos = g.position.clone();   /* v285: heli vertrekt: laat los en valt het laatste stuk */
+        const a = ai.touwLos || this.touwAnker(h, ai.touw); g.position.set(a.x, 0, a.z);
+        ai.y0 = Math.max(0, ai.y0 - (ai.touwLos ? 7 : 2.6)*s);
         if (z.s3d && !ai.touwHand){ ai.touwHand = [new T.Object3D(), new T.Object3D()]; ai.touwHand[0].position.set(0.03, 2.02, 0.1); ai.touwHand[1].position.set(-0.02, 1.72, 0.1); ai.touwHand.forEach(o => g.add(o));   /* v191: 3D-soldaat houdt het touw vast */
           z.s3d.grijp = {b:ai.touwHand[0], lok:new T.Vector3(), t:99, duur:99, hand:'l', snel:4}; z.s3d.grijp2 = {b:ai.touwHand[1], lok:new T.Vector3(), t:99, duur:99, hand:'r', snel:4}; }
         if (ai.y0 <= 0){ ai.y0 = 0; ai.soort = 'dekking'; if (z.s3d && ai.touwHand){ z.s3d.grijp = z.s3d.grijp2 = null; ai.touwHand.forEach(o => o.removeFromParent()); } this.geefRol(z); }
@@ -5567,11 +5568,11 @@ AFRAME.registerComponent('zombies', {
       if (h.lijnen){
         h.lijnen.forEach((l, i) => { const a = this.touwAnker(h, i), pos = l.geometry.attributes.position; pos.setXYZ(0, a.x, a.y, a.z); pos.setXYZ(1, a.x, 0, a.z); pos.needsUpdate = true;
           l.visible = !h.kapot && !h.weggaan; });
-        if (!h.kapot && h.over > 0){ h.afzet -= s; if (h.afzet <= 0 && (this.levend() < this.maxNu() + 2 || this.vastT > 20)){ h.afzet = 1.1; h.over--;
+        if (!h.kapot && h.over > 0){ h.afzet -= s; h.hangT = (h.hangT || 0) + s; if (h.hangT > 11) h.over = 0; if (h.over > 0 && h.afzet <= 0 && (this.levend() < this.maxNu() + 2 || this.vastT > 20 || h.hangT > 5)){ h.afzet = 0.8; h.over--;
           const i = h.over % 2, a = this.touwAnker(h, i); const z = this.soldaat(new this.T.Vector3(a.x, 0, a.z), {soort:'touw', heli:h, touw:i, soorten:[2,3,4]});
           if (z){ z.ai.staat = 'touw'; z.ai.stil = true; z.ai.y0 = a.y - 1.55; } } }
-        if (h.over <= 0 && !h.weggaan && !this.lijst.some(z => !z.dood && z.ai && z.ai.staat === 'touw' && z.ai.heli === h)){
-          h.wegT = (h.wegT || 2) - s; if (h.wegT <= 0){ h.weggaan = true; h.doel = this.heliUitweg(h); h.staat = 'komt'; } }
+        if (h.over <= 0 && !h.weggaan && (!this.lijst.some(z => !z.dood && !z.weg && z.grp && z.grp.parent && z.ai && z.ai.staat === 'touw' && z.ai.heli === h) || (h.wachtT = (h.wachtT || 0) + s) > 6)){
+          h.wegT = (h.wegT || 1) - s; if (h.wegT <= 0){ h.weggaan = true; h.doel = this.heliUitweg(h); h.staat = 'komt'; } }
         if (h.weg || h.kapot) h.lijnen.forEach(l => { if (h.weg) l.removeFromParent(); });
       }
     }
