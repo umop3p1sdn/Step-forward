@@ -2611,7 +2611,7 @@ KWERELD.basis = (T, R, seed) => {
 </script>
 <script>
 /* ================= REGELKNOPPEN ================= */
-const VERSIE = "v280";
+const VERSIE = "v281";
 const BOOG    = 180;   // hoeveel graden breed een panorama is (links-rechts)
 const OOG     = 1.6;   // ooghoogte waarmee het plaatje is "gefotografeerd" (m)
 const STRAAL  = 30;    // afstand van de gebogen wand (m)
@@ -7368,8 +7368,8 @@ AFRAME.registerComponent('zombies', {
     const T = this.T, cam = this.el.camera, p = z.grp.position.clone().setY(1.5), afst = Math.max(1, p.distanceTo(cam.getWorldPosition(new T.Vector3()))), lok = p.clone(); cam.worldToLocal(lok);
     this.sample('pijn_' + i, Math.min(1, 5/afst)*0.5, {pan:Math.max(-0.8, Math.min(0.8, lok.x/Math.max(1, Math.hypot(lok.x, lok.z)))), wiebel:0.1, dof:Math.max(1500, 7000 - afst*300)}); },
   muziekTick(){                          // v280: per level een eigen nummer (Pixabay), zacht, met in- en uitfaden
-    const nu = performance.now(), s = Math.min(0.1, ((nu - (this._mzT || nu)))/1000); this._mzT = nu;
-    const lvl = this.lvlNr || 1, naam = !this.gestart ? 'menu' : this.zijpad && this.zijpad.soort === 'sniper' ? 'sniper' : this.zijpad && this.zijpad.soort === 'gijzel' ? 'gijzel' : 'l' + Math.min(7, lvl);
+    const nu = performance.now(), s = Math.min(0.1, ((nu - (this._mzT || nu)))/1000); this._mzT = nu; if (nu > (this._mzBT || 0)){ this._mzBT = nu + 500; this._mzBaas = !!(this.gestart && !this.zijpad && (this.lijst || []).some(q => q.baas && !q.dood && q.grp && q.grp.parent)); }
+    const lvl = this.lvlNr || 1, naam = !this.gestart ? 'menu' : this.zijpad && this.zijpad.soort === 'sniper' ? 'sniper' : this.zijpad && this.zijpad.soort === 'gijzel' ? 'gijzel' : this._mzBaas ? 'baas' : 'l' + ({6:5, 8:7}[lvl] || Math.min(7, lvl));   /* baas in beeld: Jonas Blakewood */
     const doel = this.muziekUit ? 0 : this.overleden ? 0.05 : this.gepauzeerd ? 0.1 : naam === 'menu' ? 0.3 : 0.24;
     let M = this._mz; if (!M || M.naam !== naam){ if (M){ M.weg = true; (this._mzOud = this._mzOud || []).push(M); }
       const a = new Audio('art/muziek/' + naam + '.mp3'); a.loop = true; a.volume = 0; a.preload = 'auto'; M = this._mz = {naam, a, v:0, poging:0}; }
