@@ -2611,7 +2611,7 @@ KWERELD.basis = (T, R, seed) => {
 </script>
 <script>
 /* ================= REGELKNOPPEN ================= */
-const VERSIE = "v269";
+const VERSIE = "v270";
 const BOOG    = 180;   // hoeveel graden breed een panorama is (links-rechts)
 const OOG     = 1.6;   // ooghoogte waarmee het plaatje is "gefotografeerd" (m)
 const STRAAL  = 30;    // afstand van de gebogen wand (m)
@@ -9303,7 +9303,7 @@ AFRAME.registerComponent('zombies', {
     if (t > 1.2 || padL){ x.fillStyle = 'rgba(30,28,20,0.86)'; x.fillRect(0, H - 52, W, 52); x.font = '800 26px Trebuchet MS, sans-serif'; x.fillStyle = `rgba(255,255,255,${0.6 + 0.4*Math.sin(t*4)})`; x.textAlign = 'center'; x.fillText(padL ? (PO.length > 1 ? 'CHOOSE YOUR SIDE PATH:  PUSH THE STICK ◀ LEFT  OR  RIGHT ▶' : 'SIDE PATH:  PUSH THE STICK TO GO') : cur < n ? 'NEXT: ' + (NM[cur] || '') + '   ·   PULL TRIGGER TO START' : 'FINAL MISSION   ·   PULL TRIGGER TO START', W/2, H - 26); }
     x.strokeStyle = '#2a2418'; x.lineWidth = 10; x.strokeRect(5, 5, W - 10, H - 10); x.restore(); this.kaartTx.needsUpdate = true; },
   padKeuzes(){ if (!this._autoVoor){ this._autoVoor = 1; K_AUTOS.forEach((n, i) => { const g = new this.T.Group(); g.userData.auto = {i, langs:false, om:false, dof:0.6, kapot:false, scheef:0}; kAutoLaad(this.T, g); }); }   /* v269: automodellen klaarzetten */
-    ['k_water', 'k_kade', 'k_bunker', 'k_boot', 'k_zand', 'k_olijf', 'k_gevel_baksteen', 'k_gevel_pleister', 'k_gevel_woestijn'].forEach(n => KAART.tex(this.T, n));   /* v264: rit-plaatjes alvast laden (geen zwart water) */
+    ['k_water', 'k_kade', 'k_kademuur', 'k_kadeladder', 'k_bunker', 'k_boot', 'k_zand', 'k_olijf', 'k_gevel_baksteen', 'k_gevel_pleister', 'k_gevel_woestijn'].forEach(n => KAART.tex(this.T, n));   /* v264: rit-plaatjes alvast laden (geen zwart water) */
  const Ln = LEVELS[(this.lvlNr || 1) - 1], binnen0 = Ln && Ln.stijl && Ln.stijl[0] === 'binnen', alle = Object.keys(PAD_SOORT).filter(a => !(a === 'sniper' && binnen0)),   /* v254: sniper alleen buiten */ k = 'sf_s' + (this.slot || 1) + '_pad'; let had = []; try { had = JSON.parse(localStorage.getItem(k) || '[]'); } catch(_){}
     let vrij = alle.filter(a => !had.includes(a)); if (vrij.length < 2){ had = []; try { localStorage.setItem(k, '[]'); } catch(_){} vrij = vrij.concat(alle.filter(a => !vrij.includes(a))); }   /* alles gehad: opnieuw */
     vrij.sort(() => Math.random() - 0.5); return vrij.slice(0, 2); },
@@ -9493,9 +9493,11 @@ AFRAME.registerComponent('zombies', {
     for (let z = 6; z > -LEN + 10; z -= 6){ bol.push([-9.45, 1.22, z]); kap.push([-9.45, 1.47, z]); band.push([-8.88, 0.32, z - 3, Math.PI/2]); }
     for (let z = 2; z > -LEN + 10; z -= 14){ paal.push([-10.05, 3.1, z]); arm.push([-9.7, 5.15, z]); kop.push([-9.3, 5.08, z]); gloed.push([-9.3, 5.0, z]); }
     for (let z = -9; z > -LEN + 10; z -= 27 + Math.random()*12){ [-0.24, 0.24].forEach(d => rail.push([-8.93, 0.35, z + d])); for (let y = -0.3; y < 1.0; y += 0.28) sport.push([-8.93, y, z]); }
-    this.ritInst(R, new T.CylinderGeometry(0.13, 0.17, 0.45, 10), zw, bol); this.ritInst(R, new T.CylinderGeometry(0.21, 0.21, 0.07, 12), zw, kap); this.ritInst(R, new T.TorusGeometry(0.27, 0.1, 8, 16), L(0x151515), band);
+    this.ritInst(R, new T.CylinderGeometry(0.13, 0.17, 0.45, 10), zw, bol); this.ritInst(R, new T.CylinderGeometry(0.21, 0.21, 0.07, 12), zw, kap);
+    { const g = new T.PlaneGeometry(LEN, 2.24), uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i)*LEN/5.04); const m = new T.Mesh(g, new T.MeshLambertMaterial({map:KAART.tex(T, 'k_kademuur')})); m.rotation.y = Math.PI/2; m.position.set(-8.985, 1.0 - 1.12, -LEN/2 + 10); R.add(m); }   /* v270: echte kademuur */
+    { const lm = new T.MeshLambertMaterial({map:KAART.tex(T, 'k_kadeladder', {clamp:true})}); rail.filter((a, i) => i % 2 === 0).forEach(a => { const p = new T.Mesh(new T.PlaneGeometry(0.4, 2.24), lm); p.rotation.y = Math.PI/2; p.position.set(-8.975, -0.12, a[2] + 0.24); R.add(p); }); }
     this.ritInst(R, new T.CylinderGeometry(0.07, 0.09, 4.2, 8), L(0x2c3a34), paal); this.ritInst(R, new T.BoxGeometry(0.8, 0.06, 0.06), L(0x2c3a34), arm); this.ritInst(R, new T.BoxGeometry(0.38, 0.14, 0.24), L(0x2c3a34), kop); this.ritInst(R, new T.BoxGeometry(0.3, 0.02, 0.18), new T.MeshBasicMaterial({color:0xffe0a0}), gloed);
-    this.ritInst(R, new T.BoxGeometry(0.05, 1.5, 0.05), roest, rail); this.ritInst(R, new T.BoxGeometry(0.04, 0.04, 0.48), roest, sport);
+
     /* aangemeerde vissersbootjes, dobberen */
     const bsh = new T.Shape(); bsh.moveTo(-0.85, 0); bsh.quadraticCurveTo(-0.8, -1.0, 0, -1.6); bsh.quadraticCurveTo(0.8, -1.0, 0.85, 0); bsh.lineTo(-0.85, 0); const bg = new T.ExtrudeGeometry(bsh, {depth:0.75, bevelEnabled:false, curveSegments:6});
     for (let z = -16; z > -LEN + 20; z -= 26 + Math.random()*20){ const g = new T.Group(), kl = L([0x2a5a8a, 0xa8322a, 0xe8e4da, 0x2e6a4a, 0xd8a030][(Math.random()*5)|0]), wit = L(0xeeeae2);
