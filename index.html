@@ -2611,7 +2611,7 @@ KWERELD.basis = (T, R, seed) => {
 </script>
 <script>
 /* ================= REGELKNOPPEN ================= */
-const VERSIE = "v267";
+const VERSIE = "v268";
 const BOOG    = 180;   // hoeveel graden breed een panorama is (links-rechts)
 const OOG     = 1.6;   // ooghoogte waarmee het plaatje is "gefotografeerd" (m)
 const STRAAL  = 30;    // afstand van de gebogen wand (m)
@@ -9404,11 +9404,11 @@ AFRAME.registerComponent('zombies', {
     [-1, 1].forEach(s => { z = 8; while (z > -LEN + 10){ const w = 8 + Math.floor(Math.random()*3)*4, h = 3.2*(2 + Math.floor(Math.random()*3)), kl = PAL[(k++) % PAL.length]; const g = new T.BoxGeometry(9, h, w), uv = g.attributes.uv;   /* gebouw met ramen */
         for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i)*(w/4), uv.getY(i)*(h/3.2)); const m = new T.MeshLambertMaterial({map:KAART.tex(T, soort === 'woestijn' ? 'k_gevel_woestijn' : /oud|kade|winter/.test(soort) ? 'k_gevel_baksteen' : 'k_gevel_pleister'), color:new T.Color(kl).lerp(new T.Color(0xffffff), 0.62)});   /* v257: Kling-gevels */ const o = new T.Mesh(g, m); o.position.set(s*11.7, h/2, z - w/2); R.add(o); (R.userData.gb = R.userData.gb || []).push({s, zc:z - w/2, w, h});
         doos(9.4, 0.4, w + 0.3, s*11.7, h + 0.2, z - w/2, L(soort === 'winter' ? 0xf2f4f6 : 0x5a4a40));
-        if (Math.random() < 0.55){ const bz = z - w/2 + (Math.random() - 0.5)*(w - 3); doos(1.1, 0.15, 2.6, s*6.65, 3.2, bz, stoep); doos(0.06, 0.9, 2.6, s*6.12, 3.7, bz, L(0x222222)); bal.push({x:s*6.6, y:3.28, z:bz, s}); }   /* balkon */
+        if (Math.random() < 0.55){ const bz = z - w/2 + (Math.random() - 0.5)*(w - 3); doos(1.1, 0.15, 2.6, s*6.65, 3.2, bz, stoep); { const rm = this.reling(); [[2.6, s*6.1, bz, s > 0 ? Math.PI/2 : -Math.PI/2], [1.1, s*6.65, bz - 1.3, 0], [1.1, s*6.65, bz + 1.3, 0]].forEach(([w, x, zz, ry]) => { const r = new T.Mesh(new T.PlaneGeometry(w, 0.95), rm); r.material.map.repeat; r.position.set(x, 3.75, zz); r.rotation.y = ry; R.add(r); }); if (Math.random() < 0.5) [-0.7, 0.4].forEach(d => { doos(0.3, 0.25, 0.3, s*6.4, 3.4, bz + d, L(0x9a5a3a)); const pl = new T.Mesh(new T.IcosahedronGeometry(0.22, 0), L(0x4a7a34)); pl.position.set(s*6.4, 3.65, bz + d); R.add(pl); }); } bal.push({x:s*6.6, y:3.28, z:bz, s}); }   /* balkon met spijlen */
         { const gat = Math.random() < 0.3; if (gat) (R.userData.gaten = R.userData.gaten || []).push({s, z:z - w - 1.2}); z -= w + (gat ? 2.4 : 0); } } });
     const dek = [];
     for (let z2 = -18; z2 > -LEN + 20; z2 -= 9 + Math.random()*8){ const s = Math.random() < 0.5 ? -1 : 1, r = Math.random();   /* dekking langs de weg */
-      if (r < 0.4){ const kl = [0x8a2a22, 0x2a4a7a, 0xcfcac0, 0x3c5a3a][(Math.random()*4)|0]; doos(1.8, 0.75, 4.0, s*2.9, 0.55, z2, L(kl)); doos(1.6, 0.5, 2.0, s*2.9, 1.15, z2 + 0.2, L(0x1c2228)); [[-0.95, -1.3], [0.95, -1.3], [-0.95, 1.3], [0.95, 1.3]].forEach(([a, b]) => { const wl = new T.Mesh(new T.CylinderGeometry(0.34, 0.34, 0.25, 12), L(0x111111)); wl.rotation.z = Math.PI/2; wl.position.set(s*2.9 + a, 0.34, z2 + b); R.add(wl); }); dek.push({x:s*2.9, z:z2 - 2.6, kniel:false}); }
+      if (r < 0.4){ const kl = [0x8a2a22, 0x2a4a7a, 0xcfcac0, 0x3c5a3a, 0xd8a030, 0x5a5a60][(Math.random()*6)|0]; this.ritAuto(R, s*2.9, z2, kl, Math.random() < 0.5 ? 1 : -1); [[-0.95, -1.3], [0.95, -1.3], [-0.95, 1.3], [0.95, 1.3]].forEach(([a, b]) => { const wl = new T.Mesh(new T.CylinderGeometry(0.34, 0.34, 0.25, 12), L(0x111111)); wl.rotation.z = Math.PI/2; wl.position.set(s*2.9 + a, 0.34, z2 + b); R.add(wl); }); dek.push({x:s*2.9, z:z2 - 2.6, kniel:false}); }
       else if (r < 0.7){ for (let i = 0; i < 3; i++){ const v = new T.Mesh(new T.CylinderGeometry(0.3, 0.3, 0.9, 12), L([0x9a2a1a, 0x2a4a8a, 0x5a6a3a][i])); v.position.set(s*(4.8 + i*0.62), 0.6, z2); R.add(v); } dek.push({x:s*5.4, z:z2 - 0.9, kniel:true}); }
       else { doos(2.4, 0.9, 0.7, s*5.2, 0.6, z2, L(0xb8a47c)); dek.push({x:s*5.2, z:z2 - 0.8, kniel:true}); } }
     doos(8, 2, 1.5, 0, 1.0, -LEN + 6, L(0x6a5a3a));   /* barricade aan het eind */
@@ -9420,7 +9420,7 @@ AFRAME.registerComponent('zombies', {
     jd(2.0, 0.62, 1.3, 0, 0.92, -1.6, ol); jd(1.9, 0.5, 1.4, 0, 0.86, -3.0, ol); jd(1.9, 0.05, 0.5, 0, 1.27, -2.0, gl); jd(1.95, 0.06, 0.08, 0, 1.3, -2.24, zw);   /* voorruit plat neergeklapt */
     [-1, 1].forEach(s => { jd(0.07, 0.75, 0.07, s*0.95, 1.3, -0.92, zw); jd(0.07, 0.07, 0.5, s*0.95, 1.66, -0.7, zw); });   /* lage beugel opzij */ jd(1.9, 0.08, 0.1, 0, 0.7, -3.72, zw); [-0.6, 0.6].forEach(x => jd(0.24, 0.14, 0.04, x, 0.95, -3.71, L(0xfff2c0)));
     const wielen = []; [[-1.06, 0.3], [1.06, 0.3], [-1.06, -2.9], [1.06, -2.9]].forEach(([x, zz]) => { const wl = new T.Mesh(new T.CylinderGeometry(0.42, 0.42, 0.3, 14), zw); wl.rotation.z = Math.PI/2; wl.position.set(x, 0.42, zz); J.add(wl); wielen.push(wl); });
-    this.sc.add(J); P.jeep = {R, J, wielen, bal, dek, oud:W.g.position.clone(), oudY:st.extraY, ox, oz, RX, LEN, v:0, af:0, nT:2.5, kisten:(this.kisten || []).concat(this.tonnen || []).filter(k => !k.weg && k.g && k.g.visible)}; P.jeep.kisten.forEach(k => k.g.visible = false);   /* ammo-boxen van de plek even weg */
+    this.ritBundel(R); (R.userData.dobber || []).forEach(d => this.ritBundel(d.o)); if (J.userData.zog) this.ritBundel(J); this.sc.add(J); P.jeep = {R, J, wielen, bal, dek, oud:W.g.position.clone(), oudY:st.extraY, ox, oz, RX, LEN, v:0, af:0, nT:2.5, kisten:(this.kisten || []).concat(this.tonnen || []).filter(k => !k.weg && k.g && k.g.visible)}; P.jeep.kisten.forEach(k => k.g.visible = false);   /* ammo-boxen van de plek even weg */
     W.g.position.set(-(ox + RX), 0, -oz); st.extraY = 0.95; this.melding('JEEP RIDE — HOLD ON!', '#9aff7a'); return true; },
   jeepTick(s){ const P = this.zijpad, J = P && P.jeep, T = this.T, st = this.el.components.stad, W = st && st.kaartW; if (!J || !W) return;
     J.v = Math.min(J.vmax || 6.5, J.v + s*2.2); const dz = J.v*s; J.af += dz; W.g.position.z += dz; st.extraY = 0.95 + (J.boot ? Math.sin(P.t*1.7)*0.07 : Math.sin(P.t*9)*0.012*Math.min(1, J.v/3)); if (J.boot){ J.J.rotation.x = Math.sin(P.t*1.3)*0.025; J.J.rotation.z = Math.sin(P.t*1.7 + 1)*0.03; J.R.children.forEach(o => { if (o.userData.golf) o.position.y = -0.31 + Math.sin(P.t*2 + o.position.z*0.3)*0.02; }); }
@@ -9445,6 +9445,29 @@ AFRAME.registerComponent('zombies', {
       gr.addColorStop(0, 'rgba(255,255,255,' + (0.35 + Math.random()*0.4) + ')'); gr.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = gr; x.beginPath(); x.arc(px, py, r, 0, 6.283); x.fill(); }
     if (!streep){ x.globalCompositeOperation = 'destination-in'; const gr = x.createRadialGradient(64, 64, 10, 64, 64, 62); gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = gr; x.fillRect(0, 0, 128, 128); }
     const t = new this.T.CanvasTexture(cv); t.colorSpace = this.T.SRGBColorSpace; return this[k] = t; },
+  ritBundel(R){ const T = this.T, groep = new Map(), weg = [];   /* v268: stilstaande rit-dingen per materiaal samenvoegen */
+    R.updateMatrixWorld(true); const inv = new T.Matrix4().copy(R.matrixWorld).invert();
+    const sleutel = m => [m.type, m.color && m.color.getHex(), m.map && m.map.uuid, m.emissive && m.emissive.getHex(), m.emissiveMap && m.emissiveMap.uuid, m.emissiveIntensity, m.side, m.vertexColors].join('|');
+    R.traverse(o => { const golf = o.userData.golf && o.parent === R && Object.keys(o.userData).length === 1; if (!o.isMesh || o.isInstancedMesh || Array.isArray(o.material) || ((o.material.transparent || Object.keys(o.userData).length) && !golf)) return;
+      for (let q = o.parent; q && q !== R; q = q.parent) if (Object.keys(q.userData).length || q.isSprite) return;
+      if (!o.geometry.attributes.normal || !o.geometry.attributes.uv || o.geometry.morphAttributes.position) return;
+      const k = sleutel(o.material) + (golf ? '|golf' + o.material.uuid : ''); if (!groep.has(k)) groep.set(k, {mat:o.material, L:[], golf}); groep.get(k).L.push(o); });
+    let voor = 0, na = 0;
+    groep.forEach(({mat, L, golf}) => { voor += L.length; if (L.length < 2){ na += L.length; return; } let n = 0; const delen = L.map(o => { let g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone(); g.applyMatrix4(new T.Matrix4().multiplyMatrices(inv, o.matrixWorld)); n += g.attributes.position.count; return g; });
+      const pos = new Float32Array(n*3), nor = new Float32Array(n*3), uv = new Float32Array(n*2); let i = 0;
+      delen.forEach(g => { pos.set(g.attributes.position.array, i*3); nor.set(g.attributes.normal.array, i*3); uv.set(g.attributes.uv.array, i*2); i += g.attributes.position.count; g.dispose(); });
+      const G = new T.BufferGeometry(); G.setAttribute('position', new T.BufferAttribute(pos, 3)); G.setAttribute('normal', new T.BufferAttribute(nor, 3)); G.setAttribute('uv', new T.BufferAttribute(uv, 2)); G.computeBoundingSphere();
+      const M = new T.Mesh(G, mat); M.frustumCulled = false; if (golf){ M.userData.golf = true; M.renderOrder = 2; M.position.y = 0; G.translate(0, 0.31, 0); } R.add(M); L.forEach(o => weg.push(o)); na++; });
+    weg.forEach(o => o.removeFromParent()); this._bundel = voor + ' -> ' + na; },
+  reling(){ if (this._relM) return this._relM; const T = this.T, cv = document.createElement('canvas'); cv.width = 256; cv.height = 96; const x = cv.getContext('2d'); x.fillStyle = '#1c1d1f';   /* v268: smeedijzeren balkonhek */
+    x.fillRect(0, 0, 256, 7); x.fillRect(0, 86, 256, 6); for (let i = 4; i < 256; i += 16) x.fillRect(i, 0, 4, 92); x.strokeStyle = '#1c1d1f'; x.lineWidth = 3; for (let i = 0; i < 256; i += 32){ x.beginPath(); x.arc(i + 16, 47, 9, 0, 6.283); x.stroke(); }
+    const t = new T.CanvasTexture(cv); t.wrapS = T.RepeatWrapping; t.repeat.set(1, 1); return this._relM = new T.MeshLambertMaterial({map:t, alphaTest:0.5, transparent:false, side:T.DoubleSide, color:0xffffff}); },
+  ritAuto(R, x, z, kl, r){ const T = this.T, L = c => new T.MeshLambertMaterial({color:c}), lak = L(kl), dk = L(0x18191b), add = (g, m, px, py, pz) => { const o = new T.Mesh(g, m); o.position.set(x + px, py, z + pz*r); R.add(o); return o; };   /* v268: auto met schuine ruiten, lampen en bumpers */
+    add(new T.BoxGeometry(1.8, 0.5, 4.1), lak, 0, 0.62, 0); add(new T.BoxGeometry(1.84, 0.2, 4.0), dk, 0, 0.3, 0); [-2.08, 2.08].forEach(b => add(new T.BoxGeometry(1.84, 0.18, 0.1), dk, 0, 0.45, b));
+    const sh = new T.Shape(); sh.moveTo(-1.05, 0); sh.lineTo(1.0, 0); sh.lineTo(0.62, 0.56); sh.lineTo(-0.7, 0.56); sh.lineTo(-1.05, 0); const cab = new T.Mesh(new T.ExtrudeGeometry(sh, {depth:1.56, bevelEnabled:false}), L(0x22303a)); cab.rotation.y = r > 0 ? Math.PI/2 : -Math.PI/2; cab.position.set(x + (r > 0 ? -0.78 : 0.78), 0.87, z + 0.15*r); R.add(cab);
+    add(new T.BoxGeometry(1.5, 0.06, 1.25), lak, 0, 1.45, -0.12); [-0.79, 0.79].forEach(d => add(new T.BoxGeometry(0.05, 0.56, 0.1), lak, d, 1.15, 0.05));
+    const wl = new T.MeshBasicMaterial({color:0xfff4d8}), rl = new T.MeshBasicMaterial({color:0xc0201a}); [-0.6, 0.6].forEach(d => { add(new T.BoxGeometry(0.34, 0.12, 0.04), wl, d, 0.72, -2.06); add(new T.BoxGeometry(0.3, 0.12, 0.04), rl, d, 0.72, 2.06); });
+    [[-0.95, -1.3], [0.95, -1.3], [-0.95, 1.3], [0.95, 1.3]].forEach(([a, b]) => { const w = add(new T.CylinderGeometry(0.34, 0.34, 0.25, 12), L(0x111111), a, 0.34, b); w.rotation.z = Math.PI/2; const v = add(new T.CylinderGeometry(0.2, 0.2, 0.26, 10), L(0x8a8c90), a, 0.34, b); v.rotation.z = Math.PI/2; }); },
   ritInst(R, geo, mat, L){ const T = this.T, m = new T.InstancedMesh(geo, mat, Math.max(1, L.length)), M = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(), sc = new T.Vector3(), p = new T.Vector3();   /* v267: veel dezelfde dingen in één keer */
     L.forEach((a, i) => { e.set(a[4] || 0, a[3] || 0, a[5] || 0); q.setFromEuler(e); const s = a[6] || 1; sc.set(a[7] || s, a[8] || s, a[9] || s); M.compose(p.set(a[0], a[1], a[2]), q, sc); m.setMatrixAt(i, M); }); m.count = L.length; m.instanceMatrix.needsUpdate = true; m.frustumCulled = false; R.add(m); return m; },
   ritTekst(t, bg, fg){ const k = 'rt|' + t + bg + fg; this._rtx = this._rtx || {}; if (this._rtx[k]) return this._rtx[k]; const cv = document.createElement('canvas'); cv.width = 256; cv.height = 64; const x = cv.getContext('2d');
@@ -9489,6 +9512,12 @@ AFRAME.registerComponent('zombies', {
         add(new T.Mesh(new T.BoxGeometry(0.06, 2.2, 1.1), L(0x2a2420)), -14.97, 2.1, b.zc - w/4); { const e = add(new T.Mesh(new T.PlaneGeometry(w*0.45, 1.5), this.etalage(i)), -14.96, 2.2, b.zc + w/5); e.rotation.y = Math.PI/2; }
         const bd = add(new T.Mesh(new T.PlaneGeometry(2.4, 0.6), this.ritTekst(NM[i % NM.length], ['#efe6d0', '#22303a', '#6a1e18'][i % 3], ['#22303a', '#efe6d0', '#f2d890'][i % 3])), -14.94, 4.55, b.zc); bd.rotation.y = Math.PI/2; }
       else if (r < 0.85){ const rd = add(new T.Mesh(new T.PlaneGeometry(3.4, 3.0), new T.MeshLambertMaterial({map:KAART.tex(T, 'rolluik_foto')})), -14.95, 2.5, b.zc); rd.rotation.y = Math.PI/2; add(new T.Mesh(new T.BoxGeometry(0.12, 0.25, 3.7), L(0x3a3a3a)), -14.94, 4.05, b.zc); } });
+    (R.userData.gb || []).forEach(b => { const top = 1.0 + b.h + 0.4, r = Math.random();   /* v268: daklijn met variatie */
+      if (r < 0.4){ const sh = new T.Shape(); sh.moveTo(-5.2, 0); sh.lineTo(5.2, 0); sh.lineTo(0, 2.2 + Math.random()*1.2); sh.lineTo(-5.2, 0); const d = new T.Mesh(new T.ExtrudeGeometry(sh, {depth:b.w + 0.2, bevelEnabled:false}), L([0x8a3a2a, 0x3a4048, 0x6a4a3a][(Math.random()*3)|0])); d.position.set(-20, top, b.zc - (b.w + 0.2)/2); R.add(d); }
+      else if (r < 0.7){ add(new T.Mesh(new T.CylinderGeometry(0.9, 0.9, 1.6, 12), L(0x6a5a4a)), -18.5, top + 1.5, b.zc); for (let k = 0; k < 4; k++) add(new T.Mesh(new T.BoxGeometry(0.08, 1.2, 0.08), zw), -18.5 + (k % 2 ? 0.7 : -0.7), top + 0.5, b.zc + (k < 2 ? 0.7 : -0.7)); }
+      else add(new T.Mesh(new T.BoxGeometry(1.2, 0.8, 1.6), L(0x8a8c88)), -17.5, top + 0.4, b.zc);
+      for (let k = 0; k < 1 + (Math.random()*2|0); k++) add(new T.Mesh(new T.BoxGeometry(0.6, 1.4, 0.6), L(0x6a3a2c)), -21 - Math.random()*3, top + 1.0, b.zc + (Math.random() - 0.5)*(b.w - 2));
+      add(new T.Mesh(new T.BoxGeometry(0.18, 0.22, b.w), L(0xd8d0c0)), -14.92, 1.0 + 3.0, b.zc); });
     /* rommel voor de gevels: viskratten, netten, pallets, touw, bankjes */
     for (let z = -4; z > -LEN + 15; z -= 6 + Math.random()*7){ const r = Math.random(), x = -14.3;
       if (r < 0.3){ for (let k = 0; k < 2 + (Math.random()*4|0); k++) add(new T.Mesh(new T.BoxGeometry(0.62, 0.28, 0.42), L([0x2a6aa8, 0xe8e4da, 0xc8402a][k % 3])), x + (k % 2)*0.05, 1.14 + k*0.28, z + (Math.random() - 0.5)*0.1); }
@@ -9518,13 +9547,13 @@ AFRAME.registerComponent('zombies', {
     const stam = [], kroon = [], kroon2 = [], rooster = [], blad = [];
     for (let z = -6, k = 0; z > -LEN + 15; z -= 15 + Math.random()*10, k++){ const s = k % 2 ? -1 : 1, x = s*6.5;
       if (soort === 'fabriek' || soort === 'hq') continue;
-      if (soort === 'woestijn'){ const h = 4.5 + Math.random()*1.5; stam.push([x, h/2, z, 0, 0, 0, 1, 1, h/4]); for (let i = 0; i < 7; i++){ const a = i/7*6.283; blad.push([x + Math.cos(a)*0.85, h - 0.1, z + Math.sin(a)*0.85, -a + Math.PI/2, 0, 0.45]); } }
+      if (soort === 'woestijn'){ const h = 4.5 + Math.random()*1.5; stam.push([x, h/2, z, 0, 0, 0, 1, 1, h/4]); for (let i = 0; i < 9; i++){ const a = i/9*6.283, d = i % 2 ? 0.75 : 0.35, rr = i % 2 ? 1.2 : 1.35; blad.push([x + Math.cos(a)*rr, h - 0.15 - (i % 2)*0.35, z + Math.sin(a)*rr, -a + Math.PI/2, 0, d]); } }
       else if (soort === 'winter'){ stam.push([x, 0.8, z, 0, 0, 0, 1, 1, 0.4]); kroon.push([x, 2.1, z, 0, 0, 0, 1.3, 1.3, 2.0]); kroon2.push([x, 2.9, z, 0, 0, 0, 0.9, 0.9, 1.4]); }
       else { const h = 2.4 + Math.random()*0.6; stam.push([x, h/2, z, 0, 0, 0, 1, 1, h/4]); kroon.push([x, h + 0.7, z, Math.random()*3, 0, 0, 1.5 + Math.random()*0.3]); kroon2.push([x + 0.4, h + 1.2, z - 0.3, Math.random()*3, 0, 0, 1.0 + Math.random()*0.3]); }
       rooster.push([x, 0.15, z]); }
     if (stam.length){ this.ritInst(R, new T.CylinderGeometry(0.12, 0.17, 4, 7), L(soort === 'woestijn' ? 0x7a5a3a : 0x4a3a2c), stam); this.ritInst(R, new T.BoxGeometry(1.1, 0.04, 1.1), L(0x222426), rooster);
       if (soort === 'winter'){ this.ritInst(R, new T.ConeGeometry(1, 1, 8), L(0x2a4a38), kroon); this.ritInst(R, new T.ConeGeometry(1, 1, 8), L(0xe8eef2), kroon2); }
-      else if (soort === 'woestijn') this.ritInst(R, new T.BoxGeometry(0.4, 0.05, 2.0), L(0x3a7a2a), blad);
+      else if (soort === 'woestijn') this.ritInst(R, new T.BoxGeometry(0.5, 0.05, 2.7), L(0x3a7a2a), blad);
       else { this.ritInst(R, new T.IcosahedronGeometry(1, 0), L(0x3e6a2e), kroon); this.ritInst(R, new T.IcosahedronGeometry(1, 0), L(0x4f7a34), kroon2); } }
     /* winkelpuien */
     const NM = {woestijn:['TEA HOUSE', 'SOUK', 'SPICES', 'CARPETS', 'BAKERY', 'HAMMAM'], winter:['DEPOT', 'SUPPLY', 'FUEL', 'MESS HALL', 'GARAGE'], fabriek:['WORKSHOP', 'PARTS', 'WELDING', 'DEPOT', 'TOOLS'], hq:['ARMORY', 'COMMS', 'DEPOT', 'MOTOR POOL', 'MEDIC']}[soort] || ['BAKERY', 'PHARMACY', 'CAFE', 'BOOKS', 'BARBER', 'GROCERY', 'PIZZA', 'HOTEL', 'FLOWERS', 'TAILOR', 'BAR', 'NEWS'];
@@ -9537,7 +9566,7 @@ AFRAME.registerComponent('zombies', {
     (R.userData.gaten || []).forEach(g => { add(new T.Mesh(new T.BoxGeometry(0.3, 7, 2.6), L(0x1e1f22)), g.s*12.5, 3.5, g.z); add(new T.Mesh(new T.BoxGeometry(2.6, 0.02, 2.4), L(0x2a2b2e)), g.s*9.5, 0.02, g.z); const c = add(new T.Mesh(new T.BoxGeometry(1.0, 1.1, 1.8), L([0x2e5a3a, 0x3a4a6a, 0x5a3a2a][(Math.random()*3)|0])), g.s*9.0, 0.55, g.z); c.rotation.y = 0.1; });
     /* boven de straat: kabels met was, zonnedoeken of buizen */
     for (let z = -20, k = 0; z > -LEN + 20; z -= 26 + Math.random()*14, k++){
-      if (soort === 'woestijn'){ const kl = [0xb8642a, 0xd8b878, 0x7a3a2a, 0x2a5a6a][k % 4]; const d = add(new T.Mesh(new T.PlaneGeometry(14, 2.2), new T.MeshLambertMaterial({color:kl, side:T.DoubleSide})), 0, 5.6, z); d.rotation.x = -Math.PI/2 + 0.05; }
+      if (soort === 'woestijn'){ const kl = [0xb8642a, 0xd8b878, 0x7a3a2a, 0x2a5a6a][k % 4]; [-1, 1].forEach(h => { const d = add(new T.Mesh(new T.PlaneGeometry(14.4, 1.9), new T.MeshLambertMaterial({color:kl, side:T.DoubleSide})), 0, 5.4, z + h*0.85); d.rotation.x = -Math.PI/2 + h*0.42; }); }   /* zonnedoek als puntdak */
       else if (soort === 'fabriek' || soort === 'hq'){ [0, 0.5].forEach(d => { const p = add(new T.Mesh(new T.CylinderGeometry(0.18, 0.18, 15, 10), L(d ? 0x7a5a40 : 0x6a6e72)), 0, 6.2 + d, z + d*1.2); p.rotation.z = Math.PI/2; }); }
       else if (soort !== 'winter'){ const kur = new T.CatmullRomCurve3([new T.Vector3(-7.2, 6.8, z), new T.Vector3(0, 6.1, z), new T.Vector3(7.2, 6.8, z)]); add(new T.Mesh(new T.TubeGeometry(kur, 12, 0.015, 4), L(0x1a1a1a)), 0, 0, 0);
         if (/oud|kade/.test(soort) || k % 2) for (let i = 0; i < 6; i++){ const t = 0.15 + i*0.13, p = kur.getPoint(t), w = add(new T.Mesh(new T.PlaneGeometry(0.5 + Math.random()*0.4, 0.6 + Math.random()*0.4), new T.MeshLambertMaterial({color:[0xe8e4da, 0x5a7aa8, 0xc84a3a, 0xe8c870, 0x6a9a5a][(Math.random()*5)|0], side:T.DoubleSide})), p.x, p.y - 0.4, p.z); w.rotation.y = 0.02; } } }
@@ -9592,7 +9621,7 @@ AFRAME.registerComponent('zombies', {
       jd(0.55, 0.4, 0.4, -0.78, 1.15, -3.3, oliv); jd(0.5, 0.32, 0.38, -0.76, 1.51, -3.32, oliv); jd(0.4, 0.06, 0.02, -0.78, 1.2, -3.09, L(0xd8c890));
       { const o = new T.Mesh(new T.TorusGeometry(0.27, 0.07, 10, 24), oranje); o.rotation.y = Math.PI/2; o.position.set(1.38, 1.45, -2.2); J.add(o); }
       jd(0.8, 0.04, 0.8, 0, 0.97, -1.4, st); jd(0.3, 0.04, 0.04, 0, 1.0, -1.1, zw); }
-    this.sc.add(J); P.jeep = {R, J, zog:J.userData.zog, dobber:R.userData.dobber, meeuwen:R.userData.meeuwen, wielen:[], bal, dek, boot:true, vmax:5.5, oud:W.g.position.clone(), oudY:st.extraY, ox, oz, RX, LEN, v:0, af:0, nT:2.2, kisten:(this.kisten || []).concat(this.tonnen || []).filter(k => !k.weg && k.g && k.g.visible),
+    this.ritBundel(R); (R.userData.dobber || []).forEach(d => this.ritBundel(d.o)); if (J.userData.zog) this.ritBundel(J); this.sc.add(J); P.jeep = {R, J, zog:J.userData.zog, dobber:R.userData.dobber, meeuwen:R.userData.meeuwen, wielen:[], bal, dek, boot:true, vmax:5.5, oud:W.g.position.clone(), oudY:st.extraY, ox, oz, RX, LEN, v:0, af:0, nT:2.2, kisten:(this.kisten || []).concat(this.tonnen || []).filter(k => !k.weg && k.g && k.g.visible),
       rand:() => Math.random() < 0.5 ? {x:-9.8 - Math.random()*1.5, y0:1.0, kn:false} : {x:11.5 + Math.random()*3, y0:0.25, kn:Math.random() < 0.4}};
     P.jeep.kisten.forEach(k => k.g.visible = false); W.g.position.set(-(ox + RX), 0, -oz); st.extraY = 0.95; this.melding('BOAT RAID — FIRE AT WILL!', '#5ad0ff'); return true; },
   jeepStop(P){ const J = P.jeep, st = this.el.components.stad, W = st && st.kaartW; if (!J) return; P.jeep = null; (this.blokken || []).forEach(b => { if (b.rit && !b.weg){ b.weg = true; b.g.removeFromParent(); } });
