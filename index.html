@@ -186,7 +186,7 @@ const KAART = {
     const t = new T.TextureLoader().load(KAART_MAP + n + (KAART_PNG[n] ? '.png' : '.jpg'), af, undefined, af);
     t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4;
     const herh = /^k_/.test(n) ? T.MirroredRepeatWrapping : T.RepeatWrapping;   /* v257: Kling-plaatjes gespiegeld herhalen: geen naad */
-    t.wrapS = o.clamp ? T.ClampToEdgeWrapping : herh; t.wrapT = (o.clamp || o.band) ? T.ClampToEdgeWrapping : herh;
+    t.wrapS = o.clamp ? T.ClampToEdgeWrapping : herh; t.wrapT = (o.clamp || o.band) ? T.ClampToEdgeWrapping : (/^k_gevel/.test(n) ? T.RepeatWrapping : herh);
     return this.cache[key] = t; },
   mat(T, n){ if (this.mats[n]) return this.mats[n]; let m;
     if (n === 'lamp') m = new T.MeshBasicMaterial({color:0xffe9b8});
@@ -2611,7 +2611,7 @@ KWERELD.basis = (T, R, seed) => {
 </script>
 <script>
 /* ================= REGELKNOPPEN ================= */
-const VERSIE = "v268";
+const VERSIE = "v269";
 const BOOG    = 180;   // hoeveel graden breed een panorama is (links-rechts)
 const OOG     = 1.6;   // ooghoogte waarmee het plaatje is "gefotografeerd" (m)
 const STRAAL  = 30;    // afstand van de gebogen wand (m)
@@ -9302,7 +9302,8 @@ AFRAME.registerComponent('zombies', {
     x.textAlign = 'right'; x.fillStyle = '#ffcf5a'; x.fillText('MISSION ' + cur + '/' + n, W - 24, 33);
     if (t > 1.2 || padL){ x.fillStyle = 'rgba(30,28,20,0.86)'; x.fillRect(0, H - 52, W, 52); x.font = '800 26px Trebuchet MS, sans-serif'; x.fillStyle = `rgba(255,255,255,${0.6 + 0.4*Math.sin(t*4)})`; x.textAlign = 'center'; x.fillText(padL ? (PO.length > 1 ? 'CHOOSE YOUR SIDE PATH:  PUSH THE STICK ◀ LEFT  OR  RIGHT ▶' : 'SIDE PATH:  PUSH THE STICK TO GO') : cur < n ? 'NEXT: ' + (NM[cur] || '') + '   ·   PULL TRIGGER TO START' : 'FINAL MISSION   ·   PULL TRIGGER TO START', W/2, H - 26); }
     x.strokeStyle = '#2a2418'; x.lineWidth = 10; x.strokeRect(5, 5, W - 10, H - 10); x.restore(); this.kaartTx.needsUpdate = true; },
-  padKeuzes(){ ['k_water', 'k_kade', 'k_bunker', 'k_boot', 'k_zand', 'k_olijf', 'k_gevel_baksteen', 'k_gevel_pleister', 'k_gevel_woestijn'].forEach(n => KAART.tex(this.T, n));   /* v264: rit-plaatjes alvast laden (geen zwart water) */
+  padKeuzes(){ if (!this._autoVoor){ this._autoVoor = 1; K_AUTOS.forEach((n, i) => { const g = new this.T.Group(); g.userData.auto = {i, langs:false, om:false, dof:0.6, kapot:false, scheef:0}; kAutoLaad(this.T, g); }); }   /* v269: automodellen klaarzetten */
+    ['k_water', 'k_kade', 'k_bunker', 'k_boot', 'k_zand', 'k_olijf', 'k_gevel_baksteen', 'k_gevel_pleister', 'k_gevel_woestijn'].forEach(n => KAART.tex(this.T, n));   /* v264: rit-plaatjes alvast laden (geen zwart water) */
  const Ln = LEVELS[(this.lvlNr || 1) - 1], binnen0 = Ln && Ln.stijl && Ln.stijl[0] === 'binnen', alle = Object.keys(PAD_SOORT).filter(a => !(a === 'sniper' && binnen0)),   /* v254: sniper alleen buiten */ k = 'sf_s' + (this.slot || 1) + '_pad'; let had = []; try { had = JSON.parse(localStorage.getItem(k) || '[]'); } catch(_){}
     let vrij = alle.filter(a => !had.includes(a)); if (vrij.length < 2){ had = []; try { localStorage.setItem(k, '[]'); } catch(_){} vrij = vrij.concat(alle.filter(a => !vrij.includes(a))); }   /* alles gehad: opnieuw */
     vrij.sort(() => Math.random() - 0.5); return vrij.slice(0, 2); },
@@ -9448,21 +9449,23 @@ AFRAME.registerComponent('zombies', {
   ritBundel(R){ const T = this.T, groep = new Map(), weg = [];   /* v268: stilstaande rit-dingen per materiaal samenvoegen */
     R.updateMatrixWorld(true); const inv = new T.Matrix4().copy(R.matrixWorld).invert();
     const sleutel = m => [m.type, m.color && m.color.getHex(), m.map && m.map.uuid, m.emissive && m.emissive.getHex(), m.emissiveMap && m.emissiveMap.uuid, m.emissiveIntensity, m.side, m.vertexColors].join('|');
-    R.traverse(o => { const golf = o.userData.golf && o.parent === R && Object.keys(o.userData).length === 1; if (!o.isMesh || o.isInstancedMesh || Array.isArray(o.material) || ((o.material.transparent || Object.keys(o.userData).length) && !golf)) return;
-      for (let q = o.parent; q && q !== R; q = q.parent) if (Object.keys(q.userData).length || q.isSprite) return;
+    R.traverse(o => { const golf = o.userData.golf && o.parent === R && Object.keys(o.userData).length === 1; if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || ((o.userData.golf || o.userData.auto || o.userData.dob || o.userData.mw) && !golf)) return; if (!o.visible) return;
+      for (let q = o.parent; q && q !== R; q = q.parent) if (q.userData.dob || q.userData.mw || q.userData.auto || q.isSprite) return;
       if (!o.geometry.attributes.normal || !o.geometry.attributes.uv || o.geometry.morphAttributes.position) return;
-      const k = sleutel(o.material) + (golf ? '|golf' + o.material.uuid : ''); if (!groep.has(k)) groep.set(k, {mat:o.material, L:[], golf}); groep.get(k).L.push(o); });
+      const ms = Array.isArray(o.material) ? o.material : [o.material], gr = Array.isArray(o.material) ? o.geometry.groups : [{start:0, count:Infinity, materialIndex:0}];
+      gr.forEach(G0 => { const m = ms[G0.materialIndex]; if (!m || m.visible === false) return; const k = sleutel(m) + '|' + m.transparent + m.opacity + (golf ? '|golf' + m.uuid : ''); if (!groep.has(k)) groep.set(k, {mat:m, L:[], golf}); groep.get(k).L.push({o, s:G0.start, n:G0.count}); }); });
     let voor = 0, na = 0;
-    groep.forEach(({mat, L, golf}) => { voor += L.length; if (L.length < 2){ na += L.length; return; } let n = 0; const delen = L.map(o => { let g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone(); g.applyMatrix4(new T.Matrix4().multiplyMatrices(inv, o.matrixWorld)); n += g.attributes.position.count; return g; });
+    groep.forEach(({mat, L, golf}) => { voor += L.length; if (L.length < 2 && L[0].n === Infinity){ na += L.length; return; } let n = 0; const delen = L.map(e => { const o = e.o; let g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone(); if (e.n !== Infinity || e.s){ const a = e.s, b = Math.min(g.attributes.position.count, e.s + e.n), h = new T.BufferGeometry(); ['position', 'normal', 'uv'].forEach(k => { const A = g.attributes[k]; h.setAttribute(k, new T.BufferAttribute(A.array.slice(a*A.itemSize, b*A.itemSize), A.itemSize)); }); g.dispose(); g = h; } g.applyMatrix4(new T.Matrix4().multiplyMatrices(inv, o.matrixWorld)); n += g.attributes.position.count; return g; });
       const pos = new Float32Array(n*3), nor = new Float32Array(n*3), uv = new Float32Array(n*2); let i = 0;
       delen.forEach(g => { pos.set(g.attributes.position.array, i*3); nor.set(g.attributes.normal.array, i*3); uv.set(g.attributes.uv.array, i*2); i += g.attributes.position.count; g.dispose(); });
       const G = new T.BufferGeometry(); G.setAttribute('position', new T.BufferAttribute(pos, 3)); G.setAttribute('normal', new T.BufferAttribute(nor, 3)); G.setAttribute('uv', new T.BufferAttribute(uv, 2)); G.computeBoundingSphere();
-      const M = new T.Mesh(G, mat); M.frustumCulled = false; if (golf){ M.userData.golf = true; M.renderOrder = 2; M.position.y = 0; G.translate(0, 0.31, 0); } R.add(M); L.forEach(o => weg.push(o)); na++; });
+      const M = new T.Mesh(G, mat); M.frustumCulled = false; if (golf){ M.userData.golf = true; M.renderOrder = 2; M.position.y = 0; G.translate(0, 0.31, 0); } R.add(M); L.forEach(e => { if (!weg.includes(e.o)) weg.push(e.o); }); na++; });
     weg.forEach(o => o.removeFromParent()); this._bundel = voor + ' -> ' + na; },
   reling(){ if (this._relM) return this._relM; const T = this.T, cv = document.createElement('canvas'); cv.width = 256; cv.height = 96; const x = cv.getContext('2d'); x.fillStyle = '#1c1d1f';   /* v268: smeedijzeren balkonhek */
     x.fillRect(0, 0, 256, 7); x.fillRect(0, 86, 256, 6); for (let i = 4; i < 256; i += 16) x.fillRect(i, 0, 4, 92); x.strokeStyle = '#1c1d1f'; x.lineWidth = 3; for (let i = 0; i < 256; i += 32){ x.beginPath(); x.arc(i + 16, 47, 9, 0, 6.283); x.stroke(); }
     const t = new T.CanvasTexture(cv); t.wrapS = T.RepeatWrapping; t.repeat.set(1, 1); return this._relM = new T.MeshLambertMaterial({map:t, alphaTest:0.5, transparent:false, side:T.DoubleSide, color:0xffffff}); },
-  ritAuto(R, x, z, kl, r){ const T = this.T, L = c => new T.MeshLambertMaterial({color:c}), lak = L(kl), dk = L(0x18191b), add = (g, m, px, py, pz) => { const o = new T.Mesh(g, m); o.position.set(x + px, py, z + pz*r); R.add(o); return o; };   /* v268: auto met schuine ruiten, lampen en bumpers */
+  ritAuto(R, x, z, kl, r, kapot){ const g = new this.T.Group(); g.position.set(x, 0, z); g.userData.auto = {i:(Math.random()*K_AUTOS.length)|0, langs:false, om:r < 0, dof:kapot ? 0.22 : 0.5 + Math.random()*0.35, kapot:kapot || Math.random() < 0.2, scheef:kapot ? (Math.random() - 0.5)*0.5 : (Math.random() - 0.5)*0.08}; g.userData.auto.dof = kapot ? 0.22 : [0.5, 0.65, 0.8][(Math.random()*3)|0]; R.add(g); kAutoLaad(this.T, g); if (g.children.length) g.userData = {}; },   /* v269: echt model; geladen = mag samengevoegd */
+  ritAutoOud(R, x, z, kl, r){ const T = this.T, L = c => new T.MeshLambertMaterial({color:c}), lak = L(kl), dk = L(0x18191b), add = (g, m, px, py, pz) => { const o = new T.Mesh(g, m); o.position.set(x + px, py, z + pz*r); R.add(o); return o; };   /* v268: auto met schuine ruiten, lampen en bumpers */
     add(new T.BoxGeometry(1.8, 0.5, 4.1), lak, 0, 0.62, 0); add(new T.BoxGeometry(1.84, 0.2, 4.0), dk, 0, 0.3, 0); [-2.08, 2.08].forEach(b => add(new T.BoxGeometry(1.84, 0.18, 0.1), dk, 0, 0.45, b));
     const sh = new T.Shape(); sh.moveTo(-1.05, 0); sh.lineTo(1.0, 0); sh.lineTo(0.62, 0.56); sh.lineTo(-0.7, 0.56); sh.lineTo(-1.05, 0); const cab = new T.Mesh(new T.ExtrudeGeometry(sh, {depth:1.56, bevelEnabled:false}), L(0x22303a)); cab.rotation.y = r > 0 ? Math.PI/2 : -Math.PI/2; cab.position.set(x + (r > 0 ? -0.78 : 0.78), 0.87, z + 0.15*r); R.add(cab);
     add(new T.BoxGeometry(1.5, 0.06, 1.25), lak, 0, 1.45, -0.12); [-0.79, 0.79].forEach(d => add(new T.BoxGeometry(0.05, 0.56, 0.1), lak, d, 1.15, 0.05));
@@ -9501,11 +9504,11 @@ AFRAME.registerComponent('zombies', {
       const hut = new T.Mesh(new T.BoxGeometry(1.1, 0.9, 1.2), wit); hut.position.set(0, 0.85, 1.2); g.add(hut); const rm = new T.Mesh(new T.BoxGeometry(1.12, 0.25, 0.9), L(0x203040)); rm.position.set(0, 1.0, 1.2); g.add(rm);
       const mast = new T.Mesh(new T.CylinderGeometry(0.04, 0.05, 3.2, 6), hout); mast.position.set(0, 1.9, -0.2); g.add(mast); const ra = new T.Mesh(new T.BoxGeometry(1.4, 0.04, 0.04), hout); ra.position.set(0, 2.8, -0.2); g.add(ra);
       if (Math.random() < 0.6){ const net = new T.Mesh(new T.SphereGeometry(0.45, 8, 6), L(0x2e4a3c)); net.scale.set(1, 0.45, 1.2); net.position.set(0.2, 0.5, -0.4); g.add(net); [0, 1, 2].forEach(k => { const f = new T.Mesh(new T.SphereGeometry(0.08, 6, 5), L(0xe86a1e)); f.position.set(-0.1 + k*0.2, 0.62, -0.5 + k*0.15); g.add(f); }); }
-      g.position.set(-7.25, -0.2, z); g.rotation.y = (Math.random() - 0.5)*0.08; R.add(g); dob.push({o:g, y0:-0.2, f:1.1 + Math.random()*0.6, ph:Math.random()*6});
+      g.position.set(-7.25, -0.2, z); g.rotation.y = (Math.random() - 0.5)*0.08; g.userData.dob = 1; R.add(g); dob.push({o:g, y0:-0.2, f:1.1 + Math.random()*0.6, ph:Math.random()*6});
       const a = new T.Vector3(-8.0, 0.35, z - 1.0), b = new T.Vector3(-9.45, 1.35, Math.round((z - 1.5)/6)*6), tw = new T.Mesh(new T.CylinderGeometry(0.02, 0.02, a.distanceTo(b), 5), L(0xc8b48a)); tw.position.copy(a).add(b).multiplyScalar(0.5); tw.lookAt(b); tw.rotateX(Math.PI/2); R.add(tw); }
     /* boeien */
     for (let z = -30, k = 0; z > -LEN + 20; z -= 38 + Math.random()*14, k++){ const g = new T.Group(), kl = L(k % 2 ? 0x2a8a3a : 0xc0281e); const c = new T.Mesh(new T.CylinderGeometry(0.32, 0.38, 0.9, 10), kl); g.add(c); const top = new T.Mesh(new T.ConeGeometry(0.28, 0.6, 10), kl); top.position.y = 0.75; g.add(top); const lp = new T.Mesh(new T.SphereGeometry(0.07, 6, 5), new T.MeshBasicMaterial({color:k % 2 ? 0x8aff8a : 0xff7a6a})); lp.position.y = 1.1; g.add(lp);
-      g.position.set(k % 2 ? 5.6 : -5.4, -0.2, z); R.add(g); dob.push({o:g, y0:-0.2, f:1.5 + Math.random(), ph:Math.random()*6}); }
+      g.position.set(k % 2 ? 5.6 : -5.4, -0.2, z); g.userData.dob = 1; R.add(g); dob.push({o:g, y0:-0.2, f:1.5 + Math.random(), ph:Math.random()*6}); }
     /* winkelpuien, luifels en borden aan de gevels */
     const NM = ['FISH MARKET', 'HARBOUR BAR', 'CHANDLERY', 'CAFE', "SEAMEN'S INN", 'NETS & ROPES', 'ICE', 'BAIT & TACKLE', 'SHIP SUPPLY', 'OYSTERS'], KL = [['#2a5a8a', '#e8e4da'], ['#a8322a', '#efe6d0'], ['#2e6a4a', '#efe6d0'], ['#d8a030', '#3a3a3a']];
     (R.userData.gb || []).forEach((b, i) => { const r = Math.random(); if (r < 0.62){ const w = Math.min(b.w - 2, 4.5); this.ritLuifel(R, -14.45, b.zc, w, 1, KL[(Math.random()*4)|0], 3.55);
@@ -9537,7 +9540,7 @@ AFRAME.registerComponent('zombies', {
       add(new T.Mesh(new T.CylinderGeometry(0.75, 0.75, 1.0, 12), new T.MeshBasicMaterial({color:0xfff0b0})), x, 13.5, z); add(new T.Mesh(new T.ConeGeometry(0.95, 1.0, 12), rood), x, 14.5, z); }   /* vuurtoren */
     /* meeuwen */
     const mw = L(0xf2f2ee), mg = L(0x9aa0a4); for (let i = 0; i < 12; i++){ const g = new T.Group(), body = new T.Mesh(new T.BoxGeometry(0.09, 0.09, 0.34), mw); g.add(body); const vl = [-1, 1].map(s => { const p = new T.Group(), v = new T.Mesh(new T.BoxGeometry(0.42, 0.015, 0.14), mg); v.position.x = s*0.21; p.add(v); g.add(p); return p; });
-      const c = new T.Vector3(-14 + Math.random()*28, 6 + Math.random()*5, -8 - Math.random()*(LEN - 40)); g.position.copy(c); R.add(g); meeuw.push({g, c, vl, r:3 + Math.random()*5, w:(0.35 + Math.random()*0.3)*(Math.random() < 0.5 ? -1 : 1), ph:Math.random()*6}); }
+      const c = new T.Vector3(-14 + Math.random()*28, 6 + Math.random()*5, -8 - Math.random()*(LEN - 40)); g.position.copy(c); g.userData.mw = 1; R.add(g); meeuw.push({g, c, vl, r:3 + Math.random()*5, w:(0.35 + Math.random()*0.3)*(Math.random() < 0.5 ? -1 : 1), ph:Math.random()*6}); }
     R.userData.dobber = dob; R.userData.meeuwen = meeuw; },
   straatDecor(R, LEN, soort){ const T = this.T, L = c => new T.MeshLambertMaterial({color:c}), add = (o, x, y, z) => { o.position.set(x, y, z); R.add(o); return o; }, gb = R.userData.gb || [], meeuw = [];   /* v267: straat aankleden */
     const paal = [], arm = [], kop = [], gloed = [], kl0 = soort === 'winter' ? 0x30343a : 0x26302c;
@@ -9576,7 +9579,7 @@ AFRAME.registerComponent('zombies', {
       if (r < 0.25){ add(new T.Mesh(new T.CylinderGeometry(0.12, 0.14, 0.6, 8), L(0xc0281e)), s*4.5, 0.4, z); add(new T.Mesh(new T.SphereGeometry(0.12, 8, 6), L(0xc0281e)), s*4.5, 0.7, z); }
       else if (r < 0.45){ add(new T.Mesh(new T.CylinderGeometry(0.25, 0.22, 0.85, 10), L(0x2a3a30)), s*4.55, 0.55, z); }
       else if (r < 0.55 && !/woestijn|fabriek|hq|winter/.test(soort)){ const g = 0x9ab0b8, gl = new T.MeshLambertMaterial({color:0xa8c8d0, transparent:true, opacity:0.35}); add(new T.Mesh(new T.BoxGeometry(1.4, 0.06, 3.2), L(0x3a3e42)), s*5.6, 2.5, z); add(new T.Mesh(new T.BoxGeometry(0.05, 2.3, 3.0), gl), s*6.25, 1.3, z); [-1.5, 1.5].forEach(d => add(new T.Mesh(new T.BoxGeometry(0.06, 2.4, 0.06), L(0x3a3e42)), s*4.95, 1.3, z + d)); add(new T.Mesh(new T.BoxGeometry(0.4, 0.06, 2.0), L(0x6a4a30)), s*6.0, 0.55, z); }
-      else if (r < 0.68){ const a = add(new T.Mesh(new T.BoxGeometry(1.7, 0.7, 3.9), L(0x262220)), s*3.0, 0.5, z); a.rotation.y = (Math.random() - 0.5)*0.4; a.rotation.z = s*0.06; add(new T.Mesh(new T.BoxGeometry(1.5, 0.45, 1.9), L(0x1a1716)), s*3.0, 1.05, z + 0.2); if (Math.random() < 0.5) this.fxStart && 0; } }
+      else if (r < 0.68) this.ritAuto(R, s*3.0, z, 0, Math.random() < 0.5 ? 1 : -1, true);   /* uitgebrand wrak */ }
     R.userData.meeuwen = meeuw; },
   dekTex(){ if (this._dekM) return this._dekM; const T = this.T, cv = document.createElement('canvas'); cv.width = 256; cv.height = 512; const x = cv.getContext('2d');   /* v266: verweerde houten planken (2 x 4 m) */
     for (let i = 0; i < 8; i++){ const xs = i*32; let y0 = -Math.random()*200;
