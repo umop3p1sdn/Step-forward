@@ -2611,7 +2611,7 @@ KWERELD.basis = (T, R, seed) => {
 </script>
 <script>
 /* ================= REGELKNOPPEN ================= */
-const VERSIE = "v275";
+const VERSIE = "v276";
 const BOOG    = 180;   // hoeveel graden breed een panorama is (links-rechts)
 const OOG     = 1.6;   // ooghoogte waarmee het plaatje is "gefotografeerd" (m)
 const STRAAL  = 30;    // afstand van de gebogen wand (m)
@@ -9864,7 +9864,7 @@ AFRAME.registerComponent('zombies', {
     } else { g.position.y = 0; straal.visible = true; this.melding('AMMO  -  SHOOT THE CRATE', inh.kleur); }
     this.sc.add(g); this.blokken.push(b); this.pling(0.6);
   },
-  snDak(){ const T = this.T, st = this.el.components.stad, W = st && st.kaartW, P = this.zijpad; if (!W || !W.g) return;   /* v275: eigen scène: dak boven een stad, verre sniper-nesten */
+  snDak(){ const T = this.T, st = this.el.components.stad, W = st && st.kaartW, P = this.zijpad; if (!W || !W.g) return; if (!this._snLaad){ this._snLaad = 1; new T.GLTFLoader().load('art/wapens/sniperrifle-3.glb', gl => { this._snGLB = gl.scene; (this._snW || []).forEach(f => f(gl.scene)); this._snW = []; }); }   /* v275: eigen scène: dak boven een stad, verre sniper-nesten */
     const ox = -W.g.position.x, oz = -W.g.position.z, RX = 420, R = new T.Group(); R.position.set(ox + RX, 0, oz); W.g.add(R); const Hd = 15;
     const L = c => new T.MeshLambertMaterial({color:c}), add = (geo, m, x, y, z, ry) => { const o = new T.Mesh(geo, m); o.position.set(x, y, z); if (ry) o.rotation.y = ry; R.add(o); return o; };
     this._snOud = {pos:W.g.position.clone(), y:st.extraY || 0, fog:this.el.object3D.fog}; const f = this._snOud.fog; this.el.object3D.fog = new T.Fog(f ? f.color.getHex() : 0xc4cbd1, 110, 420);
@@ -9890,8 +9890,22 @@ AFRAME.registerComponent('zombies', {
     const sY = 0.078; add(new T.CylinderGeometry(0.023, 0.023, 0.26, 16), zw, 0, sY, -0.06, Math.PI/2); add(new T.CylinderGeometry(0.033, 0.023, 0.07, 16), zw, 0, sY, -0.225, Math.PI/2); add(new T.CylinderGeometry(0.031, 0.023, 0.05, 16), zw, 0, sY, 0.09, Math.PI/2);
     [-0.12, 0.0].forEach(z => add(new T.BoxGeometry(0.018, 0.045, 0.022), zw, 0, sY - 0.035, z)); add(new T.CylinderGeometry(0.008, 0.008, 0.03, 8), zw, 0.028, sY, -0.05, 0).rotation.z = Math.PI/2;
     const lens = new T.Mesh(new T.CircleGeometry(0.028, 36), this.scopeMat()); lens.position.set(0, sY, 0.1155); g.add(lens);
+    const oud = g.children.filter(o => o !== lens), zet = sc => { const k = 1.2/7.24, m = sc.clone(true); m.scale.setScalar(k); m.rotation.y = Math.PI/2; m.position.set(0, 0.2*k, 0.15*k); m.traverse(o => { if (o.isMesh){ o.raycast = () => {}; o.frustumCulled = false; this.gunSkin(o); } });   /* v276: echt model */
+      oud.forEach(o => o.removeFromParent()); g.add(m); lens.geometry.dispose(); lens.geometry = new T.CircleGeometry(0.0205, 36); lens.position.set(0, 0.875*k, 0.07*k + 0.003); };
+    if (this._snGLB) zet(this._snGLB); else { (this._snW = this._snW || []).push(zet); if (!this._snLaad){ this._snLaad = 1; new T.GLTFLoader().load('art/wapens/sniperrifle-3.glb', gl => { this._snGLB = gl.scene; (this._snW || []).forEach(f => f(gl.scene)); this._snW = []; }); } }
     const voor = new T.Mesh(new T.CircleGeometry(0.031, 24), new T.MeshBasicMaterial({color:0x2a3a4a})); voor.position.set(0, sY, -0.262); voor.rotation.y = Math.PI; g.add(voor);
-    return {g, vizier:sY, lens}; },
+    return {g, vizier:0.145, lens}; },
+  gunTex(soort){ this._gTex = this._gTex || {}; if (this._gTex[soort]) return this._gTex[soort]; const T = this.T, cv = document.createElement('canvas'); cv.width = cv.height = 256; const x = cv.getContext('2d'), R = this.rngVan(soort === 'metaal' ? 91 : 37);   /* v276: wapentextuur */
+    x.fillStyle = soort === 'metaal' ? '#b8bcc2' : '#c4c8b8'; x.fillRect(0, 0, 256, 256);
+    for (let i = 0; i < 2600; i++){ const v = (R() - 0.5)*28; x.fillStyle = 'rgba(' + (v > 0 ? '255,255,255' : '0,0,0') + ',' + Math.abs(v)/120 + ')'; x.fillRect(R()*256, R()*256, 2, 2); }   /* korrel */
+    for (let i = 0; i < (soort === 'metaal' ? 90 : 40); i++){ const a = R()*6.283, l = 4 + R()*(soort === 'metaal' ? 26 : 14), px = R()*256, py = R()*256; x.strokeStyle = 'rgba(255,255,255,' + (0.1 + R()*0.25) + ')'; x.lineWidth = R() < 0.8 ? 0.6 : 1.2; x.beginPath(); x.moveTo(px, py); x.lineTo(px + Math.cos(a)*l, py + Math.sin(a)*l); x.stroke(); }   /* krassen */
+    for (let i = 0; i < 18; i++){ const px = R()*256, py = R()*256, r = 6 + R()*22, g = x.createRadialGradient(px, py, 0, px, py, r); g.addColorStop(0, soort === 'metaal' ? 'rgba(255,255,255,0.12)' : 'rgba(60,50,30,0.16)'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(px - r, py - r, 2*r, 2*r); }   /* slijtage / vuil */
+    const t = new T.CanvasTexture(cv); t.colorSpace = T.SRGBColorSpace; t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 4; return this._gTex[soort] = t; },
+  gunSkin(o){ const T = this.T, g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone(); g.computeVertexNormals(); const P = g.attributes.position, N = g.attributes.normal, uv = new Float32Array(P.count*2), S = 0.55;   /* eigen UV's: projectie vanaf de zijde waar het vlak naar wijst */
+    for (let i = 0; i < P.count; i += 3){ let nx = 0, ny = 0, nz = 0; for (let k = 0; k < 3; k++){ nx += Math.abs(N.getX(i + k)); ny += Math.abs(N.getY(i + k)); nz += Math.abs(N.getZ(i + k)); }
+      for (let k = 0; k < 3; k++){ const j = i + k, X = P.getX(j), Y = P.getY(j), Z = P.getZ(j); let u, v; if (nx >= ny && nx >= nz){ u = Z; v = Y; } else if (ny >= nz){ u = X; v = Z; } else { u = X; v = Y; } uv[j*2] = u*S; uv[j*2 + 1] = v*S; } }
+    g.setAttribute('uv', new T.BufferAttribute(uv, 2)); o.geometry = g; const m0 = [].concat(o.material)[0], c = m0.color ? m0.color.clone() : new T.Color(0x333333), n = (m0.name || '').toLowerCase(), glas = /glass/.test(n), groen = /green|olive|brown|wood/.test(n) || (c.g > c.r*1.05 && c.g > c.b);
+    o.material = glas ? new T.MeshPhongMaterial({color:0x101828, specular:0x9ab0c8, shininess:90}) : new T.MeshPhongMaterial({color:groen ? c.clone().multiplyScalar(1.5) : c.clone().multiplyScalar(1.25).lerp(new T.Color(0x34383e), 0.3), map:this.gunTex(groen ? 'kunststof' : 'metaal'), specular:groen ? 0x1c1c18 : 0x8a9098, shininess:groen ? 10 : 60}); },
   scopeMat(){ const T = this.T; return new T.ShaderMaterial({uniforms:{map:{value:null}, oog:{value:new T.Vector3(0, 0, 0.1)}}, vertexShader:'varying vec2 vU; void main(){ vU = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position, 1.0); }',
     fragmentShader:'uniform sampler2D map; uniform vec3 oog; varying vec2 vU; void main(){ vec2 c = vU - 0.5; float r = length(c); if (r > 0.5) discard; vec2 off = oog.xy/max(oog.z, 0.03); float ver = smoothstep(0.08, 0.35, oog.z); float sch = smoothstep(0.32 - ver*0.18, 0.5 - ver*0.22, length(c + off*0.45)); sch = max(sch, smoothstep(0.44, 0.5, r));'
       + ' vec3 col = texture2D(map, vU).rgb; float ax = abs(c.x), ay = abs(c.y); float dun = ((ax < 0.0035 && ay > 0.025) || (ay < 0.0035 && ax > 0.025)) ? 1.0 : 0.0; float dik = ((ax < 0.013 && ay > 0.3) || (ay < 0.013 && ax > 0.3)) ? 1.0 : 0.0; float mil = 0.0; for (int i = 1; i < 5; i++){ float m = float(i)*0.06; if (abs(c.y + m) < 0.003 && ax < 0.018) mil = 1.0; if (abs(c.x - m) < 0.003 && ay < 0.018) mil = 1.0; }'
