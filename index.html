@@ -1623,7 +1623,7 @@ KWERELD.oud = (T, R) => {
     { const yR = 10.2; for (let k = 0; k < 20; k++){ const a = k/20*6.283; B.doos('kleur', Math.cos(a)*1.25 - 0.13, zE + 0.15, Math.cos(a)*1.25 + 0.13, zE + 0.3, yR + Math.sin(a)*1.25 - 0.13, yR + Math.sin(a)*1.25 + 0.13, {tint:[0.85, 0.82, 0.74], geenBots:true, geenAo:true}); }
       B.cilinder('kleur', 0, zE + 0.16, 1.1, yR - 0.01, yR + 0.01, {geenBots:true, tint:[0.1, 0.1, 0.14]}); for (let k = 0; k < 6; k++){ const a = k/6*3.1416; B.doos('kleur', -Math.cos(a)*1.1 - 0.04, zE + 0.16, Math.cos(a)*1.1 + 0.04, zE + 0.22, yR - 0.04 + Math.sin(a)*0, yR + 0.04, {tint:[0.25, 0.22, 0.2], geenBots:true}); }
       B.doos('kleur', -1.1, zE + 0.16, 1.1, zE + 0.22, yR - 1.1, yR + 1.1, {tint:[0.14, 0.18, 0.3], geenBots:true, geenAo:true}); B.doos('kleur', -0.04, zE + 0.22, 0.04, zE + 0.26, yR - 1.1, yR + 1.1, {tint:[0.25, 0.22, 0.2], geenBots:true}); B.doos('kleur', -1.1, zE + 0.22, 1.1, zE + 0.26, yR - 0.04, yR + 0.04, {tint:[0.25, 0.22, 0.2], geenBots:true}); }
-    { const tz = zE - 2.2; B.doos('baksteen6', -2.1, tz - 2.1, 2.1, tz + 2.1, 0, 21, {geenBots:true});   /* toren met galmgaten en spits */
+    { const tz = zE - 2.2; B.doos('baksteen6', -2.1, tz - 2.1, 2.1, tz + 2.1, 12, 21, {geenBots:true});   /* v283: toren pas boven de gevel; anders stond hij in de deuropening */   /* toren met galmgaten en spits */
       [-0.9, 0.9].forEach(x => { B.doos('kleur', x - 0.42, tz + 2.1, x + 0.42, tz + 2.16, 17.4, 19.6, {tint:[0.08, 0.07, 0.07], geenBots:true}); for (let y = 17.7; y < 19.5; y += 0.35) B.doos('plank', x - 0.42, tz + 2.16, x + 0.42, tz + 2.24, y, y + 0.1, {tint:[0.35, 0.25, 0.18], geenBots:true}); });
       B.doos('kleur', -2.3, tz - 2.3, 2.3, tz + 2.3, 21, 21.35, {tint:[0.7, 0.66, 0.6], geenBots:true});
       for (let k = 0; k < 10; k++){ const r2 = 2.0*(1 - k/10); B.doos('kleur', -r2, tz - r2, r2, tz + r2, 21.35 + k*0.75, 21.35 + (k + 1)*0.75, {tint:[0.26, 0.32, 0.3], geenBots:true}); }
@@ -2611,7 +2611,7 @@ KWERELD.basis = (T, R, seed) => {
 </script>
 <script>
 /* ================= REGELKNOPPEN ================= */
-const VERSIE = "v282";
+const VERSIE = "v283";
 const BOOG    = 180;   // hoeveel graden breed een panorama is (links-rechts)
 const OOG     = 1.6;   // ooghoogte waarmee het plaatje is "gefotografeerd" (m)
 const STRAAL  = 30;    // afstand van de gebogen wand (m)
