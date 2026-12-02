@@ -2611,7 +2611,7 @@ KWERELD.basis = (T, R, seed) => {
 </script>
 <script>
 /* ================= REGELKNOPPEN ================= */
-const VERSIE = "v276";
+const VERSIE = "v277";
 const BOOG    = 180;   // hoeveel graden breed een panorama is (links-rechts)
 const OOG     = 1.6;   // ooghoogte waarmee het plaatje is "gefotografeerd" (m)
 const STRAAL  = 30;    // afstand van de gebogen wand (m)
@@ -9890,8 +9890,8 @@ AFRAME.registerComponent('zombies', {
     const sY = 0.078; add(new T.CylinderGeometry(0.023, 0.023, 0.26, 16), zw, 0, sY, -0.06, Math.PI/2); add(new T.CylinderGeometry(0.033, 0.023, 0.07, 16), zw, 0, sY, -0.225, Math.PI/2); add(new T.CylinderGeometry(0.031, 0.023, 0.05, 16), zw, 0, sY, 0.09, Math.PI/2);
     [-0.12, 0.0].forEach(z => add(new T.BoxGeometry(0.018, 0.045, 0.022), zw, 0, sY - 0.035, z)); add(new T.CylinderGeometry(0.008, 0.008, 0.03, 8), zw, 0.028, sY, -0.05, 0).rotation.z = Math.PI/2;
     const lens = new T.Mesh(new T.CircleGeometry(0.028, 36), this.scopeMat()); lens.position.set(0, sY, 0.1155); g.add(lens);
-    const oud = g.children.filter(o => o !== lens), zet = sc => { const k = 1.2/7.24, m = sc.clone(true); m.scale.setScalar(k); m.rotation.y = Math.PI/2; m.position.set(0, 0.2*k, 0.15*k); m.traverse(o => { if (o.isMesh){ o.raycast = () => {}; o.frustumCulled = false; this.gunSkin(o); } });   /* v276: echt model */
-      oud.forEach(o => o.removeFromParent()); g.add(m); lens.geometry.dispose(); lens.geometry = new T.CircleGeometry(0.0205, 36); lens.position.set(0, 0.875*k, 0.07*k + 0.003); };
+    const oud = g.children.filter(o => o !== lens), zet = sc => { const k = 1.2/7.24, m = sc.clone(true); m.scale.setScalar(k); m.rotation.y = Math.PI/2; m.position.set(0, 0.2*k, 0.15*k); m.traverse(o => { if (o.isMesh){ o.raycast = () => {}; o.frustumCulled = false; this.gunSkin(o, true); } });   /* v276: echt model */
+      oud.forEach(o => o.removeFromParent()); g.add(m); lens.geometry.dispose(); lens.geometry = new T.CircleGeometry(0.0285, 40); lens.position.set(0, 0.875*k, 0.07*k + 0.003); };
     if (this._snGLB) zet(this._snGLB); else { (this._snW = this._snW || []).push(zet); if (!this._snLaad){ this._snLaad = 1; new T.GLTFLoader().load('art/wapens/sniperrifle-3.glb', gl => { this._snGLB = gl.scene; (this._snW || []).forEach(f => f(gl.scene)); this._snW = []; }); } }
     const voor = new T.Mesh(new T.CircleGeometry(0.031, 24), new T.MeshBasicMaterial({color:0x2a3a4a})); voor.position.set(0, sY, -0.262); voor.rotation.y = Math.PI; g.add(voor);
     return {g, vizier:0.145, lens}; },
@@ -9901,7 +9901,7 @@ AFRAME.registerComponent('zombies', {
     for (let i = 0; i < (soort === 'metaal' ? 90 : 40); i++){ const a = R()*6.283, l = 4 + R()*(soort === 'metaal' ? 26 : 14), px = R()*256, py = R()*256; x.strokeStyle = 'rgba(255,255,255,' + (0.1 + R()*0.25) + ')'; x.lineWidth = R() < 0.8 ? 0.6 : 1.2; x.beginPath(); x.moveTo(px, py); x.lineTo(px + Math.cos(a)*l, py + Math.sin(a)*l); x.stroke(); }   /* krassen */
     for (let i = 0; i < 18; i++){ const px = R()*256, py = R()*256, r = 6 + R()*22, g = x.createRadialGradient(px, py, 0, px, py, r); g.addColorStop(0, soort === 'metaal' ? 'rgba(255,255,255,0.12)' : 'rgba(60,50,30,0.16)'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(px - r, py - r, 2*r, 2*r); }   /* slijtage / vuil */
     const t = new T.CanvasTexture(cv); t.colorSpace = T.SRGBColorSpace; t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 4; return this._gTex[soort] = t; },
-  gunSkin(o){ const T = this.T, g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone(); g.computeVertexNormals(); const P = g.attributes.position, N = g.attributes.normal, uv = new Float32Array(P.count*2), S = 0.55;   /* eigen UV's: projectie vanaf de zijde waar het vlak naar wijst */
+  gunSkin(o, kort){ const T = this.T, g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone(); if (kort){ const p = g.attributes.position; for (let i = 0; i < p.count; i++){ const X = p.getX(i); if (X < -0.35) p.setX(i, -0.35 + (X + 0.35)*0.72); const Y = p.getY(i); if (Y > 0.52 && X > -0.3 && X < 2.4){ p.setY(i, 0.675 + (Y - 0.675)*1.4); p.setZ(i, p.getZ(i)*1.4); } } }   /* v276d: kijker 1,4x zo dik */ g.computeVertexNormals();   /* v276c: kolf korter */ const P = g.attributes.position, N = g.attributes.normal, uv = new Float32Array(P.count*2), S = 0.55;   /* eigen UV's: projectie vanaf de zijde waar het vlak naar wijst */
     for (let i = 0; i < P.count; i += 3){ let nx = 0, ny = 0, nz = 0; for (let k = 0; k < 3; k++){ nx += Math.abs(N.getX(i + k)); ny += Math.abs(N.getY(i + k)); nz += Math.abs(N.getZ(i + k)); }
       for (let k = 0; k < 3; k++){ const j = i + k, X = P.getX(j), Y = P.getY(j), Z = P.getZ(j); let u, v; if (nx >= ny && nx >= nz){ u = Z; v = Y; } else if (ny >= nz){ u = X; v = Z; } else { u = X; v = Y; } uv[j*2] = u*S; uv[j*2 + 1] = v*S; } }
     g.setAttribute('uv', new T.BufferAttribute(uv, 2)); o.geometry = g; const m0 = [].concat(o.material)[0], c = m0.color ? m0.color.clone() : new T.Color(0x333333), n = (m0.name || '').toLowerCase(), glas = /glass/.test(n), groen = /green|olive|brown|wood/.test(n) || (c.g > c.r*1.05 && c.g > c.b);
