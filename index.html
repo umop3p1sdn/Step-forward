@@ -2611,7 +2611,7 @@ KWERELD.basis = (T, R, seed) => {
 </script>
 <script>
 /* ================= REGELKNOPPEN ================= */
-const VERSIE = "v285";
+const VERSIE = "v287";
 const BOOG    = 180;   // hoeveel graden breed een panorama is (links-rechts)
 const OOG     = 1.6;   // ooghoogte waarmee het plaatje is "gefotografeerd" (m)
 const STRAAL  = 30;    // afstand van de gebogen wand (m)
@@ -6927,7 +6927,7 @@ AFRAME.registerComponent('zombies', {
   s3dRagTick(z, s){
     const S = z.s3d, R = S.rag, T = this.T; if (!R || R.slaap) return;
     if (R.t > 2.5 && this._ragN !== this.nu){ this._ragN = this.nu; const wak = this.lijst.filter(q => q.dood && q.s3d && q.s3d.rag && !q.s3d.rag.slaap); if (wak.length > 6) wak.sort((a, b) => b.s3d.rag.t - a.s3d.rag.t).slice(0, wak.length - 6).forEach(q => { if (q.s3d.rag.t > 2.5) q.s3d.rag.slaap = true; }); if (R.slaap) return; }   /* v252: max 6 actieve ragdolls */
-    R.t += s; const h = Math.min(s, 1/30), G = ZWAARTE*0.72*h*h, demp = 0.985;   // iets trager vallen: met gevoel
+    R.t += s; const h = Math.max(1e-4, Math.min(s, 1/30)), G = ZWAARTE*0.72*h*h, hv = h/(R.hV || 1/60), demp = 0.985*hv; R.hV = h;   /* v286: snelheid schaalt mee met de stap (slow motion) */   // iets trager vallen: met gevoel
     let beweging = 0;
     const v = this._rgV || (this._rgV = new T.Vector3()), dd = this._rgD || (this._rgD = new T.Vector3());
     for (const q of R.P){ v.copy(q.p).sub(q.o).multiplyScalar(demp); if (R.t < 1.2 && v.y > 0 && !R.blast && (q.voet ?? (q.voet = /foot|calf/.test(q.n)))) v.y *= 0.2; q.o.copy(q.p);   /* benen schieten niet omhoog */ q.p.add(v); q.p.y -= G; beweging += v.lengthSq();
@@ -6947,7 +6947,7 @@ AFRAME.registerComponent('zombies', {
     ['neck_01','upperarm_l','lowerarm_l','upperarm_r','lowerarm_r','thigh_l','calf_l','thigh_r','calf_r'].forEach(bn => { const b = S.bot[bn], r = R.rust[bn]; if (!b || !r) return;
       const doel = R.P[N.indexOf(R.dirs[bn])].p, nu = doel.clone().sub(b.getWorldPosition(new T.Vector3())).normalize();
       zetWereld(b, new T.Quaternion().setFromUnitVectors(r.d, nu).multiply(r.q)); });
-    if (beweging < 1e-7*R.P.length){ R.rustT += s; if (R.rustT > 1.2) R.slaap = true; } else R.rustT = 0;
+    if (beweging < 1e-7*R.P.length*(h*60)*(h*60)){ R.rustT += s; if (R.rustT > 1.2) R.slaap = true; } else R.rustT = 0;
   },
   s3dDood(z, s){                        // korte reactie (per wapen/raakplek anders), dan ragdoll
     const S = z.s3d, T = this.T, g = z.grp;
@@ -6958,11 +6958,12 @@ AFRAME.registerComponent('zombies', {
       if (J.y > 0){ if (z.ai) z.ai.y0 = J.y; return; }
       this.paraLos(z, true); z.para = null; g.position.y = 0; if (z.ai) z.ai.y0 = 0; S.m.rotation.z = 0; }
     if (!S.valt){ S.valt = true; const o = S.doodOpt || {}, w = o.wapen, ik = this.el.camera.getWorldPosition(new T.Vector3());
-      g.rotation.set(0, g.rotation.y, 0); S.m.rotation.z = 0;
+      if (!o.ligt){ g.rotation.set(0, g.rotation.y, 0); S.m.rotation.z = 0; }
       const weg = g.position.clone().sub(ik).setY(0).normalize(), r = Math.random();
       S.impuls = [];
       const blast = w === 'shotgun' ? 4.2 : (w === 'pistool' && this.tierVan('pistool') >= 3) ? 2.9 : 0;   /* shotgun / Desert Eagle: knalt hem achterover */
-      if (blast){ S.wacht = 0; this.s3dStop(S); const pp = o.p || (S.bot.spine_03 && S.bot.spine_03.getWorldPosition(new T.Vector3())); let bn = 'spine_03', bd = 9;
+      if (o.ligt){ S.wacht = 0; this.s3dStop(S); S.impuls.push(['spine_03', weg.clone().multiplyScalar(0.4).setY(-0.3)], ['Head', weg.clone().multiplyScalar(0.3).setY(-0.3)]); }   /* ligt al: alleen een tik, geen animatie */
+      else if (blast){ S.wacht = 0; this.s3dStop(S); const pp = o.p || (S.bot.spine_03 && S.bot.spine_03.getWorldPosition(new T.Vector3())); let bn = 'spine_03', bd = 9;
         if (pp) ['Head', 'spine_03', 'spine_02', 'spine_01', 'pelvis', 'upperarm_l', 'upperarm_r', 'thigh_l', 'thigh_r', 'calf_l', 'calf_r'].forEach(n => { const b = S.bot[n]; if (!b) return; const d = b.getWorldPosition(new T.Vector3()).distanceTo(pp); if (d < bd){ bd = d; bn = n; } });
         const k = blast*(0.9 + Math.random()*0.25), op = weg.clone().multiplyScalar(k);
         S.impuls.push(['spine_03', op.clone().setY(k*0.35)], ['pelvis', op.clone().multiplyScalar(0.9).setY(k*0.3)], ['Head', op.clone().multiplyScalar(0.75)], ['thigh_l', op.clone().multiplyScalar(0.7)], ['thigh_r', op.clone().multiplyScalar(0.7)], ['calf_l', op.clone().multiplyScalar(0.75)], ['calf_r', op.clone().multiplyScalar(0.75)], [bn, op.clone().multiplyScalar(0.9).setY(k*0.25)]); }
@@ -6987,8 +6988,8 @@ AFRAME.registerComponent('zombies', {
       if (o.p && w !== 'explosie' && !o.hoofd){                                         // klap op het lichaamsdeel dat geraakt is (niet altijd de borst)
         let best = null, bd = 9; for (const n of this.RAG_P){ const b = S.bot[n]; if (!b) continue; const d = b.getWorldPosition(new T.Vector3()).distanceTo(o.p); if (d < bd){ bd = d; best = n; } }
         if (best) S.impuls.push([best, weg.clone().multiplyScalar({kanon:3.2, laser:1.8, auto:1.2}[w] || 1.4)]); }
-      const knie = Math.random() < (o.hoofd ? 0.5 : 0.3); if (!blast && w !== 'explosie' && w !== 'kanon' && !o.gezicht && !knie) S.impuls = S.impuls.map(([n, v]) => [n, v.clone().multiplyScalar(0.55)]);   /* gewoon omvallen, niet te wild */
-      if (!blast && w !== 'explosie' && w !== 'kanon' && !o.gezicht && knie){   /* rustig: geen plof-neer, maar wankelen, naar de wond grijpen en langzaam zakken */
+      const knie = Math.random() < (o.hoofd ? 0.5 : 0.3); if (!blast && !o.ligt && w !== 'explosie' && w !== 'kanon' && !o.gezicht && !knie) S.impuls = S.impuls.map(([n, v]) => [n, v.clone().multiplyScalar(0.55)]);   /* gewoon omvallen, niet te wild */
+      if (!blast && !o.ligt && w !== 'explosie' && w !== 'kanon' && !o.gezicht && knie){   /* rustig: geen plof-neer, maar wankelen, naar de wond grijpen en langzaam zakken */
         const hoofd = !!o.hoofd; S.wacht = hoofd ? 0.35 + Math.random()*0.35 : 1.2 + Math.random()*1.1;
         S.impuls = S.impuls.map(([n, v]) => [n, v.clone().multiplyScalar(hoofd ? 0.55 : 0.3)]);
         this.s3dStop(S); const a = this.s3dAct(z, Math.random() < 0.5 ? 'Death01' : 'Death02'); if (a){ a.reset(); a.setLoop(T.LoopOnce, 1); a.clampWhenFinished = true; a.timeScale = hoofd ? 0.7 : 0.3 + Math.random()*0.25; a.play(); }
@@ -7368,7 +7369,7 @@ AFRAME.registerComponent('zombies', {
     if (!z || z.dood || !this.snd || !this.snd.pijn_1 || (z._kreunT || 0) > this.nu || (this._kreunG || 0) > this.nu) return; z._kreunT = this.nu + 1.6; this._kreunG = this.nu + 0.45;
     let i, N = this._pijnN || 0; if (!N){ while (this.snd['pijn_' + (N + 1)]) N++; this._pijnN = N; } do { i = 1 + (Math.random()*N|0); } while (i === this._pijnL && N > 1); this._pijnL = i;
     const T = this.T, cam = this.el.camera, p = z.grp.position.clone().setY(1.5), afst = Math.max(1, p.distanceTo(cam.getWorldPosition(new T.Vector3()))), lok = p.clone(); cam.worldToLocal(lok);
-    this.sample('pijn_' + i, Math.min(1, 5/afst)*0.5, {pan:Math.max(-0.8, Math.min(0.8, lok.x/Math.max(1, Math.hypot(lok.x, lok.z)))), rate:(z._stem = z._stem || 0.88 + Math.random()*0.24), wiebel:0.06, dof:Math.max(1500, 7000 - afst*300)}); },
+    this.sample('pijn_' + i, Math.min(1, 5/afst)*0.5, {pan:Math.max(-0.8, Math.min(0.8, lok.x/Math.max(1, Math.hypot(lok.x, lok.z)))), rate:(z._stem = z._stem || 0.95 + Math.random()*0.1), wiebel:0.06, dof:Math.max(1500, 7000 - afst*300)}); },
   muziekTick(){                          // v280: per level een eigen nummer (Pixabay), zacht, met in- en uitfaden
     const nu = performance.now(), s = Math.min(0.1, ((nu - (this._mzT || nu)))/1000); this._mzT = nu; if (nu > (this._mzBT || 0)){ this._mzBT = nu + 500; this._mzBaas = !!(this.gestart && !this.zijpad && (this.lijst || []).some(q => q.baas && !q.dood && q.grp && q.grp.parent)); }
     const lvl = this.lvlNr || 1, naam = !this.gestart ? 'menu' : this.zijpad && this.zijpad.soort === 'sniper' ? 'sniper' : this.zijpad && this.zijpad.soort === 'gijzel' ? 'gijzel' : this._mzBaas ? 'baas' : 'l' + Math.min(8, lvl);   /* baas in beeld: Jonas Blakewood */
@@ -7382,6 +7383,7 @@ AFRAME.registerComponent('zombies', {
     if (z.burger && !z.dood){ this.omver(z, dir, {}); return; }   /* v247: een burger raken = dood (en strafpunten) */
     const T = this.T, S = z.s3d, wapen = opt.wapen || 'pistool', bn = this.BOT3D[deel] || 'spine_02';
     if (S.zwaar && !z.dood && this.zwaarRaak(z, deel, p, dir, wapen)) return;
+    if (!z.dood && (z.zorg === 'gewond' || z.opBrancard) && !/hoofd|nek/.test(deel)){ this.vleesSnd(p, 'lijf', null); this.s3dGat(z, bn, p, dir, 0.035, 'vlees'); this.omver(z, dir, {wapen, p}); return; }   /* v287: gewonde op de grond: één treffer is genoeg, hij blijft liggen */
     if (z.dood) this.vleesSnd(p, /hoofd|nek/.test(deel) ? 'kop' : 'lijf', null); else if (/arm|been|hand|voet/.test(deel)) this.vleesSnd(p, 'lid', z);   /* v280: vleesgeluid */
     const zwaar = wapen === 'kanon' || wapen === 'explosie', laser = wapen === 'laser', groteLaser = laser && this.lv('laser') >= 2;
     const groot = zwaar || wapen === 'shotgun' || (wapen === 'pistool' && this.tierVan('pistool') >= 3) || (wapen === 'auto' && this.tierVan('auto') >= 3);   /* Desert Eagle, shotgun, zware MG */
@@ -8237,7 +8239,7 @@ AFRAME.registerComponent('zombies', {
       for (const n of ['ppq', 'm1911', 'bersa', 'sw', 'm45', 'ppsh', 'ak', 'ar', 'm12', 'nova', 'cd', 'moss']) for (let i=1; i<=4; i++) lijst['w_' + n + '_' + i] = 'w/' + n + '_' + i + '.mp3';   /* per wapen 4 takes */
       for (const n of ['pomp_nova', 'pomp_cd', 'patroon', 'mag_in_ppq', 'slede_ppq', 'mag_uit_ppq', 'mag_uit_ar', 'mag_in_ar', 'rack_ar', 'mag_in_ak', 'rack_ak', 'cil_open', 'cil_laad', 'cil_dicht']) lijst['d_' + n] = 'w/' + n + '.mp3';
       for (const n of ['punch_heavy', 'punch_medium', 'soft_heavy']) for (let i = 0; i < 5; i++) lijst['vl_' + n + '_' + i] = 'vlees/' + n + '_00' + i + '.mp3';   /* v280: Kenney Impact Sounds (CC0) */
-      for (let i = 1; i <= 9; i++) lijst['pijn_' + i] = 'pijn/p_' + i + '.mp3';   /* v282: kreunen (Michel Baradari, CC-BY 3.0, bewerkt) */
+      for (let i = 1; i <= 12; i++) lijst['pijn_' + i] = 'pijn/p_' + i + '.mp3';   /* v282: kreunen (Michel Baradari, CC-BY 3.0, bewerkt) */
       for (const n of ['v_pistool_1', 'v_pistool_2', 'v_smg_1', 'v_smg_2', 'v_sniper_1', 'v_sniper_2']) lijst[n] = 'w/' + n + '.mp3';
       await Promise.all(Object.entries(lijst).map(async ([k, f]) => {
         try { const b = await (await fetch('art/geluid/' + f)).arrayBuffer(); this.snd[k] = await A.decodeAudioData(b); } catch(_){} }));
@@ -11450,6 +11452,7 @@ AFRAME.registerComponent('zombies', {
   },
   /* ---------- doodgaan: eerst nog doorlopen, dan inzakken (ragdoll-achtig) ---------- */
   omver(z, dir, opt){
+    if (z.s3d && !z.dood && (z.zorg === 'gewond' || z.opBrancard)){ opt = Object.assign({}, opt || {}, {ligt:true}); }   /* v287 */
     if (z.ring) z.ring.visible = false; this._killZ = z; this._killOpt = opt || {}; if (this.auto && !z.dood && z.ai && z.s3d) this.actieKans(z, opt || {}); if (!z.dood && z.ai) z.doodNu = this.nu;
     if (z.burger && !z.dood){ this.burgerRaak(z); } else {   /* v247 */
     if (!z.dood && z.ai && this.bronWapen) this.kill(this.bronWapen);                // kill telt voor het wapen

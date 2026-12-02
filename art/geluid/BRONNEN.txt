@@ -13,4 +13,4 @@ Geluiden (allemaal CC0 / publiek domein):
   mag_in/rack_ak (C_10, C_14), cil_open/laad/dicht (V_11, V_18, V_12). Vijanden op middenafstand: v_pistool (X_31P), v_smg (G_20P).
   Sniper (vijand, v120): v_sniper (Mosin Nagant M_24, M_26, mid distance).
 - vlees/ (v280): Kenney Impact Sounds (kenney.nl, via github.com/Boyquotes/kenney-impact-sounds-for-godot) — CC0 1.0: impact_punch_heavy/medium, impact_soft_heavy 000-004, mono 96 kbps.
-- pijn/ (v282): Michel Baradari - "11 male human pain/death sounds" (opengameart.org/content/11-male-human-paindeath-sounds), CC-BY 3.0; via github.com/johnhunt/wartwo. Bewerkt: toonhoogte omlaag (rubberband), dof gefilterd, ingekort, genormaliseerd -> 9 kreunen.
+- pijn/ (v282): Michel Baradari - "11 male human pain/death sounds" (opengameart.org/content/11-male-human-paindeath-sounds), CC-BY 3.0; via github.com/johnhunt/wartwo. Bewerkt: stilte eraf, licht gefilterd, genormaliseerd, 3 varianten iets andere toonhoogte -> 12 stuks (v287: niet meer verlaagd).
