@@ -1,0 +1,11 @@
+Muziek (v280) — Pixabay, Pixabay Content License (gratis te gebruiken in games, geen naamsvermelding verplicht). Genormaliseerd naar -16 LUFS, 112 kbps.
+menu   = sub_clair - Chill Instrumental (630596)
+sniper = sub_clair - Chill Beats (627065)
+gijzel = jonasblakewood - Hero Action (583372)
+l1     = sub_clair - Action Rock (614584)
+l2     = kulakovka - Funk Breakbeat (266615)
+l3     = apalonbeats - Workout Music (597067)
+l4     = sub_clair - Workout Instrumental (640228)
+l5     = 331music - Modern Rock Dirty Breakbeat (603070)
+l6     = jonasblakewood - Action Sport Rock (626834)
+l7     = audioatlant - Total War Epic Action Cinematic Trailer (513668)  (ook level 8)
