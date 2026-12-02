@@ -2611,7 +2611,7 @@ KWERELD.basis = (T, R, seed) => {
 </script>
 <script>
 /* ================= REGELKNOPPEN ================= */
-const VERSIE = "v283";
+const VERSIE = "v284";
 const BOOG    = 180;   // hoeveel graden breed een panorama is (links-rechts)
 const OOG     = 1.6;   // ooghoogte waarmee het plaatje is "gefotografeerd" (m)
 const STRAAL  = 30;    // afstand van de gebogen wand (m)
@@ -6897,7 +6897,7 @@ AFRAME.registerComponent('zombies', {
     { const hz = Math.hypot(v0.x, v0.z); if (hz > 4) { v0.x *= 4/hz; v0.z *= 4/hz; } v0.y = Math.max(-3, Math.min(z.sprong || z.para ? 2 : 0.5, v0.y)); v0.multiplyScalar(1/60); }   // teleport/sprong: geen lancering
     P.forEach(q => q.o.sub(v0));
     (impulsen || []).forEach(([naam, v]) => { const i = idx(naam); if (i >= 0) P[i].o.addScaledVector(v, -1/60); });
-    P.forEach(q => { const d = q.p.clone().sub(q.o).multiplyScalar(60), hz = Math.hypot(d.x, d.z); if (hz > 8){ d.x *= 8/hz; d.z *= 8/hz; } d.y = Math.max(-4, Math.min(1.8, d.y)); q.o.copy(q.p).addScaledVector(d, -1/60); });   // per deel begrensd: geen salto's of raketten
+    P.forEach(q => { const d = q.p.clone().sub(q.o).multiplyScalar(60), hz = Math.hypot(d.x, d.z); if (hz > 8){ d.x *= 8/hz; d.z *= 8/hz; } d.y = Math.max(-4, Math.min(S.blastY || 1.8, d.y)); q.o.copy(q.p).addScaledVector(d, -1/60); });   // per deel begrensd: geen salto's of raketten
     const paren = [['pelvis','spine_03'],['spine_03','Head'],['spine_03','upperarm_l'],['upperarm_l','lowerarm_l'],['lowerarm_l','hand_l'],['spine_03','upperarm_r'],['upperarm_r','lowerarm_r'],['lowerarm_r','hand_r'],
       ['pelvis','thigh_l'],['thigh_l','calf_l'],['calf_l','foot_l'],['pelvis','thigh_r'],['thigh_r','calf_r'],['calf_r','foot_r'],
       ['upperarm_l','upperarm_r'],['thigh_l','thigh_r'],['pelvis','upperarm_l'],['pelvis','upperarm_r'],['spine_03','thigh_l'],['spine_03','thigh_r'],['upperarm_l','thigh_r'],['upperarm_r','thigh_l'],
@@ -6916,7 +6916,7 @@ AFRAME.registerComponent('zombies', {
     const f0 = F();
     rust.pelvis = {q:wq(S.bot.pelvis), B:new T.Quaternion().setFromRotationMatrix(f0.pel)};
     rust.spine_03 = {q:wq(S.bot.spine_03), B:new T.Quaternion().setFromRotationMatrix(f0.bor)};
-    S.rag = {P, C, knik, rust, F, dirs, rustT:0, t:0, vloer:(z.ai && (z.ai.putHalf || z.ai.staat === 'put')) ? -1.7 : (z.para || z.sprong || (z.ai && (['bak','touw','abseil'].includes(z.ai.staat) || z.ai.absVal))) ? 0 : Math.max(0, (z.ai && z.ai.y0 > 0.4) ? Math.min(z.ai.y0, z.grp.position.y + 0.05) : 0)};   /* nooit hoger dan zijn voeten: anders schieten de benen omhoog */
+    S.rag = {P, C, knik, rust, F, dirs, rustT:0, t:0, blast:!!S.blastY, vloer:(z.ai && (z.ai.putHalf || z.ai.staat === 'put')) ? -1.7 : (z.para || z.sprong || (z.ai && (['bak','touw','abseil'].includes(z.ai.staat) || z.ai.absVal))) ? 0 : Math.max(0, (z.ai && z.ai.y0 > 0.4) ? Math.min(z.ai.y0, z.grp.position.y + 0.05) : 0)};   /* nooit hoger dan zijn voeten: anders schieten de benen omhoog */
   },
   s3dRagDuw(z, p, dir, kracht){         // treffer op een liggend lijk: dat stuk krijgt een duw
     const R = z.s3d && z.s3d.rag; if (!R) return; let best = null, bd = 1e9;
@@ -6929,7 +6929,7 @@ AFRAME.registerComponent('zombies', {
     R.t += s; const h = Math.min(s, 1/30), G = ZWAARTE*0.72*h*h, demp = 0.985;   // iets trager vallen: met gevoel
     let beweging = 0;
     const v = this._rgV || (this._rgV = new T.Vector3()), dd = this._rgD || (this._rgD = new T.Vector3());
-    for (const q of R.P){ v.copy(q.p).sub(q.o).multiplyScalar(demp); if (R.t < 1.2 && v.y > 0 && (q.voet ?? (q.voet = /foot|calf/.test(q.n)))) v.y *= 0.2; q.o.copy(q.p);   /* benen schieten niet omhoog */ q.p.add(v); q.p.y -= G; beweging += v.lengthSq();
+    for (const q of R.P){ v.copy(q.p).sub(q.o).multiplyScalar(demp); if (R.t < 1.2 && v.y > 0 && !R.blast && (q.voet ?? (q.voet = /foot|calf/.test(q.n)))) v.y *= 0.2; q.o.copy(q.p);   /* benen schieten niet omhoog */ q.p.add(v); q.p.y -= G; beweging += v.lengthSq();
       if (q.p.y < q.r + R.vloer){ q.p.y = q.r + R.vloer; const vx = q.p.x - q.o.x, vz = q.p.z - q.o.z; q.o.x = q.p.x - vx*0.55; q.o.z = q.p.z - vz*0.55; } }   // grond: wrijving
     for (let it=0; it<8; it++){
       for (const [i, j, L] of R.C){ const a = R.P[i].p, b = R.P[j].p, d = dd.copy(b).sub(a), l = d.length() || 1e-6, f = (l - L)/l*0.5; a.addScaledVector(d, f); b.addScaledVector(d, -f); }
@@ -6965,7 +6965,8 @@ AFRAME.registerComponent('zombies', {
         if (pp) ['Head', 'spine_03', 'spine_02', 'spine_01', 'pelvis', 'upperarm_l', 'upperarm_r', 'thigh_l', 'thigh_r', 'calf_l', 'calf_r'].forEach(n => { const b = S.bot[n]; if (!b) return; const d = b.getWorldPosition(new T.Vector3()).distanceTo(pp); if (d < bd){ bd = d; bn = n; } });
         const k = blast*(0.9 + Math.random()*0.25), op = weg.clone().multiplyScalar(k);
         S.impuls.push(['spine_03', op.clone().setY(k*0.35)], ['pelvis', op.clone().multiplyScalar(0.9).setY(k*0.3)], ['Head', op.clone().multiplyScalar(0.75)], ['thigh_l', op.clone().multiplyScalar(0.7)], ['thigh_r', op.clone().multiplyScalar(0.7)], ['calf_l', op.clone().multiplyScalar(0.75)], ['calf_r', op.clone().multiplyScalar(0.75)], [bn, op.clone().multiplyScalar(0.9).setY(k*0.25)]); }
-      else if (w === 'explosie'){ const k = 3 + (o.dicht || 0.5)*5; ['pelvis','spine_03','Head','thigh_l','thigh_r'].forEach(n => S.impuls.push([n, weg.clone().multiplyScalar(k*(0.8 + Math.random()*0.5)).setY(k*0.9)])); S.wacht = 0; }
+      else if (w === 'explosie'){ const d = o.dicht || 0.5, H = Math.min(7.5, 3.2 + d*4.8), V = 0.9 + d*2.0, zij = new T.Vector3(-weg.z, 0, weg.x).multiplyScalar((Math.random() - 0.5)*0.5), F = n => /Head/.test(n) ? 1.22 : /hand|lowerarm/.test(n) ? 1.18 : /upperarm|spine/.test(n) ? 1.1 : /pelvis/.test(n) ? 0.92 : /thigh/.test(n) ? 0.78 : /calf/.test(n) ? 0.6 : 0.5;   /* drukgolf: alles samen opzij; boven harder dan de voeten = kantelt om */
+      this.RAG_P.forEach(n => S.impuls.push([n, weg.clone().multiplyScalar(H*F(n)).addScaledVector(zij, H*(F(n) - 0.8)).setY(V*(/foot|calf/.test(n) ? 0.75 : 1))])); S.blastY = V + 0.3; S.wacht = 0; }
       else if (o.hoofd && o.gezicht && w !== 'kanon'){                     // in het gezicht: handen ernaartoe (licht vertraagd), zakt door, dan slap
         S.wacht = 0.7 + Math.random()*0.25; S.gezichtT = 0; const hb = S.bot.Head;
         S.gezichtLok = hb ? hb.worldToLocal((o.p ? o.p.clone() : hb.getWorldPosition(new T.Vector3()).add(new T.Vector3(0, 0.1, 0))).addScaledVector(weg, -0.06)) : null;
@@ -7456,6 +7457,7 @@ AFRAME.registerComponent('zombies', {
     const n = Math.round(dicht*dicht*4 + (dicht > 0.6 ? 1 : 0));
     delen.slice(0, n).forEach(d => { const b = z.s3d.bot[this.BOT3D[d]]; const p = b ? b.localToWorld(new this.T.Vector3(0, 0.12/(b.getWorldScale(new this.T.Vector3()).x || 1), 0)) : null; this.s3dDoorknip(z, this.BOT3D[d], p, dir, 1.3 + dicht); });
     if (dicht > 0.8 && Math.random() < 0.5) this.s3dKopWeg(z, dir);
+    if (z.dood && z.s3d.rag){ const R = z.s3d.rag, H = 2 + dicht*4, w = new this.T.Vector3(dir.x, 0, dir.z).normalize(); R.P.forEach(q => { q.o.addScaledVector(w, -H*(0.8 + Math.random()*0.3)/60); q.o.y -= (0.8 + dicht*1.6)/60; }); R.slaap = false; R.rustT = 0; R.blast = true; }   /* v284: lijk wordt door de drukgolf meegeschoven */
     if (!z.dood && dicht > 0.18) this.omver(z, dir, {wapen:'explosie', dicht});
     else if (!z.dood){ this.wankel(z, dir, 0.6); this.s3dHit(z, 'Hit_Chest'); }
   },
@@ -9969,7 +9971,7 @@ AFRAME.registerComponent('zombies', {
     if (P.hoek && P.hoek.bezet === z) P.hoek.bezet = null; if (P.dekObj && P.dekObj.bezet === z) P.dekObj.bezet = null; const bo = best.h || best.d; bo.bezet = z; if (z._slot){ if (z._slot.bezet === z) z._slot.bezet = null; if (z._slot.q && z._slot.q.deurBezet === z) z._slot.q.deurBezet = null; z._slot = null; } ai.deurObj = null; ai.recent = [P.hoek || P.dekObj].filter(Boolean).concat(ai.recent || []).slice(0, 3); this.arcadeRing(z, false);
     const van = g.clone(); ai.post = best.h ? {schuil:best.p.clone(), uit:best.uit.clone(), laag:false, fase:'schuil', hoek:best.h, sprint:true, leun:this.leunPlek(best.p, best.uit.clone().sub(best.p).setY(0).normalize())} : {schuil:best.p.clone(), uit:best.p.clone(), laag:true, fase:'schuil', dekObj:best.d, sprint:true}; ai.t = 0.9 + rnd()*0.8; ai.staat = 'arcade'; this._beweeg = {z, t:this.nu};
     let dekt = 0; this.lijst.forEach(q => { if (q !== z && !q.dood && q.ai && q.ai.staat === 'arcade' && q.ai.post && q.ai.post.fase === 'mik' && q.grp.position.distanceTo(z.grp.position) < 16){ q.ai.t = Math.min(q.ai.t, 0.25 + dekt*0.3); q.ai.post.dek = 3; dekt++; } });   /* maats: dekkingsvuur */
-    const open = van.distanceTo(best.p); if (open > 3.5 && (this._rookT || 0) < this.nu && rnd() < 0.4){ this._rookT = this.nu + 14; const m = van.clone().add(best.p).multiplyScalar(0.5), naarIk = ik.clone().sub(m).setY(0); m.addScaledVector(naarIk.normalize(), Math.min(2.5, naarIk.length()*0.3)); this.rookGooi(z, m); }
+    /* v284: geen rookgranaten meer (rookGooi blijft beschikbaar) */
     return true; },
   rookGooi(z, p){ const T = this.T, bus = new T.Mesh(this._rbG || (this._rbG = new T.CylinderGeometry(0.035, 0.035, 0.13, 8)), this._rbM || (this._rbM = new T.MeshLambertMaterial({color:0x4a5a3a}))), a = z.grp.position.clone().setY(1.4);   /* v280: rookgranaat */
     bus.position.copy(a); this.sc.add(bus); (this._rookL = this._rookL || []).push({bus, a, b:p.clone().setY(0.1), t:0, vl:0.85, puf:null}); },
