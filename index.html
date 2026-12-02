@@ -2611,7 +2611,7 @@ KWERELD.basis = (T, R, seed) => {
 </script>
 <script>
 /* ================= REGELKNOPPEN ================= */
-const VERSIE = "v270";
+const VERSIE = "v271";
 const BOOG    = 180;   // hoeveel graden breed een panorama is (links-rechts)
 const OOG     = 1.6;   // ooghoogte waarmee het plaatje is "gefotografeerd" (m)
 const STRAAL  = 30;    // afstand van de gebogen wand (m)
@@ -9494,8 +9494,8 @@ AFRAME.registerComponent('zombies', {
     for (let z = 2; z > -LEN + 10; z -= 14){ paal.push([-10.05, 3.1, z]); arm.push([-9.7, 5.15, z]); kop.push([-9.3, 5.08, z]); gloed.push([-9.3, 5.0, z]); }
     for (let z = -9; z > -LEN + 10; z -= 27 + Math.random()*12){ [-0.24, 0.24].forEach(d => rail.push([-8.93, 0.35, z + d])); for (let y = -0.3; y < 1.0; y += 0.28) sport.push([-8.93, y, z]); }
     this.ritInst(R, new T.CylinderGeometry(0.13, 0.17, 0.45, 10), zw, bol); this.ritInst(R, new T.CylinderGeometry(0.21, 0.21, 0.07, 12), zw, kap);
-    { const g = new T.PlaneGeometry(LEN, 2.24), uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i)*LEN/5.04); const m = new T.Mesh(g, new T.MeshLambertMaterial({map:KAART.tex(T, 'k_kademuur')})); m.rotation.y = Math.PI/2; m.position.set(-8.985, 1.0 - 1.12, -LEN/2 + 10); R.add(m); }   /* v270: echte kademuur */
-    { const lm = new T.MeshLambertMaterial({map:KAART.tex(T, 'k_kadeladder', {clamp:true})}); rail.filter((a, i) => i % 2 === 0).forEach(a => { const p = new T.Mesh(new T.PlaneGeometry(0.4, 2.24), lm); p.rotation.y = Math.PI/2; p.position.set(-8.975, -0.12, a[2] + 0.24); R.add(p); }); }
+    { const g = new T.PlaneGeometry(LEN, 1.75), uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i)*LEN/5.04); const m = new T.Mesh(g, new T.MeshLambertMaterial({map:KAART.tex(T, 'k_kademuur')})); m.rotation.y = Math.PI/2; m.position.set(-8.985, 1.0 - 0.875, -LEN/2 + 10); R.add(m); }   /* v270: echte kademuur */
+    { const lm = new T.MeshLambertMaterial({map:KAART.tex(T, 'k_kadeladder', {clamp:true})}); rail.filter((a, i) => i % 2 === 0).forEach(a => { const p = new T.Mesh(new T.PlaneGeometry(0.4, 1.75), lm); p.rotation.y = Math.PI/2; p.position.set(-8.975, 0.125, a[2] + 0.24); R.add(p); }); }
     this.ritInst(R, new T.CylinderGeometry(0.07, 0.09, 4.2, 8), L(0x2c3a34), paal); this.ritInst(R, new T.BoxGeometry(0.8, 0.06, 0.06), L(0x2c3a34), arm); this.ritInst(R, new T.BoxGeometry(0.38, 0.14, 0.24), L(0x2c3a34), kop); this.ritInst(R, new T.BoxGeometry(0.3, 0.02, 0.18), new T.MeshBasicMaterial({color:0xffe0a0}), gloed);
 
     /* aangemeerde vissersbootjes, dobberen */
