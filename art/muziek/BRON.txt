@@ -8,5 +8,8 @@ l3     = apalonbeats - Workout Music (597067)
 l4     = sub_clair - Workout Instrumental (640228)
 l5     = 331music - Modern Rock Dirty Breakbeat (603070)
 baas   = jonasblakewood - Action Sport Rock (626834)  (zodra de baas er is)
-l6     = (tijdelijk l5)
-l7     = audioatlant - Total War Epic Action Cinematic Trailer (513668)  (ook level 8)
+l8     = audioatlant - Total War Epic Action Cinematic Trailer (513668)
+
+Red Eclipse soundtrack — Derek "JoJo" Stegall, CC-BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/), via github.com/redeclipse/sounds (music/):
+l6     = track_09
+l7     = track_03
