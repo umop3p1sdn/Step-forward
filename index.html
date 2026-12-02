@@ -2611,7 +2611,7 @@ KWERELD.basis = (T, R, seed) => {
 </script>
 <script>
 /* ================= REGELKNOPPEN ================= */
-const VERSIE = "v273";
+const VERSIE = "v274";
 const BOOG    = 180;   // hoeveel graden breed een panorama is (links-rechts)
 const OOG     = 1.6;   // ooghoogte waarmee het plaatje is "gefotografeerd" (m)
 const STRAAL  = 30;    // afstand van de gebogen wand (m)
@@ -5104,7 +5104,7 @@ AFRAME.registerComponent('zombies', {
     const o = Math.random, R = this.rngVan((this.lvlNr || 1)*7919 + (this.waveNr || 1)*104729 + 424243);
     Math.random = R; try { this.waveBegin0(); } finally { Math.random = o; }
     this.wq.unshift({t:0, geenSoldaat:true, f:() => { const K = this.kaartNu(); if (K && K.S && K.S.swatPark && !(this.wagens || []).some(w => w.park && !w.weg)) this.wagen('swat_truck', 4, {park:[K.S.swatPark[0] - K.o[0], K.S.swatPark[1] - K.o[1]], kit:'swat'}); }});
-    if (this.waveNr === 1){ this.padOpties = null; if (this.padNodig){ this.padNodig = false; const o = this.padKeuzes(); if (o.length) this.padOpties = o; }
+    if (this.waveNr === 1){ this.padOpties = null; if (this._padDirect){ this.padOpties = [this._padDirect]; this._padDirect = null; this.padNodig = false; } else if (this.padNodig){ this.padNodig = false; const o = this.padKeuzes(); if (o.length) this.padOpties = o; }
       if (this.padOpties || !this.kaartSkip){ this.kaartToon = true; this.kaartAan = false; this.vuurt = {}; } this.kaartSkip = false; }
     if (this.waveNr === 1 && WAPEN_INTRO[this.lvlNr] && !this.introGezien(WAPEN_INTRO[this.lvlNr].w) && this.maxLvl() <= this.lvlNr){   /* v228: had je hem al (verder geweest), dan geen uitleg */ this.introW = WAPEN_INTRO[this.lvlNr].w; this.introAan = false; this.vuurt = {}; this.logboek('wapen-intro ' + this.introW); }
     (this.wq || []).forEach(e => { const f = e.f, s = (R()*4294967296) >>> 0; e.f = () => { const o2 = Math.random; Math.random = this.rngVan(s); try { return f(); } finally { Math.random = o2; } }; }); },
@@ -8941,7 +8941,11 @@ AFRAME.registerComponent('zombies', {
         tekst(x, `START AT LEVEL ${n}`, h*0.36, 34, '#ffffff'); tekst(x, L.naam + (this.maxLvl() > 1 ? `  ·  1–${this.maxLvl()} open` : ''), h*0.74, 24, '#bfe2ff'); });
       const LG = this.menuKnop.speel.parent; lab.position.set(0, 0.62, 0); LG.add(lab);   /* level kiezen: in het games-paneel */
       [['◀', -1, -0.86], ['▶', 1, 0.86]].forEach(([t, st, x0]) => { const k = bord(0.34, 0.3, (x, w, h) => { x.fillStyle = 'rgba(40,70,100,0.9)'; x.fillRect(0, 0, w, h); tekst(x, t, h*0.5, 150, '#ffffff'); });
-        k.position.set(x0, 0.62, 0); k.userData.lvlStap = st; LG.add(k); this.menuKnop['lvl' + st] = k; }); }
+        k.position.set(x0, 0.62, 0); k.userData.lvlStap = st; LG.add(k); this.menuKnop['lvl' + st] = k; });
+      { const kop = bord(1.25, 0.12, (x, w, h) => tekst(x, 'OR PLAY A SIDE MISSION FIRST', h*0.55, 30, '#ffd24a')); kop.position.set(0, 0.4, 0); LG.add(kop);   /* v274: side mission kiezen */
+        const binnen = L && L.stijl && L.stijl[0] === 'binnen', KN = {gijzel:'HOSTAGE', verdedig:'HOLD', sniper:'SNIPER', jeep:'JEEP', boot:'BOAT'};
+        Object.keys(PAD_SOORT).forEach((k, i, A) => { const uit = k === 'sniper' && binnen, b = bord(0.4, 0.2, (x, w, h) => { x.fillStyle = uit ? 'rgba(50,50,50,0.8)' : 'rgba(30,40,50,0.92)'; x.fillRect(0, 0, w, h); x.strokeStyle = uit ? '#666' : PAD_SOORT[k].kl; x.lineWidth = 8; x.strokeRect(4, 4, w - 8, h - 8); tekst(x, KN[k] || k.toUpperCase(), h*0.55, 54, uit ? '#888' : '#ffffff'); });
+          b.position.set((i - (A.length - 1)/2)*0.45, 0.24, 0); if (!uit) b.userData.zijKies = k; LG.add(b); this.menuKnop['zij' + k] = b; }); } }
     if (false && this.menuGame){ this.vrijLaad(); const L = new T.Group(); L.position.set(2.6, 0, -1.45); L.rotation.y = -1.05; g.add(L);           // LOADOUT: rechts van het menu, naar je toe gedraaid
       const kop = bord(1.5, 0.3, (x, w, h) => { tekst(x, 'GAME ' + (this.slot || 1) + ' · WEAPONS', h*0.45, 56, '#ffd24a'); tekst(x, 'what you unlocked in this game', h*0.85, 22, '#e8f2ea'); }); kop.position.set(0, 2.45, 0); L.add(kop);
       KIT_RIJEN.forEach(([w, naam], i) => { const y = 2.12 - i*0.3, l = this.kitLv(w), vrij = this.vrij[w] ?? 0, max = this.kitMax(w), kl = WAPENS[w] ? (WAPENS[w].kleur === '#ffffff' ? '#e8f2ea' : WAPENS[w].kleur) : '#5ab0ff';
@@ -9019,6 +9023,7 @@ AFRAME.registerComponent('zombies', {
       this.kit[w] = ((this.kitLv(w) - min + st + n) % n) + min; this.vrijBewaar(); this.kiesHand(this.menuHand || 'handR'); return; }
     if (u.slot){ this.wisArm = null; this.menuGame = u.slot; this.slotLaad(u.slot); this.kiesHand(this.menuHand || 'handR'); return; }
     if (u.speel){ this.wisArm = null; this.vrijLaad(); this.vrijBewaar(); this.startMet(this.menuHand || 'handR', 'lvl'); return; }
+    if (u.zijKies){ this.wisArm = null; this._padDirect = u.zijKies; this.vrijLaad(); this.vrijBewaar(); this.startMet(this.menuHand || 'handR', 'lvl'); return; }
     if (u.wis){ const n = this.slot || 1; if (this.wisArm === n){ this.wisArm = null; this.slotWis(n); this.melding('GAME ' + n + ' RESET', '#ff8a6a'); } else this.wisArm = n; this.kiesHand(this.menuHand || 'handR'); return; }
     if (u.hand) this.kiesHand(u.hand); else if (u.modus) this.startMet(this.menuHand || 'handR', u.modus);
     else if (u.lvlStap){ const M = this.maxLvl(); this.startLvl = ((Math.min(M, this.startLvl || 1) - 1 + u.lvlStap + M) % M) + 1;   /* v227: alleen levels die je al haalde */ try { localStorage.setItem(this.slotK('lvl'), String(this.startLvl)); } catch(_){} this.kiesHand(this.menuHand || 'handR'); }
