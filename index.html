@@ -170,7 +170,7 @@ const KATMOS = {   /* per wereld (= per level): mul = gebakken licht op de werel
   loods:   {mul:[0.62, 0.66, 0.86], binnenMul:[0.92, 0.9, 0.85], lucht:NACHT_LUCHT, wolk:0.03, sterren:true, licht:[0.72, 0.66], kleur:[0x8aa0d8, 0xa0b0e8], mist:[0x080c16, 24, 125], binnenMist:[0x0e1014, 16, 70], zoek:true},
   bunker:  {mul:[0.92, 0.62, 0.56], binnenMul:[0.92, 0.66, 0.6], lucht:[['0', '#1a0a0a'], ['0.45', '#3a1410'], ['0.5', '#4a2018'], ['1', '#140808']], wolk:0.3, licht:[0.62, 0.5], kleur:[0xffa090, 0xffb4a0], mist:[0x220c0a, 18, 90], binnenMist:[0x1c0a0a, 12, 60], alarm:true}};
 const BAAS_PROF = [   /* per level de baas van de laatste wave: hp in treffer-punten (lijf 0,4 · hoofd 1,4 · gewricht 0,8 · Desert Eagle/explosie 2,2) */
-  {naam:'SNIPER CAPTAIN', hp:26, schaal:1.1, aanval:['laser', 'laser', 'mg'], toren:true},   /* v203: lvl 1 · BELL TOWER: zit in de kerktoren, wisselt van galmgat */
+  {naam:'SNIPER CAPTAIN', hp:12, schaal:1.1, aanval:['laser', 'laser', 'mg'], toren:true},   /* v203: lvl 1 · BELL TOWER: zit in de kerktoren, wisselt van galmgat */
   {naam:'HEAVY GUNNER', hp:40, schaal:1.18, aanval:['mg', 'granaat', 'mg'], breach:true, escort:2},   /* v203: lvl 2 · BREACH: blaast een deur open, komt met twee schildmannen */
   {naam:'GRENADIER', hp:36, schaal:1.15, aanval:['granaat', 'mg']},
   {naam:'ROCKET MAN', hp:40, schaal:1.15, aanval:['raket', 'mg', 'raket']},
@@ -2611,7 +2611,7 @@ KWERELD.basis = (T, R, seed) => {
 </script>
 <script>
 /* ================= REGELKNOPPEN ================= */
-const VERSIE = "v289";
+const VERSIE = "v290";
 const BOOG    = 180;   // hoeveel graden breed een panorama is (links-rechts)
 const OOG     = 1.6;   // ooghoogte waarmee het plaatje is "gefotografeerd" (m)
 const STRAAL  = 30;    // afstand van de gebogen wand (m)
@@ -6972,7 +6972,8 @@ AFRAME.registerComponent('zombies', {
       const weg = g.position.clone().sub(ik).setY(0).normalize(), r = Math.random();
       S.impuls = [];
       const blast = w === 'shotgun' ? 4.2 : (w === 'pistool' && this.tierVan('pistool') >= 3) ? 2.9 : 0;   /* shotgun / Desert Eagle: knalt hem achterover */
-      if (o.ligt){ S.wacht = 0; this.s3dStop(S); S.impuls.push(['spine_03', weg.clone().multiplyScalar(0.4).setY(-0.3)], ['Head', weg.clone().multiplyScalar(0.3).setY(-0.3)]); }   /* ligt al: alleen een tik, geen animatie */
+      if (z.ai && z.ai.staat === 'toren'){ S.wacht = 0; this.s3dStop(S); z.ai.absVal = true; this.geweerWeg(z); if (z.ai.toren && z.ai.toren.beurt === z) z.ai.toren.beurt = null; this.sniperWeg && this.sniperWeg(z); const uit = weg.clone().negate(); this.RAG_P.forEach(n => S.impuls.push([n, uit.clone().multiplyScalar(/Head|spine/.test(n) ? 2.6 : 1.8).setY(/Head|spine/.test(n) ? 1.2 : 0.6)])); S.blastY = 1.6; }   /* v290: valt voorover uit het galmgat */
+      else if (o.ligt){ S.wacht = 0; this.s3dStop(S); S.impuls.push(['spine_03', weg.clone().multiplyScalar(0.4).setY(-0.3)], ['Head', weg.clone().multiplyScalar(0.3).setY(-0.3)]); }   /* ligt al: alleen een tik, geen animatie */
       else if (blast){ S.wacht = 0; this.s3dStop(S); const pp = o.p || (S.bot.spine_03 && S.bot.spine_03.getWorldPosition(new T.Vector3())); let bn = 'spine_03', bd = 9;
         if (pp) ['Head', 'spine_03', 'spine_02', 'spine_01', 'pelvis', 'upperarm_l', 'upperarm_r', 'thigh_l', 'thigh_r', 'calf_l', 'calf_r'].forEach(n => { const b = S.bot[n]; if (!b) return; const d = b.getWorldPosition(new T.Vector3()).distanceTo(pp); if (d < bd){ bd = d; bn = n; } });
         const k = blast*(0.9 + Math.random()*0.25), op = weg.clone().multiplyScalar(k);
@@ -7609,7 +7610,9 @@ AFRAME.registerComponent('zombies', {
   /* ---- zware jongen: volledig pantser, M60 op de heup, lange salvo's ---- */
   baasKomt(W){ const B = W.baasProf;
     if (B.toren){ const Tw = this.torenMaak(); if (Tw){ const z = this.soldaat(Tw.gaten[0].p.clone(), {soort:'zwaar', baas:B});
-        if (z && z.ai){ z.ai.staat = 'toren'; z.ai.toren = Tw; z.ai.tf = 'weg'; z.ai.ft = 1.2; z.ai.y0 = -60; z.ai.arcade = false; z.ai.vast = true; }
+        if (z && z.ai){ z.ai.staat = 'toren'; z.ai.toren = Tw; z.ai.tf = 'weg'; z.ai.ft = 1.2; z.ai.y0 = -60; z.ai.arcade = false; z.ai.vast = true; z.ai.gk = 0; }
+        Tw.mannen = [z]; for (let k = 1; k < Tw.gaten.length; k++){ const q = this.soldaat(Tw.gaten[k].p.clone(), {soort:'dekking', soorten:this.wave && this.wave.soorten});   /* v290: drie snipers erbij, elk een eigen galmgat */
+          if (q && q.ai){ q.vWapen = 'sniper'; q.ai.staat = 'toren'; q.ai.toren = Tw; q.ai.tf = 'weg'; q.ai.ft = 2 + k*1.3; q.ai.y0 = -60; q.ai.arcade = false; q.ai.vast = true; q.ai.gk = k; q.grp.visible = false; Tw.mannen.push(q); } }
         this.melding(B.naam + ' · BELL TOWER', '#ff3a2a'); this.knal && this.knal(1.0); return; } }
     if (B.breach && this.breachKomt(B)) return;
     if (B.heli){ const h = this.heli('apache'); if (h){ h.baas = B; h.hp = B.hp; this.baasNaam = B.naam; this.melding(B.naam + ' INCOMING', '#ff3a2a'); this.knal && this.knal(1.2); return; } }
@@ -7638,14 +7641,19 @@ AFRAME.registerComponent('zombies', {
     return {g, gaten:GAT.map(([x, y]) => ({p:q.c.clone().addScaledVector(q.t, x).addScaledVector(q.n, 1.55).setY(0), y:y + dh - 0.85}))}; },
   torenTick(z, s){ const ai = z.ai, g = z.grp, Tw = ai.toren; if (!Tw){ ai.staat = 'zwaar'; return; }
     ai.stil = true; ai.ft = (ai.ft ?? 0) - s; ai.zT = (ai.zT ?? 0) - s; g.rotation.y = Math.atan2(-g.position.x, -g.position.z);
-    if (ai.tf === 'weg'){ ai.mik = false; ai.y0 = -60;
-      if (ai.ft <= 0){ const L = Tw.gaten; let k = 0; if (L.length > 1) do { k = Math.random()*L.length|0; } while (k === ai.gk); ai.gk = k;
-        g.position.set(L[k].p.x, 0, L[k].p.z); ai.y0 = L[k].y; ai.zMax = k >= 2 ? 0.42 : 1.6; ai.zak = ai.zakDoel = ai.zMax; ai.tf = 'op'; ai.ft = 0.9; g.visible = true; } return; }   // v220: bovenste gaten: niet diep zakken (anders zie je hem door het onderste gat)
+    const L = Tw.gaten, H = L[ai.gk || 0], leeft = q => q && !q.dood && q.grp && q.grp.parent;
+    if (ai.tf === 'weg'){ ai.mik = false; ai.y0 = -60; g.visible = false;
+      if (ai.ft <= 0 && (!leeft(Tw.beurt) || Tw.beurt === z) && this.nu > (Tw.vrijT || 0)){   /* om de beurt: één tegelijk in beeld */
+        const wie = (Tw.mannen || []).filter(q => leeft(q) && q.ai.tf === 'weg' && q.ai.ft <= 0); const kies = wie.filter(q => q !== Tw.vorige); const nu = (kies.length ? kies : wie)[Math.random()*Math.max(1, (kies.length ? kies : wie).length)|0];
+        if (nu !== z) return; Tw.beurt = z;
+        g.position.set(H.p.x, 0, H.p.z); ai.y0 = H.y; ai.zMax = ai.gk >= 2 ? 0.42 : 1.6; ai.zak = ai.zakDoel = ai.zMax; ai.tf = 'op'; ai.ft = z.baas ? 0.9 : 0.5; ai.sT = 2.5; g.visible = true; } return; }
     if (ai.tf === 'op'){ ai.zakDoel = 0; ai.mik = true; if (ai.ft <= 0){ ai.tf = 'vuur'; ai.aanval = null; } return; }
-    if (ai.tf === 'vuur'){ ai.zakDoel = 0; ai.mik = true; if (this.baasVuur(z, s)){ ai.tf = 'duik'; ai.ft = 1.0; } return; }
-    if (ai.tf === 'duik'){ ai.mik = false; ai.zakDoel = ai.zMax || 1.6; if (ai.zMax < 1 && ai.zak > ai.zMax - 0.05) g.visible = false; this.baasLaser(z, false);
-      if (ai.ft <= 0){ ai.tf = 'weg'; ai.ft = (z.baas && z.baas.rage ? 0.6 : 1.2) + Math.random()*0.6;
-        if (this.lijst.filter(q => !q.dood && q !== z && q.ai).length < 3) this.lopersErbij(1); } } },   /* terwijl hij wisselt: zijn mannen komen eraan */
+    if (ai.tf === 'vuur'){ ai.zakDoel = 0; ai.mik = true;
+      if (z.baas){ if (this.baasVuur(z, s)){ ai.tf = 'duik'; ai.ft = 1.0; } return; }
+      const voor = ai.sT; this.sniperTick(z, s); if (ai.sT > voor){ ai.tf = 'duik'; ai.ft = 0.7; } return; }   /* laser + glinstering, één schot, weer weg */
+    if (ai.tf === 'duik'){ ai.mik = false; ai.zakDoel = ai.zMax || 1.6; if (ai.zMax < 1 && ai.zak > ai.zMax - 0.05) g.visible = false; if (z.baas) this.baasLaser(z, false); else this.sniperWeg(z);
+      if (ai.ft <= 0){ ai.tf = 'weg'; ai.ft = 1.5 + Math.random()*1.5; if (Tw.beurt === z){ Tw.beurt = null; Tw.vorige = z; Tw.vrijT = this.nu + 0.5 + Math.random()*0.6; }
+        if (z.baas && this.lijst.filter(q => !q.dood && q !== z && q.ai && q.ai.staat !== 'toren').length < 2) this.lopersErbij(1); } } },
   /* BREACH: een zichtbare deur vliegt eruit (rook, klap), de zware man stapt naar buiten, twee schildmannen erachter */
   breachKomt(B){ const K = this.kaartNu(), T = this.T; if (!K) return false; const hk = e => Math.atan2(Math.abs(e[0]), -e[1]);
     const L = (K.spawns || []).filter(q => q.deur && q.via && q.via.length && hk(q.p) < 0.9 && hk(q.via[0]) < 0.9 && !(q.slecht >= 2)); if (!L.length) return false;
