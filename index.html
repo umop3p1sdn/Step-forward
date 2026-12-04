@@ -2611,7 +2611,7 @@ KWERELD.basis = (T, R, seed) => {
 </script>
 <script>
 /* ================= REGELKNOPPEN ================= */
-const VERSIE = "v292";
+const VERSIE = "v293";
 const BOOG    = 180;   // hoeveel graden breed een panorama is (links-rechts)
 const OOG     = 1.6;   // ooghoogte waarmee het plaatje is "gefotografeerd" (m)
 const STRAAL  = 30;    // afstand van de gebogen wand (m)
@@ -9493,7 +9493,8 @@ AFRAME.registerComponent('zombies', {
   jeepTick(s){ const P = this.zijpad, J = P && P.jeep, T = this.T, st = this.el.components.stad, W = st && st.kaartW; if (!J || !W) return;
     J.v = Math.min(J.vmax || 6.5, J.v + s*2.2); const dz = J.v*s; J.af += dz; W.g.position.z += dz; st.extraY = 0.95 + (J.boot ? Math.sin(P.t*1.7)*0.07 : Math.sin(P.t*9)*0.012*Math.min(1, J.v/3)); if (J.boot){ J.J.rotation.x = Math.sin(P.t*1.3)*0.022 + Math.sin(P.t*0.53 + 2)*0.014; J.J.rotation.z = Math.sin(P.t*1.7 + 1)*0.028 + Math.sin(P.t*0.71)*0.022; J.R.children.forEach(o => { if (o.userData.golf) o.position.y = -0.31 + Math.sin(P.t*2 + o.position.z*0.3)*0.02; }); }
     J.wielen.forEach(w => w.rotation.x -= dz/0.42); if (!J.boot) J.J.rotation.z = Math.sin(P.t*5.3)*0.006;
-    for (const z of this.lijst){ z.grp.position.z += dz; if (z.grp.position.z > (z.dood ? 14 : 3)){ if (!z.dood) this.sniperWeg && this.sniperWeg(z); if (z.ai && z.ai.padRit) this.rijderWeg(z); } }
+    for (const z of this.lijst){ z.grp.position.z += dz; const R = z.s3d && z.s3d.rag; if (R){ R.P.forEach(q => { q.p.z += dz; q.o.z += dz; }); R.slaap = false; R.rustT = 0; }   /* v293: ragdoll-punten staan in wereld-coördinaten: ook verschuiven */
+      if (z.grp.position.z > (z.dood ? 14 : 3)){ if (!z.dood) this.sniperWeg && this.sniperWeg(z); if (z.ai && z.ai.padRit) this.rijderWeg(z); } }
     (this.los || []).forEach(l => { if (l.o) l.o.position.z += dz; }); for (const b of this.blokken || []) if (b.rit && b.geland && !b.weg){ b.g.position.z += dz*(J.boot ? 0.45 : 1); if (b.g.position.z > 6){ b.weg = true; b.g.removeFromParent(); } }   /* v265: drijft mee / ligt stil op de weg */
     if (J.boot && J.zog) J.zog.forEach(m => { m.map.offset.y += dz*0.12; });
     if (J.kaust){ J.kaust.t.value = this.nu || 0; J.kaust.bz.value = J.J.getWorldPosition(this._kv || (this._kv = new this.T.Vector3())).z; }
