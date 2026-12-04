@@ -2611,7 +2611,7 @@ KWERELD.basis = (T, R, seed) => {
 </script>
 <script>
 /* ================= REGELKNOPPEN ================= */
-const VERSIE = "v296";
+const VERSIE = "v297";
 const BOOG    = 180;   // hoeveel graden breed een panorama is (links-rechts)
 const OOG     = 1.6;   // ooghoogte waarmee het plaatje is "gefotografeerd" (m)
 const STRAAL  = 30;    // afstand van de gebogen wand (m)
@@ -3430,7 +3430,7 @@ AFRAME.registerComponent('zombies', {
   comboAan(){ return this.modus === 'lvl'; },
   wapenVrij(w){ if (this.modus !== 'lvl') return true; const m = Math.max(this.lvlNr || 1, this.maxLvl()); return w === 'pistool' || w === 'granaat' || (w === 'shotgun' && m >= 3) || (w === 'auto' && m >= 5); },
   maxLvl(n){ try { const k = 'sf_s' + (n || this.slot || 1) + '_', mx = localStorage.getItem(k + 'max'); return Math.max(1, Math.min(LEVELS.length, mx != null ? +mx : +(localStorage.getItem(k + 'lvl') || 1))); } catch(_){ return 1; } },   /* v227: hoogste level dat je in deze game haalde */
-  basisTier(w){ if (this.modus !== 'lvl') return 1; const L = this.lvlNr || 1; return w === 'pistool' ? (L >= 5 ? 3 : 1) : w === 'shotgun' ? (L >= 8 ? 3 : L >= 5 ? 2 : 1) : w === 'auto' ? (L >= 8 ? 3 : L >= 7 ? 2 : 1) : 1; },   /* vrijgespeeld = je vaste wapen */
+  basisTier(w){ if (this.modus !== 'lvl') return 1; const L = Math.max(this.lvlNr || 1, this.maxLvl ? this.maxLvl() : 1); return w === 'pistool' ? (L >= 5 ? 3 : 1) : w === 'shotgun' ? (L >= 8 ? 3 : L >= 5 ? 2 : 1) : w === 'auto' ? (L >= 8 ? 4 : L >= 7 ? 2 : 1) : 1; },   /* vrijgespeeld = je vaste wapen */
   comboBreuk(){ if (this.pt){ this.pt.ket = 0; this.pt.reeks = 0; } if (this.combo) ['pistool', 'shotgun', 'auto'].forEach(w => { const c = this.combo[w]; if (c){ c.tier = this.basisTier(w); c.n = 0; c.t = 0; c.body = 0; } }); this.uber = null; this.hudVuil = true; },   /* v289: medic geraakt: ketting en wapen-combo terug naar af (score blijft) */
   comboReset(){ this.puntReset(true); this.ult = {v:0, aan:false}; this.onder = {sh:12, rust:9, t:0, klaar:0}; this.combo = {}; ['pistool', 'shotgun', 'auto'].forEach(w => this.combo[w] = {tier:this.basisTier(w), n:0, t:0, body:0}); this.uber = null; },
   tierVan(w){ if (!this.comboAan() || !this.combo || !this.combo[w]) return 0; return this.uberNu(w) ? 3 : this.combo[w].tier; },
@@ -5469,7 +5469,7 @@ AFRAME.registerComponent('zombies', {
   eindeSpel(){
     this.logboek('GAME OVER · ' + this.staatKort());
     this.overleden = 'over'; this.doodT = 6; this.upVast = true;
-    this.bord('GAME OVER', this.modus === 'lvl' ? `LEVEL ${this.lvlNr} · WAVE ${this.waveNr}` : `WAVE ${this.waveNr}`, this.modus === 'lvl' ? 'Weapons reset — back to level 1…' : 'Weapons reset — restarting at wave 1…', '#ff3a3a', 99, 0);
+    this.bord('GAME OVER', this.modus === 'lvl' ? `LEVEL ${this.lvlNr} · WAVE ${this.waveNr}` : `WAVE ${this.waveNr}`, this.modus === 'lvl' ? 'Back to level 1 — your unlocked weapons stay' : 'Weapons reset — restarting at wave 1…', '#ff3a3a', 99, 0);
   },
   doodTick(s){
     this.doodT -= s;
