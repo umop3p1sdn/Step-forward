@@ -2611,7 +2611,7 @@ KWERELD.basis = (T, R, seed) => {
 </script>
 <script>
 /* ================= REGELKNOPPEN ================= */
-const VERSIE = "v297";
+const VERSIE = "v298";
 const BOOG    = 180;   // hoeveel graden breed een panorama is (links-rechts)
 const OOG     = 1.6;   // ooghoogte waarmee het plaatje is "gefotografeerd" (m)
 const STRAAL  = 30;    // afstand van de gebogen wand (m)
@@ -3310,7 +3310,7 @@ AFRAME.registerComponent('zombies', {
     this.logInit();
     ['handL','handR'].forEach(id => { const h = document.getElementById(id);
       h.addEventListener('thumbstickdown', () => { if (!this.gestart) return; if (id === 'handL') this.pauzeWissel(); else this.pauzeMenuWissel(); });   // links indrukken = pauze, rechts = menu
-      h.addEventListener('triggerdown', () => { if (!this.gestart){ this.menuKies(id); return; } if (this.pauzeM){ this.pauzeKies(id); return; } if (this.kaartToon){ this.kaartKlik(); return; } if (this.gepauzeerd || this.introW) return; if (this.wachtKnop){ this.doorGaan(); return; } if (id !== this.gunHand){ this.granPak(id, 'boog'); return; } this.vuurt[id] = true; this.vuur(id); });   // vrije hand: trekker = granaat met boog
+      h.addEventListener('triggerdown', () => { if (!this.gestart){ this.menuKies(id); return; } if (this.pauzeM){ this.pauzeKies(id); return; } if (this.kaartToon){ if (this.padOpties) this.padWijs(id); else this.kaartKlik(); return; } if (this.gepauzeerd || this.introW) return; if (this.wachtKnop){ this.doorGaan(); return; } if (id !== this.gunHand){ this.granPak(id, 'boog'); return; } this.vuurt[id] = true; this.vuur(id); });   // vrije hand: trekker = granaat met boog
       h.addEventListener('triggerup',   () => { this.vuurt[id] = false; if (this.gestart) this.granLos(id, 'boog'); });   // loslaten = gooien langs de boog
       ['abuttondown','bbuttondown','xbuttondown','ybuttondown'].forEach(k => h.addEventListener(k, () => { if (!this.gestart) return;
         if (!this.gepauzeerd && id !== this.gunHand && (k === 'abuttondown' || k === 'xbuttondown')){ this.ultWissel(); return; }   /* v193: onderste knop vrije hand (A/X): slow motion */
@@ -8037,7 +8037,7 @@ AFRAME.registerComponent('zombies', {
     x.textAlign = 'center'; x.font = '900 46px Trebuchet MS, sans-serif'; x.fillStyle = '#ffffff'; x.fillText('PULL TRIGGER TO CONTINUE', W/2, H - 52);
     this.wachtT.needsUpdate = true; this.wachtSinds = this.nu; this.pling && this.pling(0); },
   wachtWeg(){ this.wachtKnop = false; if (this.wachtB) this.wachtB.removeFromParent(); },
-  doorGaan(){ if (!this.wachtKnop || this.nu - (this.wachtSinds || 0) < 0.5) return; this.nieuwVrij = []; this.doorOk = true; this.wachtLevel = false; this.wachtWeg(); this.tik(); this.melding('GET READY', '#ffd24a'); },
+  doorGaan(){ if (!this.wachtKnop || this.nu - (this.wachtSinds || 0) < 0.5) return; this.logboek && this.logboek('door naar level ' + this.lvlNr); this.nieuwVrij = []; this.doorOk = true; this.wachtLevel = false; this.wachtWeg(); this.tik(); this.melding('GET READY', '#ffd24a'); },
   /* ================= PAUZE + MENU ================= */
   pauzeWissel(){ if (!this.gestart) return; if (this.pauzeM){ this.pauzeMenuWeg(); this.gepauzeerd = false; } else this.gepauzeerd = !this.gepauzeerd; this.pauzeBord(this.gepauzeerd); this.tik(); },
   pauzeMenuWissel(){ if (!this.gestart) return; if (this.pauzeM){ this.pauzeMenuWeg(); this.gepauzeerd = false; this.pauzeBord(false); } else { this.gepauzeerd = true; this.pauzeBord(false); this.pauzeMenuToon(); } this.tik(); },
@@ -9330,6 +9330,12 @@ AFRAME.registerComponent('zombies', {
       const cam = this.el.camera, ik = cam.getWorldPosition(new T.Vector3()), v = new T.Vector3(0, 0, -1).applyQuaternion(cam.getWorldQuaternion(new T.Quaternion())); v.y = 0; v.normalize();
       B.position.copy(ik).addScaledVector(v, 1.55); B.position.y = ik.y - 0.02; B.lookAt(ik.x, B.position.y, ik.z); this.sc.add(B); this.pling && this.pling(1); this.tril && this.tril(this.gunHand, 0.3, 80); this.kaartTeken(0); return; }
     const t = (performance.now() - this.kaartT0)/1000; if (t - (this.kaartTl || 0) > 0.08 || t < this.kaartTl){ this.kaartTl = t; this.kaartTeken(t); } if (t > (this.padOpties ? 25 : 9)){ if (this.padOpties) this.padKies(Math.random() < 0.5 ? 0 : 1); else this.kaartWeg(); } },
+  padWijs(id){ if (!this.padOpties || !this.kaartAan || performance.now() - this.kaartT0 < 800 || !this.straal(id)) return; const T = this.T, d = this.rc.ray.direction.clone(), r = new T.Vector3(1, 0, 0).applyQuaternion(this.el.camera.getWorldQuaternion(new T.Quaternion()));
+    this.padKies(d.dot(r) < 0 ? 0 : 1); },   /* v298: wijs naar links/rechts en trek af */
+  vangnet(){ const nu = performance.now(), dt = Math.min(0.2, (nu - (this._vnT || nu))/1000); this._vnT = nu; if (!this.gestart || this.modus !== 'lvl'){ this._vnW = this._vnK = 0; return; }
+    if (this.wachtLevel && !this.wachtKnop && !this.overleden){ if ((this._vnW = (this._vnW || 0) + dt) > 13){ this._vnW = 0; this.logboek && this.logboek('vangnet: wachtknop geforceerd (tal ' + !!this._tal + ' pauze ' + (this.pauze || 0).toFixed(1) + ')'); this._tal = null; if (this._talB) this._talB.m.visible = false; this.pauze = 0; this.wachtToon(); } } else this._vnW = 0;
+    if (this.kaartToon && !this.kaartAan){ if ((this._vnK = (this._vnK || 0) + dt) > 12){ this._vnK = 0; const st = this.el.components.stad; this.logboek && this.logboek('vangnet: kaart kwam niet (fase ' + (st && st.fase) + ' bord ' + !!(this.upBord && this.upBord.visible) + ' pad ' + JSON.stringify(this.padOpties) + ')');
+        if (this.upBord) this.upBord.visible = false; if (st && st.fase !== 'open'){ st.fase = 'op'; } } } else this._vnK = 0; },
   kaartKlik(){ if (this.padOpties) return; if (this.kaartAan && performance.now() - this.kaartT0 > 1200){ this.kaartWeg(); this.tik && this.tik(); } },
   kaartWeg(){ this.kaartToon = false; this.kaartAan = false; this.vuurt = {}; if (this.kaartB){ this.kaartB.removeFromParent(); this.kaartTx.dispose(); this.kaartB.material.dispose(); this.kaartB.geometry.dispose(); this.kaartB = null; } },
   kaartTeken(t){ const c = this.kaartC, x = c.getContext('2d'), W = c.width, H = c.height, n = LEVELS.length, cur = Math.max(1, Math.min(n, this.lvlNr || 1));
@@ -9376,7 +9382,7 @@ AFRAME.registerComponent('zombies', {
         x.font = '700 19px Trebuchet MS, sans-serif'; x.fillStyle = '#fff'; x.fillText(PAD_SOORT[PO[k]].uitleg, cx + cw/2, cy + 59); });
     x.fillStyle = 'rgba(30,28,20,0.86)'; x.fillRect(0, 0, W, 64); x.font = '900 34px Trebuchet MS, sans-serif'; x.fillStyle = '#f0e6c0'; x.textAlign = 'left'; x.textBaseline = 'middle'; x.fillText('OPERATION STEP FORWARD', 24, 33);
     x.textAlign = 'right'; x.fillStyle = '#ffcf5a'; x.fillText('MISSION ' + cur + '/' + n, W - 24, 33);
-    if (t > 1.2 || padL){ x.fillStyle = 'rgba(30,28,20,0.86)'; x.fillRect(0, H - 52, W, 52); x.font = '800 26px Trebuchet MS, sans-serif'; x.fillStyle = `rgba(255,255,255,${0.6 + 0.4*Math.sin(t*4)})`; x.textAlign = 'center'; x.fillText(padL ? (PO.length > 1 ? 'CHOOSE YOUR SIDE PATH:  PUSH THE STICK ◀ LEFT  OR  RIGHT ▶' : 'SIDE PATH:  PUSH THE STICK TO GO') : cur < n ? 'NEXT: ' + (NM[cur] || '') + '   ·   PULL TRIGGER TO START' : 'FINAL MISSION   ·   PULL TRIGGER TO START', W/2, H - 26); }
+    if (t > 1.2 || padL){ x.fillStyle = 'rgba(30,28,20,0.86)'; x.fillRect(0, H - 52, W, 52); x.font = '800 26px Trebuchet MS, sans-serif'; x.fillStyle = `rgba(255,255,255,${0.6 + 0.4*Math.sin(t*4)})`; x.textAlign = 'center'; x.fillText(padL ? (PO.length > 1 ? 'CHOOSE:  STICK ◀ ▶  OR  POINT + TRIGGER' : 'SIDE PATH:  PUSH THE STICK TO GO') : cur < n ? 'NEXT: ' + (NM[cur] || '') + '   ·   PULL TRIGGER TO START' : 'FINAL MISSION   ·   PULL TRIGGER TO START', W/2, H - 26); }
     x.strokeStyle = '#2a2418'; x.lineWidth = 10; x.strokeRect(5, 5, W - 10, H - 10); x.restore(); this.kaartTx.needsUpdate = true; },
   padKeuzes(){ const st0 = this.el.components.stad; if (st0 && st0.fase !== 'open'){ if (!this._padVoorT){ const pre = () => { const st = this.el.components.stad; if (st && st.fase !== 'open'){ this._padVoorT = setTimeout(pre, 400); return; } this._padVoorT = null; this.padVoorlaad(); }; this._padVoorT = setTimeout(pre, 400); } } else this.padVoorlaad();
     return this.padKeuzes2(); },
@@ -9386,7 +9392,7 @@ AFRAME.registerComponent('zombies', {
  const Ln = LEVELS[(this.lvlNr || 1) - 1], binnen0 = Ln && Ln.stijl && Ln.stijl[0] === 'binnen', alle = Object.keys(PAD_SOORT).filter(a => !(a === 'sniper' && binnen0)),   /* v254: sniper alleen buiten */ k = 'sf_s' + (this.slot || 1) + '_pad'; let had = []; try { had = JSON.parse(localStorage.getItem(k) || '[]'); } catch(_){}
     let vrij = alle.filter(a => !had.includes(a)); if (vrij.length < 2){ had = []; try { localStorage.setItem(k, '[]'); } catch(_){} vrij = vrij.concat(alle.filter(a => !vrij.includes(a))); }   /* alles gehad: opnieuw */
     vrij.sort(() => Math.random() - 0.5); return vrij.slice(0, 2); },
-  padKies(i){ if (!this.padOpties || !this.kaartAan || performance.now() - this.kaartT0 < 800) return; const soort = this.padOpties[Math.min(i, this.padOpties.length - 1)]; if (!soort) return;
+  padKies(i){ if (!this.padOpties || !this.kaartAan || performance.now() - this.kaartT0 < 800) return; const soort = this.padOpties[Math.min(i, this.padOpties.length - 1)]; if (!soort) return; this.logboek && this.logboek('padkeuze ' + soort);
     const k = 'sf_s' + (this.slot || 1) + '_pad'; try { const had = JSON.parse(localStorage.getItem(k) || '[]'); if (!had.includes(soort)) had.push(soort); localStorage.setItem(k, JSON.stringify(had)); } catch(_){}
     this.padOpties = null; this.kaartWeg(); this.tik && this.tik(); this.kaartSkip = true; this.logboek && this.logboek('zijpad ' + soort); this.padStart(soort); },
   padVoor(){ const T = this.T, cam = this.el.camera, ik = cam.getWorldPosition(new T.Vector3()), v = new T.Vector3(0, 0, -1).applyQuaternion(cam.getWorldQuaternion(new T.Quaternion())); v.y = 0; if (v.lengthSq() < 1e-4) v.set(0, 0, -1); v.normalize(); return {ik:ik.setY(0), v, zij:new T.Vector3(-v.z, 0, v.x)}; },
@@ -11891,7 +11897,7 @@ AFRAME.registerComponent('zombies', {
       for (const [tx, t] of this._gpuT){ if (nu - t < 45 || inT.has(tx)) continue; this._gpuT.delete(tx); tx.dispose(); nT++; }
       this._gpuVrij = (this._gpuVrij || 0) + nG; this._gpuVrijT = (this._gpuVrijT || 0) + nT;
     } catch(e){ console.warn('gpu', e); } },
-  tick(t, dt){ const t0 = performance.now(); try { this.muziekTick && this.muziekTick(); this.gpuTick(); const dt0 = dt; if (this.actie) dt = this.actieTick(dt); else if (this.ult && this.ult.aan) dt = this.ultTick(dt); this.tijdF = dt0 > 0 ? dt/dt0 : 1; this.tickEcht(t, dt);
+  tick(t, dt){ const t0 = performance.now(); try { this.muziekTick && this.muziekTick(); try { this.vangnet && this.vangnet(); } catch(e){} this.gpuTick(); const dt0 = dt; if (this.actie) dt = this.actieTick(dt); else if (this.ult && this.ult.aan) dt = this.ultTick(dt); this.tijdF = dt0 > 0 ? dt/dt0 : 1; this.tickEcht(t, dt);
       if (this.actie){ for (const q of this._zweef || []) q.sp.visible = false; if (this.mbord) this.mbord.visible = false; }
       this.meerTick(); }   /* action shot: geen tekst voor de lens */ catch(e){ this.fout(e); } if (this.gestart) this.perfTick(dt, performance.now() - t0); },   // vangnet: een fout laat de game nooit vastlopen
   fout(e){
