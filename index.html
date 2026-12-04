@@ -2611,7 +2611,7 @@ KWERELD.basis = (T, R, seed) => {
 </script>
 <script>
 /* ================= REGELKNOPPEN ================= */
-const VERSIE = "v293";
+const VERSIE = "v294";
 const BOOG    = 180;   // hoeveel graden breed een panorama is (links-rechts)
 const OOG     = 1.6;   // ooghoogte waarmee het plaatje is "gefotografeerd" (m)
 const STRAAL  = 30;    // afstand van de gebogen wand (m)
@@ -3098,7 +3098,7 @@ function maakLevels(){
   });
 }
 const LEVELS = maakLevels();
-const PAD_SOORT = {gijzel:{naam:'HOSTAGE RESCUE', uitleg:'shoot the captors, not the hostages', kl:'#ffd040'}, verdedig:{naam:'HOLD THE LINE', uitleg:'survive the rush for 30 seconds', kl:'#ff7a5a'}, sniper:{naam:'SNIPER ALLEY', uitleg:'take out 6 snipers before they get you', kl:'#7ad0ff'}, jeep:{naam:'JEEP RIDE', uitleg:'ride in the back, clear the street', kl:'#9aff7a'}, boot:{naam:'BOAT RAID', uitleg:'gunboat along the coast, hit the bunkers', kl:'#5ad0ff'}};   /* v247: zijpaden */
+const PAD_SOORT = {gijzel:{naam:'HOSTAGE RESCUE', uitleg:'shoot the captors, not the hostages', kl:'#ffd040'}, verdedig:{naam:'HOLD THE LINE', uitleg:'survive the rush for 30 seconds', kl:'#ff7a5a'}, sniper:{naam:'SNIPER ALLEY', uitleg:'take out 6 snipers before they get you', kl:'#7ad0ff'}, jeep:{naam:'JEEP RIDE', uitleg:'ride in the back, clear the street', kl:'#9aff7a'}, boot:{naam:'CHOPPER HUNT', uitleg:'on the boat: endless machine gun, grip = rockets', kl:'#5ad0ff'}};   /* v247: zijpaden */
 const WAPEN_INTRO = {3:{w:'shotgun', naam:'SHOTGUN', kant:'LEFT', kl:'#ffd040'}, 5:{w:'auto', naam:'MP5', kant:'RIGHT', kl:'#7dff7a', extra:'great against choppers'}};   /* v223 */
 // teams: formaties (x opzij, achteruit in m; 0 = teamleider vooraan), om de beurt dekken, schild voorop
 const TEAM = {wig:[[0, 0], [-1.7, 1.5], [1.7, 1.5], [-3.2, 3.0]], rij:[[0, 0], [0.3, 1.4], [-0.3, 2.8], [0.3, 4.2]],
@@ -4873,7 +4873,7 @@ AFRAME.registerComponent('zombies', {
     return (this[key] = lijst);
   },
   heli(naam, opt){
-    const K0 = this.kaartNu(); if (K0 && !K0.lucht) return null;
+    const K0 = opt && opt.vrij ? null : this.kaartNu(); if (K0 && !K0.lucht) return null;
     const st0 = this.el.components.stad, R = K0 ? this.rngVan((this.lvlNr || 1)*7919 + (this.waveNr || 1)*104729 + ((st0 && st0.i) || 0)*1299709 + (this._heliN = (this._heliN || 0) + 1)*7907) : Math.random;   /* v188: elke keer dezelfde heli */
     const sH = naam === 'apache' ? 'apache' : opt && opt.touw ? 'touw' : 'huey', plek = K0 ? this.heliPlek(sH, R) : null; if (K0 && !plek) return null;
     opt = opt || {}; const T = this.T, P = this.props[naam]; if (!P) return;
@@ -5937,6 +5937,8 @@ AFRAME.registerComponent('zombies', {
     return (m || kn).getWorldPosition(new this.T.Vector3());
   },
   onderVuur(id){                        // grip op je schiethand: masterkey (12 shells) of granaatwerper onder de automatic
+    if (this.zijpad && this.zijpad.chopper && !this.overleden){ const O = this.onder = this.onder || {sh:12, rust:9, t:0, klaar:0}; if (this.nu < O.klaar || !this.straal(id)) return; const o = this.rc.ray.origin.clone(), d = this.rc.ray.direction.clone();   /* v294: raket onder de loop */
+      O.klaar = this.nu + 0.75; this.projectiel('raket', o.clone().addScaledVector(d, 0.4), d.clone().multiplyScalar(RAKET_SNEL*1.3)); this.wapenKick(id); this.tril(id, 1, 140); this.knal(0.8); this.woesj && this.woesj(); return; }
     if (!this.comboAan() || this.wapen[this.gunHand] !== 'auto' || this.overleden) return; const t = this.tierVan('auto'); if (t < 3) return;
     const O = this.onder = this.onder || {sh:12, rust:9, t:0, klaar:0}; if (this.nu < O.klaar) return;
     if (!this.straal(id)) return; const o = this.rc.ray.origin.clone(), d = this.rc.ray.direction.clone(); O.rust = 0;
@@ -9441,6 +9443,7 @@ AFRAME.registerComponent('zombies', {
       if (P.t >= P.duur) this.padEind(); } },
   padEind(leeg){ const P = this.zijpad; if (!P || P.klaar) return; this.gzUit(); P.klaar = true; this.zijpad = null; const {ik} = this.padVoor();
     if (P.soort === 'jeep' || P.soort === 'boot') this.jeepStop(P);
+    if (P.chopper){ (this.helis || []).forEach(h => { if (h.missie && !h.kapot && !h.weg){ h.weggaan = true; h.uitBeeld = true; h.doel = new this.T.Vector3(h.g.position.x > 0 ? 40 : -40, 30, -30); } }); if (P.oud && P.oud.w && P.oud.w !== 'auto') this.kies(this.gunHand, P.oud.w); }
     if (P.soort === 'sniper'){ this.snDakWeg(); P.vij.forEach(z => { if (!z.dood){ this.sniperWeg(z); this.rijderWeg(z); z.dood = true; z.weg = true; z.grp.removeFromParent(); } }); this.sniperVeeg && this.sniperVeeg(true); const st = this.combo && this.combo.pistool, O = P.oud || {};
       if (st){ st.tier = Math.max(this.basisTier ? this.basisTier('pistool') : 1, O.tier || 1); st.t = this.nu + 3; } this.laserZien = !!O.laser; if (O.w && O.w !== 'pistool') this.kies(this.gunHand, O.w); this.hudVuil = true; }
     this.lijst.forEach(z => { if (z.dood || !z.ai) return; if (z.burger && !z.vrij){ z.dood = true; z.weg = true; z.grp.removeFromParent(); return; }   /* overgebleven vijanden trekken zich terug */
@@ -9448,7 +9451,7 @@ AFRAME.registerComponent('zombies', {
     this.hudVuil = true; if (this.speler) this.speler.hp = Math.min(SPELER_HP, this.speler.hp + 30);
     if (leeg) return;
     if (P.soort === 'gijzel'){ const n = P.totaal || P.mens.length; this.bord('SIDE PATH', P.gered === n ? 'ALL HOSTAGES SAVED!' : P.gered + '/' + n + ' HOSTAGES SAVED', (P.geraakt + (P.verloren || 0)) ? (P.geraakt + (P.verloren || 0)) + ' hostage' + ((P.geraakt + (P.verloren || 0)) > 1 ? 's' : '') + ' lost: −300 each' : '+400 per hostage', P.gered === n ? '#7dff7a' : '#ffd24a', 3.5, 0); if (P.gered === n && this.pt) this.pt.score += 500; }
-    if (P.soort === 'boot'){ const d = P.vij.filter(z => z.dood).length; this.bord('SIDE PATH', 'COAST CLEARED!', d + ' kills from the boat  ·  +500', '#7dff7a', 3.5, 0); if (this.pt) this.pt.score += 500; }
+    if (P.soort === 'boot'){ const d = P.neer || 0; this.bord('SIDE PATH', d >= 8 ? 'SKIES CLEARED!' : 'CHOPPER HUNT OVER', d + ' choppers down  ·  +500', '#7dff7a', 3.5, 0); if (this.pt) this.pt.score += 500; }
     if (P.soort === 'jeep'){ const d = P.vij.filter(z => z.dood).length; this.bord('SIDE PATH', 'STREET CLEARED!', d + ' kills on the road  ·  +500', '#7dff7a', 3.5, 0); if (this.pt) this.pt.score += 500; }
     if (P.soort === 'sniper'){ const d = P.vij.filter(z => z.dood).length; this.bord('SIDE PATH', d >= 6 ? 'ALL SNIPERS DOWN!' : d + '/6 SNIPERS DOWN', d >= 6 ? '+500 bonus' : '+150 per sniper', d >= 6 ? '#7dff7a' : '#ffd24a', 3.5, 0); if (d >= 6 && this.pt) this.pt.score += 500; }
     if (P.soort === 'verdedig'){ this.bord('SIDE PATH', 'LINE HELD!', '+600 bonus', '#7dff7a', 3.5, 0); if (this.pt) this.pt.score += 600; } },
@@ -9490,7 +9493,7 @@ AFRAME.registerComponent('zombies', {
     const wielen = []; [[-1.06, 0.3], [1.06, 0.3], [-1.06, -2.9], [1.06, -2.9]].forEach(([x, zz]) => { const wl = new T.Mesh(new T.CylinderGeometry(0.42, 0.42, 0.3, 14), zw); wl.rotation.z = Math.PI/2; wl.position.set(x, 0.42, zz); J.add(wl); wielen.push(wl); });
     this.ritBundel(R); (R.userData.dobber || []).forEach(d => this.ritBundel(d.o)); if (J.userData.zog) this.ritBundel(J); this.sc.add(J); P.jeep = {R, J, wielen, bal, dek, oud:W.g.position.clone(), oudY:st.extraY, ox, oz, RX, LEN, v:0, af:0, nT:2.5, kisten:(this.kisten || []).concat(this.tonnen || []).filter(k => !k.weg && k.g && k.g.visible)}; P.jeep.kisten.forEach(k => k.g.visible = false);   /* ammo-boxen van de plek even weg */
     W.g.position.set(-(ox + RX), 0, -oz); st.extraY = 0.95; this.melding('JEEP RIDE — HOLD ON!', '#9aff7a'); return true; },
-  jeepTick(s){ const P = this.zijpad, J = P && P.jeep, T = this.T, st = this.el.components.stad, W = st && st.kaartW; if (!J || !W) return;
+  jeepTick(s){ const P = this.zijpad, J = P && P.jeep, T = this.T, st = this.el.components.stad, W = st && st.kaartW; if (!J || !W) return; if (P.chopper) this.chopperTick(P, s);
     J.v = Math.min(J.vmax || 6.5, J.v + s*2.2); const dz = J.v*s; J.af += dz; W.g.position.z += dz; st.extraY = 0.95 + (J.boot ? Math.sin(P.t*1.7)*0.07 : Math.sin(P.t*9)*0.012*Math.min(1, J.v/3)); if (J.boot){ J.J.rotation.x = Math.sin(P.t*1.3)*0.022 + Math.sin(P.t*0.53 + 2)*0.014; J.J.rotation.z = Math.sin(P.t*1.7 + 1)*0.028 + Math.sin(P.t*0.71)*0.022; J.R.children.forEach(o => { if (o.userData.golf) o.position.y = -0.31 + Math.sin(P.t*2 + o.position.z*0.3)*0.02; }); }
     J.wielen.forEach(w => w.rotation.x -= dz/0.42); if (!J.boot) J.J.rotation.z = Math.sin(P.t*5.3)*0.006;
     for (const z of this.lijst){ z.grp.position.z += dz; const R = z.s3d && z.s3d.rag; if (R){ R.P.forEach(q => { q.p.z += dz; q.o.z += dz; }); R.slaap = false; R.rustT = 0; }   /* v293: ragdoll-punten staan in wereld-coördinaten: ook verschuiven */
@@ -9501,7 +9504,7 @@ AFRAME.registerComponent('zombies', {
     if (J.wU){ const v = J.J.getWorldPosition(this._kv || (this._kv = new this.T.Vector3())); J.wU.t.value = this.nu || 0; J.wU.bz.value = v.z; J.wU.bx.value = v.x; }
     { const t = this.nu || 0; (J.dobber || []).forEach(d => { d.o.position.y = d.y0 + Math.sin(t*d.f + d.ph)*0.07; d.o.rotation.z = Math.sin(t*d.f*0.8 + d.ph)*0.05; d.o.rotation.x = Math.sin(t*d.f*0.6 + d.ph + 1)*0.03; });
       (J.meeuwen || []).forEach(m => { const a = m.ph + t*m.w; m.g.position.set(m.c.x + Math.cos(a)*m.r, m.c.y + Math.sin(t*0.7 + m.ph)*0.4, m.c.z + Math.sin(a)*m.r); m.g.rotation.y = -a + (m.w > 0 ? Math.PI : 0); const f = Math.sin(t*7 + m.ph)*0.5; m.vl[0].rotation.z = f; m.vl[1].rotation.z = -f; }); } (this.kisten || []).forEach(k => { if (!k.weg && k.g && k.g.visible) k.g.position.z += dz; });
-    if ((J.nT -= s) <= 0 && J.af < J.LEN - 45){ J.nT = 1.3 + Math.random()*0.9; const lev = P.vij.filter(z => !z.dood).length;
+    if (!P.chopper && (J.nT -= s) <= 0 && J.af < J.LEN - 45){ J.nT = 1.3 + Math.random()*0.9; const lev = P.vij.filter(z => !z.dood).length;
       if (lev < 5){ const voor = -(J.af) - 32 - Math.random()*10, kies = Math.random(); let p = null, y0 = 0, kn = false;   /* plek in straat-coordinaten → relatief aan jou */
         const bal = J.bal.filter(b => b.z < voor + 8 && b.z > voor - 8), dk = J.dek.filter(d => d.z < voor + 10 && d.z > voor - 10);
         if (kies < 0.3 && bal.length){ const b = bal[(Math.random()*bal.length)|0]; p = [b.x, b.z]; y0 = b.y; }
@@ -9511,6 +9514,11 @@ AFRAME.registerComponent('zombies', {
         const pos = new T.Vector3(p[0], 0, p[1] + J.af);
         const z = this.soldaat(pos, {soort:'dekking', soorten:this.wave && this.wave.soorten}); if (z && z.ai){ z.ai.staat = 'padSchutter'; z.ai.vast = true; z.ai.padRit = true; z.ai.y0 = y0; z.grp.position.y = y0; z.ai.kniel = kn; z.ai.t = 1.4 + Math.random()*1.2; P.vij.push(z); } } }
     if (J.af >= J.LEN - 30) this.padEind(); },
+  chopperTick(P, s){                     // v294: altijd 2-3 choppers in de lucht; neer = na even een nieuwe
+    if (this.ammo) this.ammo.auto = this.clip('auto'); if (this.wapen[this.gunHand] !== 'auto' && !this.overleden) this.kies(this.gunHand, 'auto');
+    const H = (this.helis || []).filter(h => h.missie && !h.weg); H.forEach(h => { if (h.kapot && !h.geteld){ h.geteld = true; P.neer++; if (this.pt) this.pt.score += h.apache ? 400 : 250; } });
+    const lucht = H.filter(h => !h.kapot).length, wil = P.t < 12 ? 2 : 3;
+    if (lucht < wil && P.t < 55 && (P.hT -= s) <= 0){ const ap = (++P.apN % 4) === 0, h = this.heli(ap ? 'apache' : (Math.random() < 0.5 ? 'huey_groen' : 'huey_grijs'), {vrij:true}); P.hT = 1.2 + Math.random()*1.2; if (h){ h.missie = true; if (!ap) h.hp = 60; } } },
   schuimTex(streep){ const k = streep ? '_zogT' : '_schuimT'; if (this[k]) return this[k]; const cv = document.createElement('canvas'); cv.width = 128; cv.height = streep ? 256 : 128; const x = cv.getContext('2d');   /* v265: wit schuim met zachte randen */
     for (let i = 0; i < (streep ? 260 : 70); i++){ const px = streep ? 64 + (Math.random() - 0.5)*90*Math.random() : 64 + (Math.random() - 0.5)*100, py = Math.random()*cv.height, r = 3 + Math.random()*(streep ? 9 : 14), gr = x.createRadialGradient(px, py, 0, px, py, r);
       gr.addColorStop(0, 'rgba(255,255,255,' + (0.35 + Math.random()*0.4) + ')'); gr.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = gr; x.beginPath(); x.arc(px, py, r, 0, 6.283); x.fill(); }
@@ -9709,7 +9717,9 @@ AFRAME.registerComponent('zombies', {
       jd(0.8, 0.04, 0.8, 0, 0.97, -1.4, st); jd(0.3, 0.04, 0.04, 0, 1.0, -1.1, zw); }
     this.ritBundel(R); (R.userData.dobber || []).forEach(d => this.ritBundel(d.o)); if (J.userData.zog) this.ritBundel(J); this.sc.add(J); P.jeep = {R, J, zog:J.userData.zog, kaust:R.userData.kaust, wU:R.userData.wU, dobber:R.userData.dobber, meeuwen:R.userData.meeuwen, wielen:[], bal, dek, boot:true, vmax:5.5, oud:W.g.position.clone(), oudY:st.extraY, ox, oz, RX, LEN, v:0, af:0, nT:2.2, kisten:(this.kisten || []).concat(this.tonnen || []).filter(k => !k.weg && k.g && k.g.visible),
       rand:() => Math.random() < 0.5 ? {x:-9.8 - Math.random()*1.5, y0:1.0, kn:false} : {x:11.5 + Math.random()*3, y0:0.25, kn:Math.random() < 0.4}};
-    P.jeep.kisten.forEach(k => k.g.visible = false); W.g.position.set(-(ox + RX), 0, -oz); st.extraY = 0.95; this.melding('BOAT RAID — FIRE AT WILL!', '#5ad0ff'); return true; },
+    P.jeep.kisten.forEach(k => k.g.visible = false); W.g.position.set(-(ox + RX), 0, -oz); st.extraY = 0.95; this.melding('CHOPPER HUNT — GRIP = ROCKETS', '#5ad0ff');
+    { const J = P.jeep; P.chopper = true; J.vmax = Math.max(2.5, (J.LEN - 32)/58); J.nT = 1e9; P.hT = 1.5; P.neer = 0; P.apN = 0; P.oud = {w:this.wapen[this.gunHand]}; this.kies(this.gunHand, 'auto'); if (this.ammo) this.ammo.auto = this.clip('auto'); this.hudVuil = true; }   /* v294 */
+    return true; },
   jeepStop(P){ const J = P.jeep, st = this.el.components.stad, W = st && st.kaartW; if (!J) return; P.jeep = null; (this.blokken || []).forEach(b => { if (b.rit && !b.weg){ b.weg = true; b.g.removeFromParent(); } });
     this.lijst.forEach(z => { if (z.ai && z.ai.padRit && !z.dood) this.rijderWeg(z); }); this.lijst.filter(z => z.dood && z.ai && z.ai.padRit).forEach(z => { z.grp.removeFromParent(); z.weg = true; }); this.lijst = this.lijst.filter(z => !(z.dood && z.ai && z.ai.padRit));
     (J.kisten || []).forEach(k => { if (k.g) k.g.visible = true; }); if (W) W.g.position.copy(J.oud); if (st) st.extraY = J.oudY || 0; J.J.removeFromParent(); J.R.removeFromParent();
