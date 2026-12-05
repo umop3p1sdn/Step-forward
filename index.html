@@ -2791,7 +2791,7 @@ KWERELD.basis = (T, R, seed) => {
 </script>
 <script>
 /* ================= REGELKNOPPEN ================= */
-const VERSIE = "v327";
+const VERSIE = "v328";
 const BOOG    = 180;   // hoeveel graden breed een panorama is (links-rechts)
 const OOG     = 1.6;   // ooghoogte waarmee het plaatje is "gefotografeerd" (m)
 const STRAAL  = 30;    // afstand van de gebogen wand (m)
@@ -3641,7 +3641,9 @@ AFRAME.registerComponent('zombies', {
      1) stabiel: de richting wordt gefilterd (geen trillen) en de terugslag is veel kleiner;
      2) geweergreep: zit je steunhand vóór je schiethand, dan wijst het wapen van schiethand naar steunhand. */
   steunDicht(id){ const T = this.T, a = document.getElementById(id), b = document.getElementById(this.gunHand); if (!a || !b) return false;
-    return a.object3D.getWorldPosition(new T.Vector3()).distanceTo(b.object3D.getWorldPosition(new T.Vector3())) < 0.6; },
+    const pa = a.object3D.getWorldPosition(new T.Vector3()), pb = b.object3D.getWorldPosition(new T.Vector3()), v = pa.clone().sub(pb), l = v.length(); if (l > 0.55) return false; if (l < 0.12) return true;   /* handen tegen elkaar: pistool met twee handen */
+    const rc = b.components.raycaster; let d = null; if (rc && rc.raycaster){ rc.updateOriginDirection && rc.updateOriginDirection(); d = rc.raycaster.ray.direction.clone(); } if (!d) d = new T.Vector3(0, 0, -1).applyQuaternion(b.object3D.getWorldQuaternion(new T.Quaternion()));
+    const t = v.dot(d), zij = v.clone().addScaledVector(d, -t).length(); return t > -0.05 && zij < 0.14; },   /* v328: vrije hand onder/voor de loop = steunhand */
   steunQ(h, s, dy, dz){ const T = this.T, vrij = this.steun; if (!vrij || this.gepauzeerd || this.pauzeM || this.overleden){ this._steunD = null; this.steunGeweer = false; return null; }
     const hv = document.getElementById(vrij); if (!hv) return null;
     const Pg = h.object3D.getWorldPosition(new T.Vector3()), Qg = h.object3D.getWorldQuaternion(new T.Quaternion()), v = hv.object3D.getWorldPosition(new T.Vector3()).sub(Pg), L = v.length();
@@ -9223,7 +9225,7 @@ AFRAME.registerComponent('zombies', {
       if (v.hp < 45 && Math.random() < s*3) this.rookPluim(g.localToWorld(new T.Vector3(1.8, 1.3, 0)), 0.8, 2);
     }
     this.pvs = (this.pvs || []).filter(v => !v.weg); },
-  LO: {vrij:{pistool:[0, 40, 250], shotgun:[0, 120, 400], auto:[0, 300, 550, 800]}, att:{geen:0, reddot:100, laser:175, holo:225, acog:300, scope:450},
+  LO: {vrij:{pistool:[0, 60, 400], shotgun:[0, 200, 650], auto:[0, 450, 850, 1250]}, att:{geen:0, reddot:150, laser:300, holo:350, acog:500, scope:700},
     img:{pistool:['pistol-1', 'pistol-6', 'pistol-4'], shotgun:['shotgun-shortstock', 'shotgun-1', 'shotgun-3'], auto:['submachinegun-2', 'assaultrifle-1', 'auto3', 'auto4']},
     attNaam:{geen:'IRON SIGHTS', reddot:'RED DOT', laser:'LASER', holo:'HOLO SIGHT', acog:'ACOG 2.5x', scope:'SCOPE 4x'}, attUit:{geen:'', reddot:'-25% spread', laser:'-40% spread + laser', holo:'-35% spread, ring', acog:'2.5x zoom, -45% spread', scope:'4x zoom, -55% spread'},
     rij:[['pistool', 'HANDGUN', '#ffd24a'], ['shotgun', 'SHOTGUN', '#ff8a3a'], ['auto', 'RIFLE', '#5ab0ff']]},
