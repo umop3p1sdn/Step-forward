@@ -1,3 +1,2 @@
 art/ui/*.png — wapen-thumbnails, zelf gerenderd uit de bestaande GLB-modellen (art/wapens, CC0).
 art/geluid/radio/*.mp3 — Kenney "Voiceover Pack" (kenney.nl), CC0; radio-gefilterd (bandpass + compressie). Bron via github.com/ZeromaXHe/MyGitRepository (Godot-demo, ongewijzigde Kenney-bestanden).
-art/map/rots.jpg — zelf gegenereerd (procedurele ruis, Claude), vrij te gebruiken.
