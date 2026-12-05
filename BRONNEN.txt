@@ -1,0 +1,1 @@
+art/ui/*.png — wapen-thumbnails, zelf gerenderd uit de bestaande GLB-modellen (art/wapens, CC0).
