@@ -2684,7 +2684,7 @@ KWERELD.basis = (T, R, seed) => {
 </script>
 <script>
 /* ================= REGELKNOPPEN ================= */
-const VERSIE = "v306";
+const VERSIE = "v307";
 const BOOG    = 180;   // hoeveel graden breed een panorama is (links-rechts)
 const OOG     = 1.6;   // ooghoogte waarmee het plaatje is "gefotografeerd" (m)
 const STRAAL  = 30;    // afstand van de gebogen wand (m)
@@ -5268,7 +5268,7 @@ AFRAME.registerComponent('zombies', {
     if (W.mg) q.push({t:5, f:() => this.loper('mg')});
     for (let i=0;i<(W.apache || 0);i++) q.push(Object.assign({t:16 + i*14, geenSoldaat:true, f:() => this.heli('apache')}, beurt(4 + i*6, 35 + i*20)));
     for (let i=0;i<(W.huey || 0);i++) q.push(Object.assign({t:11 + i*15, geenSoldaat:true, f:() => this.heli('huey_groen')}, beurt(5 + i*5, 35 + i*20)));
-    if (this.modus === 'lvl' && !this.zijpad && this.kaartNu() && Math.random() < 0.55) q.push({t:5 + Math.random()*14, geenSoldaat:true, groep:true, f:() => this.groepStart()});   /* v306: soms een groep van 5 */
+    if (this.modus === 'lvl' && !this.zijpad && this.kaartNu() && Math.random() < 0.55) { const twee = (this.lvlNr || 1) >= 2 && Math.random() < Math.min(0.5, 0.2 + (this.lvlNr || 1)*0.04); q.push({t:5 + Math.random()*14, geenSoldaat:true, groep:true, f:() => this.groepStart(twee)}); }   /* v306: soms een groep van 5 */
     this.wq = q.sort((a, b) => a.t - b.t); this.wt = 0; this.waveKlaar = false;
   },
   script(K){ if (K._script) return K._script; const T = this.T, slots = [], hoek = v => Math.atan2(v[0], -v[1]);   /* vaste posten per plek, verdeeld over zones */
@@ -5913,21 +5913,24 @@ AFRAME.registerComponent('zombies', {
   // vuurteam: leider vooraan in een wig (in een gang: een rij), samen naar dezelfde dekking,
   // dan om de beurt: de ene helft geeft dekkingsvuur, de andere helft sprint naar de volgende dekking
   teamKwal(){ return (this.wave && this.wave.team) || TEAM_STD; },
-  groepStart(){ const K = this.kaartNu(); if (!K || !K.spawns || !K.spawns.length || this.zijpad || this.groepBezig()) return; const T = this.T;
-    if (this.levend() > 2 && (this._gWacht = (this._gWacht || 0) + 1) < 25){ this.wq.push({t:this.wt + 1.2, geenSoldaat:true, groep:true, f:() => this.groepStart()}); this.wq.sort((a, b) => a.t - b.t); return; } this._gWacht = 0;   /* eerst het veld bijna leeg, dan komt de groep */
-    let op = K.spawns.filter(q => !q.deur && !q.extra && q.via && q.via.length); const ver = op.filter(q => Math.hypot(q.p[0], q.p[1]) > 12); if (ver.length) op = ver;
-    let s = op.length ? op[Math.random()*op.length|0] : null;
-    if (!s){ const dv = K.spawns.filter(q => q.deur && q.via && q.via.length && !(q.deurBezet && !q.deurBezet.dood)), d = dv.length ? dv[Math.random()*dv.length|0] : K.spawns[Math.random()*K.spawns.length|0];
-      if (d.deur && d.via && d.via.length){ try { this.el.components.stad.deurOpen(d.deur); } catch(e){} const e = d.via[d.via.length - 1]; s = {p:[e[0], e[1] - 0.3], via:[]}; } else s = d; }
-    const t = {leden:[], leider:null, schild:false, rij:false, groep:true, fase:'nadering', anker:null, boundT:0, helft:0, kwal:Object.assign({}, this.teamKwal(), {bound:true, rommel:0.25}), flank:false};
-    (this.teams = this.teams || []).push(t);
-    for (let i = 0; i < 5; i++){ const z = this.spawnOp(s, {soort:'team', team:t, soorten:this.wave && this.wave.soorten}, i); if (!z || !z.ai) continue; z.ai.groep = true; z.ai.arcade = false; z.rommel = new T.Vector2((Math.random() - 0.5)*0.5, (Math.random() - 0.5)*0.5); }
-    t.leider = t.leden[0] || null; if (!t.leider){ this.teams = this.teams.filter(q => q !== t); return; }
-    this.teamAnker(t); { const L = t.leider, sp = new T.Vector3(s.p[0], 0, s.p[1]), ik = this.ikGrond(); let d = sp.clone().lerp(ik, 0.5);   /* het veld in: halverwege tussen ingang en jou, niet dichter dan 9 m */
-      const v = d.clone().sub(ik); if (v.length() < 9) d = ik.clone().addScaledVector(v.normalize(), 9); for (let k = 0; k < 8 && this.kaartVrij && !this.kaartVrij(d, 0.7); k++) d.lerp(sp, 0.18);
-      if (L.ai.plek && L.ai.plek.bezet === L) L.ai.plek.bezet = null; L.ai.plek = null; L.ai.doel = d; L.ai.staat = 'rennen'; t.anker = d.clone(); t.open = true; }
-    this.groepT = {t, leden:t.leden.slice(), age:0};
-    this.melding && this.melding('SQUAD INCOMING', '#ffb040'); try { this.stinger('contact', new T.Vector3(s.p[0], 0, s.p[1])); } catch(e){} this.logboek && this.logboek('groep van 5'); },
+  groepStart(twee){ const K = this.kaartNu(); if (!K || !K.spawns || !K.spawns.length || this.zijpad || this.groepBezig()) return; const T = this.T;
+    if (this.levend() > 2 && (this._gWacht = (this._gWacht || 0) + 1) < 25){ this.wq.push({t:this.wt + 1.2, geenSoldaat:true, groep:true, f:() => this.groepStart(twee)}); this.wq.sort((a, b) => a.t - b.t); return; } this._gWacht = 0;   /* eerst het veld bijna leeg, dan komt de groep */
+    const eind = q => q.via && q.via.length ? q.via[q.via.length - 1] : q.p, open = K.spawns.filter(q => !q.deur && !q.extra && q.via && q.via.length), deur = K.spawns.filter(q => q.deur && q.via && q.via.length && !(q.deurBezet && !q.deurBezet.dood));
+    const kies = kant => { const ok = q => !kant || eind(q)[0]*kant > 0.8; let op = open.filter(ok); const ver = op.filter(q => Math.hypot(q.p[0], q.p[1]) > 12); if (ver.length) op = ver;
+      if (op.length) return op[Math.random()*op.length|0]; const dv = deur.filter(ok); if (dv.length){ const d = dv[Math.random()*dv.length|0]; try { this.el.components.stad.deurOpen(d.deur); } catch(e){} const e = eind(d); return {p:[e[0], e[1] - 0.3], via:[]}; }
+      const rest = K.spawns.filter(ok); return rest.length ? rest[Math.random()*rest.length|0] : null; };
+    let bronnen = twee ? [kies(-1), kies(1)].filter(Boolean) : []; if (bronnen.length < 2) bronnen = [kies(0)].filter(Boolean);
+    const alle = [];
+    bronnen.forEach((s, bi) => { const t = {leden:[], leider:null, schild:false, rij:false, groep:true, fase:'nadering', anker:null, boundT:bi*2.5, helft:bi, kwal:Object.assign({}, this.teamKwal(), {bound:true, rommel:0.25}), flank:false};
+      (this.teams = this.teams || []).push(t);
+      for (let i = 0; i < 5; i++){ const z = this.spawnOp(s, {soort:'team', team:t, soorten:this.wave && this.wave.soorten}, i); if (!z || !z.ai) continue; z.ai.groep = true; z.ai.arcade = false; z.rommel = new T.Vector2((Math.random() - 0.5)*0.5, (Math.random() - 0.5)*0.5); }
+      t.leider = t.leden[0] || null; if (!t.leider){ this.teams = this.teams.filter(q => q !== t); return; }
+      this.teamAnker(t); { const L = t.leider, sp = new T.Vector3(s.p[0], 0, s.p[1]), ik = this.ikGrond(); let d = sp.clone().lerp(ik, 0.5);   /* het veld in: halverwege tussen ingang en jou, niet dichter dan 9 m */
+        const v = d.clone().sub(ik); if (v.length() < 9) d = ik.clone().addScaledVector(v.normalize(), 9); for (let k = 0; k < 8 && this.kaartVrij && !this.kaartVrij(d, 0.7); k++) d.lerp(sp, 0.18);
+        if (L.ai.plek && L.ai.plek.bezet === L) L.ai.plek.bezet = null; L.ai.plek = null; L.ai.doel = d; L.ai.staat = 'rennen'; t.anker = d.clone(); t.open = true; }
+      alle.push(...t.leden); try { this.stinger('contact', new T.Vector3(s.p[0], 0, s.p[1])); } catch(e){} });
+    if (!alle.length) return; this.groepT = {t:null, leden:alle, age:0};
+    this.melding && this.melding(bronnen.length > 1 ? 'TWO SQUADS — LEFT AND RIGHT!' : 'SQUAD INCOMING', '#ffb040'); this.logboek && this.logboek('groep: ' + bronnen.length + 'x5'); },
   groepBezig(){ const G = this.groepT; if (!G) return false; const lev = G.leden.filter(z => !z.dood && !z.weg && this.lijst.includes(z)).length; if (lev <= 1 || G.age > 75){ this.groepT = null; return false; } return true; },
   spawnTeam(n, schild){
     if (!schild && this.kaartNu() && this.arcadeAan && this.arcadeAan()){ const z = this.loper(); if (n > 1) this.lopersErbij(n - 1); return z; }
@@ -6009,7 +6012,7 @@ AFRAME.registerComponent('zombies', {
         if (!L || L.dood || !L.schild || L.team !== t){ t.fase = 'los'; t.leden.slice().forEach(z => this.losLaten(z, true)); this.teams = this.teams.filter(q => q !== t); }
         continue;
       }
-      if (t.groep && this.groepT && this.groepT.t === t) this.groepT.age += s;
+      if (t.groep && this.groepT && this.groepT._f !== this.nu && this.groepT.leden.includes(t.leider)){ this.groepT._f = this.nu; this.groepT.age += s; }
       if (t.groep) t.leden.forEach(q => { const ai = q.ai; if (!['rennen', 'volg'].includes(ai.staat)){ q._gT = 0; return; } const p = q.grp.position; if (!q._gP || p.distanceTo(q._gP) > 0.25){ q._gP = p.clone(); q._gT = 0; } else if ((q._gT = (q._gT || 0) + s) > 2.2){ q._gT = 0; ai.doel = p.clone(); ai.via = null; ai.staat = 'vrij'; ai.t = 0.2; } });   /* v306: vastgelopen groepslid: daar stoppen en schieten */
       if (!t.leider || t.leider.dood || t.leider.team !== t){ t.leider = t.leden.find(z => !z.gewond && !z.knieVast) || t.leden[0]; t.leden.sort((a, b) => (a === t.leider ? -1 : b === t.leider ? 1 : 0)); }
       if (t.leden.length === 1 && t.fase === 'contact'){ this.losLaten(t.leden[0]); this.teams = this.teams.filter(q => q !== t); continue; }
@@ -10308,7 +10311,9 @@ AFRAME.registerComponent('zombies', {
     [-0.12, 0.0].forEach(z => add(new T.BoxGeometry(0.018, 0.045, 0.022), zw, 0, sY - 0.035, z)); add(new T.CylinderGeometry(0.008, 0.008, 0.03, 8), zw, 0.028, sY, -0.05, 0).rotation.z = Math.PI/2;
     const lens = new T.Mesh(new T.CircleGeometry(0.028, 36), this.scopeMat()); lens.position.set(0, sY, 0.1155); g.add(lens);
     const oud = g.children.filter(o => o !== lens), zet = sc => { const k = 1.2/7.24, m = sc.clone(true); m.scale.setScalar(k); m.rotation.y = Math.PI/2; m.position.set(0, 0.2*k, 0.15*k); m.traverse(o => { if (o.isMesh){ o.raycast = () => {}; o.frustumCulled = false; this.gunSkin(o, true); } });   /* v276: echt model */
-      oud.forEach(o => o.removeFromParent()); g.add(m); lens.geometry.dispose(); lens.geometry = new T.CircleGeometry(0.0285, 40); lens.position.set(0, 0.875*k, 0.07*k + 0.003); };
+      oud.forEach(o => o.removeFromParent()); g.add(m); lens.geometry.dispose(); lens.geometry = new T.CircleGeometry(0.07, 48); lens.position.set(0, 0.875*k, 0.07*k + 0.02);
+      const zwM = new T.MeshBasicMaterial({color:0x101112, side:T.DoubleSide}), cup = new T.Mesh(new T.RingGeometry(0.069, 0.084, 48), zwM); cup.position.copy(lens.position); cup.position.z += 0.001; g.add(cup);
+      const trech = new T.Mesh(new T.CylinderGeometry(0.084, 0.03, 0.05, 32, 1, true), zwM); trech.rotation.x = Math.PI/2; trech.position.copy(lens.position); trech.position.z -= 0.024; g.add(trech); [cup, trech].forEach(o => { o.raycast = () => {}; o.frustumCulled = false; }); };   /* grote oogschelp */
     if (this._snGLB) zet(this._snGLB); else { (this._snW = this._snW || []).push(zet); if (!this._snLaad){ this._snLaad = 1; new T.GLTFLoader().load('art/wapens/sniperrifle-3.glb', gl => { this._snGLB = gl.scene; (this._snW || []).forEach(f => f(gl.scene)); this._snW = []; }); } }
     const voor = new T.Mesh(new T.CircleGeometry(0.031, 24), new T.MeshBasicMaterial({color:0x2a3a4a})); voor.position.set(0, sY, -0.262); voor.rotation.y = Math.PI; g.add(voor);
     return {g, vizier:0.145, lens}; },
@@ -10334,7 +10339,7 @@ AFRAME.registerComponent('zombies', {
     if (this._twee && this._twee.twee && twee) d.lerp(this._twee.d, 0.35).normalize();   /* steunhand: rustig */
     this._twee = {o:a, d, twee}; },
   scopeTick(){ const P = this.zijpad, H = this._hw && this._hw[this.gunHand]; if (!P || P.soort !== 'sniper' || !this._snG || !H || H.w !== 'scope' || !H.lens || !H.g.visible) return; const T = this.T, R = this.el.renderer;   /* v275: kijkerbeeld renderen */
-    if (!this._sRT){ this._sRT = new T.WebGLRenderTarget(512, 512); this._sCam = new T.PerspectiveCamera(5.5, 1, 0.3, 500); }
+    if (!this._sRT){ this._sRT = new T.WebGLRenderTarget(768, 768); this._sCam = new T.PerspectiveCamera(5.5, 1, 0.3, 500); }
     H.lens.material.uniforms.map.value = this._sRT.texture; if (!this.straal(this.gunHand)) return; const o = this.rc.ray.origin.clone(), d = this.rc.ray.direction.clone(), cam = this._sCam;
     cam.position.copy(o); cam.up.set(0, 1, 0).applyQuaternion(H.g.getWorldQuaternion(new T.Quaternion())); cam.lookAt(o.add(d)); cam.updateMatrixWorld();
     const oog = this.el.camera.getWorldPosition(new T.Vector3()); H.lens.updateMatrixWorld(); H.lens.worldToLocal(oog); H.lens.material.uniforms.oog.value.copy(oog);
