@@ -2791,7 +2791,7 @@ KWERELD.basis = (T, R, seed) => {
 </script>
 <script>
 /* ================= REGELKNOPPEN ================= */
-const VERSIE = "v329";
+const VERSIE = "v330";
 const BOOG    = 180;   // hoeveel graden breed een panorama is (links-rechts)
 const OOG     = 1.6;   // ooghoogte waarmee het plaatje is "gefotografeerd" (m)
 const STRAAL  = 30;    // afstand van de gebogen wand (m)
@@ -10794,8 +10794,8 @@ AFRAME.registerComponent('zombies', {
       + ' col = mix(col, vec3(0.0), max(max(dun*(1.0 - open*0.4), dik*(1.0 - open)), mil*(1.0 - open))); col = mix(col, vec3(1.0, 0.12, 0.05), r < 0.007 ? 1.0 : 0.0); col *= 1.0 - sch; gl_FragColor = linearToOutputTexel(vec4(col, 1.0)); }'}); },
   sniperRicht(){ if (!this._snG || !(this.zijpad && this.zijpad.soort === 'sniper')){ this._twee = null; return; } const T = this.T, gh = this.gunHand || 'handR', sh = gh === 'handR' ? 'handL' : 'handR', A = document.getElementById(gh), B = document.getElementById(sh); if (!A || !A.object3D) return;   /* v278 */
     const a = A.object3D.getWorldPosition(new T.Vector3()), rc = A.components.raycaster; if (rc && rc.updateOriginDirection) rc.updateOriginDirection(); const eigen = rc ? rc.raycaster.ray.direction.clone() : new T.Vector3(0, 0, -1);
-    let d = null, twee = false; if (B && B.object3D && B.object3D.visible !== false){ const b = B.object3D.getWorldPosition(new T.Vector3()), v = b.clone().sub(a), l = v.length(); if (l > 0.15 && l < 0.85){ v.normalize(); if (v.dot(eigen) > 0.5){ d = v; twee = true; } } }
-    if (!d){ const t = this.nu || 0, z = 0.018; d = eigen.clone(); const re = new T.Vector3().crossVectors(d, new T.Vector3(0, 1, 0)).normalize(), op = new T.Vector3().crossVectors(re, d).normalize(); d.addScaledVector(re, Math.sin(t*1.3)*z + Math.sin(t*3.1 + 1)*z*0.4).addScaledVector(op, Math.sin(t*1.7 + 2)*z*0.8 + Math.sin(t*2.6)*z*0.3).normalize(); }   /* één hand: de loop zwabbert */
+    let d = null, twee = false; if (B && B.object3D && B.object3D.visible !== false){ const b = B.object3D.getWorldPosition(new T.Vector3()), v = b.clone().sub(a), l = v.length(); if (this.steun === sh && l > 0.15 && l < 0.85){ v.normalize(); if (v.dot(eigen) > 0.5){ d = v; twee = true; } } }
+    if (!d){ const t = this.nu || 0, z = 0.004; d = eigen.clone(); const re = new T.Vector3().crossVectors(d, new T.Vector3(0, 1, 0)).normalize(), op = new T.Vector3().crossVectors(re, d).normalize(); d.addScaledVector(re, Math.sin(t*1.3)*z + Math.sin(t*3.1 + 1)*z*0.4).addScaledVector(op, Math.sin(t*1.7 + 2)*z*0.8 + Math.sin(t*2.6)*z*0.3).normalize(); }   /* één hand: de loop zwabbert */
     if (this._twee && this._twee.twee && twee) d.lerp(this._twee.d, 0.35).normalize();   /* steunhand: rustig */
     this._twee = {o:a, d, twee}; },
   scopeTick(){ const P = this.zijpad, H = this._hw && this._hw[this.gunHand]; if (!P || P.soort !== 'sniper' || !this._snG || !H || H.att !== 'scope' || !H.lens || !H.g.visible) return; const T = this.T, R = this.el.renderer;   /* v275: kijkerbeeld renderen */
