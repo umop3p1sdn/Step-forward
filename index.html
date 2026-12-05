@@ -2684,7 +2684,7 @@ KWERELD.basis = (T, R, seed) => {
 </script>
 <script>
 /* ================= REGELKNOPPEN ================= */
-const VERSIE = "v311";
+const VERSIE = "v312";
 const BOOG    = 180;   // hoeveel graden breed een panorama is (links-rechts)
 const OOG     = 1.6;   // ooghoogte waarmee het plaatje is "gefotografeerd" (m)
 const STRAAL  = 30;    // afstand van de gebogen wand (m)
@@ -5932,8 +5932,8 @@ AFRAME.registerComponent('zombies', {
         if (L.ai.plek && L.ai.plek.bezet === L) L.ai.plek.bezet = null; L.ai.plek = null; L.ai.doel = d; L.ai.staat = 'rennen'; t.anker = d.clone(); t.open = true; }
       alle.push(...t.leden); try { this.stinger('contact', new T.Vector3(s.p[0], 0, s.p[1])); } catch(e){} });
     if (!alle.length) return; this.groepT = {t:null, leden:alle, age:0};
-    this.melding && this.melding(bronnen.length > 1 ? 'TWO SQUADS — LEFT AND RIGHT!' : 'SQUAD INCOMING', '#ffb040'); this.logboek && this.logboek('groep: ' + bronnen.length + 'x5'); },
-  groepBezig(){ const G = this.groepT; if (!G) return false; const lev = G.leden.filter(z => !z.dood && !z.weg && this.lijst.includes(z)).length; if (lev <= 1 || G.age > 75){ this.groepT = null; return false; } return true; },
+    this.melding && this.melding(bronnen.length > 1 ? 'TWO SQUADS — LEFT AND RIGHT!' : 'SQUAD INCOMING', '#ffb040'); setTimeout(() => { const q = alle.find(z => !z.dood); if (q) this.roep(q, 'go_go_go'); }, 900); this.logboek && this.logboek('groep: ' + bronnen.length + 'x5'); },
+  groepBezig(){ const G = this.groepT; if (!G) return false; const lev = G.leden.filter(z => !z.dood && !z.weg && this.lijst.includes(z)).length; if (lev === 2 && !G.hulp){ G.hulp = true; const q = G.leden.find(z => !z.dood && !z.weg); if (q) this.roep(q, 'call_for_backup'); } if (lev <= 1 || G.age > 75){ this.groepT = null; return false; } return true; },
   spawnTeam(n, schild){
     if (!schild && this.kaartNu() && this.arcadeAan && this.arcadeAan()){ const z = this.loper(); if (n > 1) this.lopersErbij(n - 1); return z; }
     { const K = this.kaartNu(); if (K && K.spawns.length) return this.kaartTeam(n, schild, K); }
@@ -6010,7 +6010,8 @@ AFRAME.registerComponent('zombies', {
         const L = t.leider;
         if (L && !L.dood && L.schild && L.ai && L.ai.staat === 'vrij'){ L.ai.staat = 'schildStaan'; L.ai.t = 0.8; }   /* schildman blijft schildman */
         if (L && !L.dood && L.ai && L.ai.staat === 'schildStaan' && !t.uit){ t.aanT = (t.aanT || 0) + s;   /* v304: aangekomen: de rest waaiert uit naar posities */
-          if (t.aanT > 1.3){ t.uit = true; t.leden.slice(2).forEach((z, k) => { z.ai.uitKant = k % 2 ? -1 : 1; this.losLaten(z, true); }); t.leden = t.leden.slice(0, 2); this.logboek && this.logboek('swat: uitwaaieren'); } }
+          if (!t.holdG){ t.holdG = true; this.roep(L, 'hold', 0.8); }
+          if (t.aanT > 1.3){ t.uit = true; if (t.leden[2]) this.roep(t.leden[2], Math.random() < 0.5 ? 'go_go_go' : 'watch_my_back', 0.9); t.leden.slice(2).forEach((z, k) => { z.ai.uitKant = k % 2 ? -1 : 1; this.losLaten(z, true); }); t.leden = t.leden.slice(0, 2); this.logboek && this.logboek('swat: uitwaaieren'); } }
         if (!L || L.dood || !L.schild || L.team !== t){ t.fase = 'los'; t.leden.slice().forEach(z => this.losLaten(z, true)); this.teams = this.teams.filter(q => q !== t); }
         continue;
       }
@@ -6035,6 +6036,7 @@ AFRAME.registerComponent('zombies', {
       const mid = this.teamMidden(t);
       if (mid.z > FRONT_Z - 2.2 && t.open) continue;                  // al vooraan
       const lopers = klaar.filter((z, i) => i % 2 === t.helft), dekkers = klaar.filter((z, i) => i % 2 !== t.helft); t.helft ^= 1;
+      if (lopers.length) this.roep(lopers[0], Math.random() < 0.6 ? 'cover_me' : 'go_go_go', 0.85); else if (dekkers.length) this.roep(dekkers[0], 'suppressing_fire', 0.5);
       lopers.forEach(z => {             // sprint naar de volgende dekking, iets dichterbij
         const ai = z.ai, nu = ai.laag ?? 2;
         const p = !t.open && this.vrijePlek(z.grp.position.clone().add(new this.T.Vector3(0, 0, 4)), Math.max(0, nu - 1), true);
@@ -7519,6 +7521,9 @@ AFRAME.registerComponent('zombies', {
       if (kop){ nat(0, 0.32, 650, 0.8, 0.9); for (let i = 0; i < 7; i++) nat(0.04 + Math.random()*0.32, 0.04 + Math.random()*0.05, 900 + Math.random()*1800, 2.5, 0.25 + Math.random()*0.3); }   /* splash + spetters die neerkomen */
       else nat(0.005, 0.07 + Math.random()*0.07, 700 + Math.random()*900, 1.2, soort === 'lid' ? 0.35 : 0.5); });
     if (z && !kop && !z.dood && this.kreun) setTimeout(() => this.kreun(z), 140 + Math.random()*260); },
+  roep(z, naam, kans){ if (!z || z.dood || !this.snd || !this.snd['r_' + naam] || (kans != null && Math.random() > kans) || (this._roepT || 0) > this.nu) return; this._roepT = this.nu + 2.2;
+    const T = this.T, cam = this.el.camera, p = z.grp.position.clone().setY(1.6), afst = Math.max(1, p.distanceTo(cam.getWorldPosition(new T.Vector3()))), lok = p.clone(); cam.worldToLocal(lok);
+    this.sample('r_' + naam, Math.min(1, 9/afst)*0.75, {pan:Math.max(-0.8, Math.min(0.8, lok.x/Math.max(1, Math.hypot(lok.x, lok.z)))), rate:(z._stem = z._stem || 0.95 + Math.random()*0.1), dof:Math.max(2200, 7000 - afst*150)}); },
   kreun(z){                              // v280: zachte pijnkreun (opnames in art/geluid/pijn, nog aan te leveren)
     if (!z || z.dood || !this.snd || !this.snd.pijn_1 || (z._kreunT || 0) > this.nu || (this._kreunG || 0) > this.nu) return; z._kreunT = this.nu + 1.6; this._kreunG = this.nu + 0.45;
     let i, N = this._pijnN || 0; if (!N){ while (this.snd['pijn_' + (N + 1)]) N++; this._pijnN = N; } do { i = 1 + (Math.random()*N|0); } while (i === this._pijnL && N > 1); this._pijnL = i;
@@ -8405,7 +8410,8 @@ AFRAME.registerComponent('zombies', {
       for (const n of ['ppq', 'm1911', 'bersa', 'sw', 'm45', 'ppsh', 'ak', 'ar', 'm12', 'nova', 'cd', 'moss']) for (let i=1; i<=4; i++) lijst['w_' + n + '_' + i] = 'w/' + n + '_' + i + '.mp3';   /* per wapen 4 takes */
       for (const n of ['pomp_nova', 'pomp_cd', 'patroon', 'mag_in_ppq', 'slede_ppq', 'mag_uit_ppq', 'mag_uit_ar', 'mag_in_ar', 'rack_ar', 'mag_in_ak', 'rack_ak', 'cil_open', 'cil_laad', 'cil_dicht']) lijst['d_' + n] = 'w/' + n + '.mp3';
       for (const n of ['punch_heavy', 'punch_medium', 'soft_heavy']) for (let i = 0; i < 5; i++) lijst['vl_' + n + '_' + i] = 'vlees/' + n + '_00' + i + '.mp3';   /* v280: Kenney Impact Sounds (CC0) */
-      for (let i = 1; i <= 12; i++) lijst['pijn_' + i] = 'pijn/p_' + i + '.mp3';   /* v282: kreunen (Michel Baradari, CC-BY 3.0, bewerkt) */
+      for (let i = 1; i <= 12; i++) lijst['pijn_' + i] = 'pijn/p_' + i + '.mp3';
+      for (const n of ['cover_me', 'go_go_go', 'suppressing_fire', 'reloading', 'target_engaged', 'call_for_backup', 'watch_my_back', 'hold']) lijst['r_' + n] = 'radio/' + n + '.mp3';   /* v312: Kenney Voiceover Pack (CC0) */   /* v282: kreunen (Michel Baradari, CC-BY 3.0, bewerkt) */
       for (const n of ['v_pistool_1', 'v_pistool_2', 'v_smg_1', 'v_smg_2', 'v_sniper_1', 'v_sniper_2']) lijst[n] = 'w/' + n + '.mp3';
       await Promise.all(Object.entries(lijst).map(async ([k, f]) => {
         try { const b = await (await fetch('art/geluid/' + f)).arrayBuffer(); this.snd[k] = await A.decodeAudioData(b); } catch(_){} }));
