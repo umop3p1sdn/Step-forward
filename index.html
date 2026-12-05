@@ -2787,7 +2787,7 @@ KWERELD.basis = (T, R, seed) => {
 </script>
 <script>
 /* ================= REGELKNOPPEN ================= */
-const VERSIE = "v322";
+const VERSIE = "v323";
 const BOOG    = 180;   // hoeveel graden breed een panorama is (links-rechts)
 const OOG     = 1.6;   // ooghoogte waarmee het plaatje is "gefotografeerd" (m)
 const STRAAL  = 30;    // afstand van de gebogen wand (m)
@@ -3263,9 +3263,9 @@ function maakLevels(){
       team:{groot:[Math.min(4, 1 + (n/4|0)), Math.min(4, 2 + (n/5|0))], bound:n >= 2, kniel:r(0.25, 0.6), rommel:r(1.2, 0.05), tussen:+(2 + 1.5*f).toFixed(1), flank:n >= 6, breed:7.5},
       cross:[n >= 2 ? 1 : 0, n >= 8 ? 2 : 1], crossVanaf:2, truck:0.5,
       vWapens:n < 3 ? {pistool:0.45} : {pistool:r(0.32, 0.15), smg:r(0.12, 0.45)}, bazooka:n >= 5 ? r(0.05, 0.12) : 0, bazookaVanaf:n >= 5 ? Math.max(2, 7 - (n/4|0)) : 99,
-      sniper:n >= 3 ? 1 : 0, sniperVanaf:Math.max(2, 6 - (n/5|0)), zwaarVanaf:n >= 4 ? Math.max(5, 9 - (n/4|0)) : 99,
+      sniper:n >= 3 ? 1 : 0, sniperVanaf:Math.max(2, 6 - (n/5|0)), zwaarVanaf:n >= 4 ? Math.max(2, 9 - n) : 99, zwaarN:n >= 8 ? 3 : n >= 6 ? 2 : 1,
       gran:[n >= 3 ? 0.04 : 0, n >= 3 ? r(0.06, 0.11) : 0], granVanaf:n >= 3 ? Math.max(1, 5 - (n/5|0)) : 99,
-      helm:[r(0, 0.5), r(0.05, 0.8)], vest:[r(0, 0.5), r(0.05, 0.8)], schild:n >= 6 ? (n >= 14 ? 3 : 2) : 0, schildVanaf:n >= 6 ? Math.max(3, 8 - (n/4|0)) : 99, mgVanaf:n >= 7 ? Math.max(3, 7 - (n/6|0)) : 0,
+      helm:[r(0, 0.5), r(0.05, 0.8)], vest:[r(0, 0.5), r(0.05, 0.8)], schild:n >= 7 ? 3 : n >= 4 ? 2 : n >= 2 ? 1 : 0, schildVanaf:n >= 2 ? Math.max(2, 8 - n) : 99, mgVanaf:n >= 7 ? Math.max(3, 7 - (n/6|0)) : 0,
       extra:{}, kit:KITS[i]};
     if (w === 'dorp' && n >= 3) L.extra[2] = {apache:1};
     if (w === 'kruis' && n >= 4) L.extra[5] = {apache:1};
@@ -4046,7 +4046,7 @@ AFRAME.registerComponent('zombies', {
     const j = this.soorten[n].j;
     if (j.helm == null && n !== 5 && !(this.modus === 'lvl' && this.lvlNr < 3) && Math.random() < (W.helm || 0)) this.zetHelm(z);
     z.vestHard = !!j.vest && !(this.modus === 'lvl' && this.lvlNr < 8);
-    if (!z.vestHard && this.modus === 'lvl' && (this.lvlNr || 1) >= 3 && n !== 5 && !opt.baas && Math.random() < 0.15 + ((this.lvlNr || 1) - 3)*0.08){ z.vestHard = true; z.pantser = true; }   /* v300 */     // draagt hij een vest, dan houdt het kleine kalibers tegen (lvl 1: niemand)
+    if (!z.vestHard && this.modus === 'lvl' && (this.lvlNr || 1) >= 3 && n !== 5 && !opt.baas && Math.random() < 0.15 + ((this.lvlNr || 1) - 3)*0.08){ z.vestHard = true; z.pantser = true; }   /* v300 */ if (!z.pantser && !z.vestHard && this.modus === 'lvl' && (this.lvlNr || 1) >= 6 && n !== 5 && !opt.baas && Math.random() < ((this.lvlNr || 1) - 5)*0.1){ z.vestHard = true; z.pantser = true; }   /* v323: in L6-8 nog meer pantser */     // draagt hij een vest, dan houdt het kleine kalibers tegen (lvl 1: niemand)
     if (opt.schild) this.zetSchild(z); else this.zetGeweer(z);
     z.ai = {soort:opt.soort || 'dekking', staat:'rennen', doel:null, plek:null, zak:0, zakDoel:0, t:0, stil:false, mik:false, schoten:0};
     if (z.loop) { z.loop.tempo *= 1.15; }
@@ -5372,7 +5372,7 @@ AFRAME.registerComponent('zombies', {
       q.push({t:10, geenSoldaat:true, f:() => { if (this.wagen(Math.random() < 0.3 ? 'swat_truck' : 'truck', this.truckLading(), {team:true})) this.melding('TRUCK INCOMING!', '#ff5a3a'); else if (this.arcadeAan()) this.lopersErbij(4); }});
     for (let k=0; W.vracht && k<(W.vracht.n || 1); k++) q.push({t:3 + k*11, geenSoldaat:true, f:() => this.wagen('vracht_open', 0, {mgBak:W.vracht.mg, rijdt:W.vracht.rijdt, boss:W.vracht.boss})});
     { const kw = W.team || TEAM_STD; let rest = W.lopers, i = 0;                    // lopers komen per team binnen
-      const schild = W.schild || 0; for (let k=0;k<schild;k++){ q.push({t:7 + k*kw.tussen*1.2, n:3, f:() => this.spawnTeam(3, true)}); rest -= 2; }
+      const schild = W.schild || 0; for (let k=0;k<schild;k++){ { const sn = (this.lvlNr || 1) >= 7 ? 5 : (this.lvlNr || 1) >= 5 ? 4 : 3; q.push({t:7 + k*kw.tussen*1.4, n:sn, f:() => this.spawnTeam(sn, true)}); rest -= sn - 1; } }
       const binnen = this.opVoet();                      // buiten komt iedereen per truck (geen soldaten midden in beeld)
       while (rest > 0){ let n = Math.min(rest, kw.groot[0] + (Math.random()*(kw.groot[1] - kw.groot[0] + 1)|0)); if (!binnen) n = Math.max(2, n); if (rest - n === 1) n++; n = Math.min(n, Math.max(rest, 1)); rest -= n;
         const nn = n, perTruck = !binnen && nn >= 2 && !this.kaartNu();            // in de werelden: door deuren en ramen
@@ -5380,6 +5380,7 @@ AFRAME.registerComponent('zombies', {
         else q.push({t:3 + i*kw.tussen, n:nn, f:() => nn === 1 ? this.loper() : this.spawnTeam(nn)}); i++; } }
     for (let i=0;i<(W.sniper || 0);i++) q.push({t:9 + i*14, n:1, f:() => this.spawnSniper()});
     if (W.baasProf) q.push({t:5, geenSoldaat:true, f:() => this.baasKomt(W)});
+    for (let zi = 1; zi < (W.zwaar || 0); zi++) q.push({t:14 + zi*22, geenSoldaat:true, f:() => { this.spawnBij(null, {soort:'zwaar'}); this.melding('HEAVY GUNNER!', '#ff5a3a'); }});   /* v323: meer zware jongens */
     if (W.zwaar) q.push({t:14, geenSoldaat:true, f:() => { const binnen = this.opVoet(); if (binnen || !this.wagen('truck', 1, {zwaar:true})) this.spawnBij(null, {soort:'zwaar'}); this.melding('HEAVY GUNNER!', '#ff5a3a'); }});
     for (let i=0;i<(W.cross || 0);i++) q.push({t:6 + i*11 + Math.random()*5, geenSoldaat:true, f:() => this.wagen(['jeep', 'jeep_zand', 'jeep_snorkel'][Math.random()*3|0], 0, {cross:true})});
     const beurt = (na, cap) => this.arcadeAan() ? {t:999, na, cap} : {};   /* v188: in de werelden komt de heli na de N-de soldaat */
@@ -6054,7 +6055,8 @@ AFRAME.registerComponent('zombies', {
     const alle = [];
     bronnen.forEach((s, bi) => { const t = {leden:[], leider:null, schild:false, rij:false, groep:true, fase:'nadering', anker:null, boundT:bi*2.5, helft:bi, kwal:Object.assign({}, this.teamKwal(), {bound:true, rommel:0.25}), flank:false};
       (this.teams = this.teams || []).push(t);
-      for (let i = 0; i < 5; i++){ const z = this.spawnOp(s, {soort:'team', team:t, soorten:this.wave && this.wave.soorten}, i); if (!z || !z.ai) continue; z.ai.groep = true; z.ai.arcade = false; z.rommel = new T.Vector2((Math.random() - 0.5)*0.5, (Math.random() - 0.5)*0.5); }
+      const sg = (this.lvlNr || 1) >= 4 && Math.random() < Math.min(0.85, ((this.lvlNr || 1) - 3)*0.17 + 0.2);   /* v323: schilddrager voorop in de squad */
+      for (let i = 0; i < 5; i++){ const z = this.spawnOp(s, {soort:'team', team:t, soorten:this.wave && this.wave.soorten, schild:sg && i === 0}, i); if (!z || !z.ai) continue; z.ai.groep = true; z.ai.arcade = false; z.rommel = new T.Vector2((Math.random() - 0.5)*0.5, (Math.random() - 0.5)*0.5); }
       t.leider = t.leden[0] || null; if (!t.leider){ this.teams = this.teams.filter(q => q !== t); return; }
       this.teamAnker(t); { const L = t.leider, sp = new T.Vector3(s.p[0], 0, s.p[1]), ik = this.ikGrond(); let d = sp.clone().lerp(ik, 0.5);   /* het veld in: halverwege tussen ingang en jou, niet dichter dan 9 m */
         const v = d.clone().sub(ik); if (v.length() < 9) d = ik.clone().addScaledVector(v.normalize(), 9); for (let k = 0; k < 8 && this.kaartVrij && !this.kaartVrij(d, 0.7); k++) d.lerp(sp, 0.18);
@@ -8893,7 +8895,7 @@ AFRAME.registerComponent('zombies', {
     return Object.assign({wagens:[], lopers:Math.round(mix(L.lopers)), max:Math.round(mix(L.max)), raak:mix(L.raak), gran:w >= (L.granVanaf || 99) ? mix(L.gran) : 0,
       helm:mix(L.helm), vest:mix(L.vest), team:L.team,
       vWapens:Object.assign({}, L.vWapens || {}, w >= (L.bazookaVanaf || 99) ? {bazooka:L.bazooka || 0} : {}),
-      sniper:w >= (L.sniperVanaf || 99) ? (L.sniper || 0) : 0, zwaar:w >= (L.zwaarVanaf || 99) ? 1 : 0, cross:L.cross && w >= (L.crossVanaf || 99) ? Math.round(mix(L.cross)) : 0, truck:L.truck || 0, schild:w >= (L.schildVanaf || 99) ? (L.schild || 0) : 0, mg:L.mgVanaf && w >= L.mgVanaf ? 1 : 0, soorten:L.soorten}, e);
+      sniper:w >= (L.sniperVanaf || 99) ? (L.sniper || 0) : 0, zwaar:w >= (L.zwaarVanaf || 99) ? (L.zwaarN || 1) : 0, cross:L.cross && w >= (L.crossVanaf || 99) ? Math.round(mix(L.cross)) : 0, truck:L.truck || 0, schild:w >= (L.schildVanaf || 99) ? (L.schild || 0) : 0, mg:L.mgVanaf && w >= L.mgVanaf ? 1 : 0, soorten:L.soorten}, e);
   },
   /* ---- 3D-werelden: stand, spawns door deuren/om de hoek, raamschutters, muren ---- */
   kaartNu(){ const st = this.el.components.stad; return st && st.kaartNu ? st.kaartNu() : null; },
@@ -8940,7 +8942,7 @@ AFRAME.registerComponent('zombies', {
     return this.soldaat(pos || new this.T.Vector3((Math.random()-0.5)*2, 0, -24), opt); },
   kaartTeam(n, schild, K){
     const T = this.T, lv = this.lvlNr || 1; let s = this.kiesSpawn(K, false), swAuto = false;
-    if (!schild && n >= 3 && this.modus === 'lvl' && Math.random() < Math.min(0.55, 0.22 + lv*0.04)){ schild = true; swAuto = true; n = Math.max(n, 4); }   /* v304: vaker een SWAT-stack */
+    if (!schild && (n >= 3 || lv >= 3) && this.modus === 'lvl' && lv >= 2 && Math.random() < Math.min(0.6, 0.12 + lv*0.06)){ schild = true; swAuto = true; n = Math.max(n, 4); }   /* v304: vaker een SWAT-stack */
     if (schild){ const stc = this.el.components.stad, V3 = (x, z) => new T.Vector3(x, 1, z); let op = (K.spawns || []).filter(q => !q.deur && !q.extra && q.via && q.via.length && !(stc && stc.kaartSeg(V3(q.p[0], q.p[1]), V3(q.via[0][0], q.via[0][1])))); const ver = op.filter(q => Math.hypot(q.p[0], q.p[1]) > 13); if (ver.length) op = ver; if (op.length) s = op[Math.random()*op.length|0]; else { const dv = (K.spawns || []).filter(q => q.deur && !(q.deurBezet && !q.deurBezet.dood)); if (dv.length && !swAuto) s = dv[Math.random()*dv.length|0]; else if (swAuto) schild = false; } if (schild && s.deur && s.via && s.via.length){ const e = s.via[s.via.length - 1]; try { this.el.components.stad.deurOpen(s.deur); } catch(e2){} s = {p:[e[0], e[1] - 0.3], via:[]}; } }   /* stack nooit door een deur persen: ze staan net buiten */   /* stack komt via de straat, niet door een deur */
     const t = {leden:[], leider:null, schild:!!schild, rij:true, fase:'nadering', anker:null, boundT:0, helft:0, kwal:this.teamKwal(), flank:false};
     (this.teams = this.teams || []).push(t);
@@ -11108,9 +11110,12 @@ AFRAME.registerComponent('zombies', {
       g.gain.setValueAtTime(0.9, n); g.gain.exponentialRampToValueAtTime(0.001, n+0.15); o.connect(g).connect(this.uit); o.start(n); o.stop(n+0.16);
     });
   },
+  schildVoor(z){ const s = z && z.schild; if (!s || !s.visible || !s.parent || z.dood) return false; const T = this.T, g = z.grp.position, sp = s.getWorldPosition(this._svA || (this._svA = new T.Vector3())), ik = this.el.camera.getWorldPosition(this._svB || (this._svB = new T.Vector3()));   /* v323: staat het schild tussen hem en jou? */
+    const fx = sp.x - g.x, fz = sp.z - g.z, tx = ik.x - g.x, tz = ik.z - g.z, a = Math.hypot(fx, fz), b = Math.hypot(tx, tz); return a > 0.05 && b > 0.1 && (fx*tx + fz*tz)/(a*b) > 0.26; },
   raak(z, deel, p, dir, opt){
     if (z){ z.impactM = this.impactMul || 1; z.impactT = this.nu; }
-    opt = opt || {}; const wapen = opt.wapen || 'pistool'; this._bitZ = z; this._raakDeel = deel; this._raakT = this.nu;
+    opt = opt || {}; const wapen = opt.wapen || 'pistool';
+    if (z && deel !== 'schild' && !['granaat', 'raket', 'vuur', 'explosie'].includes(wapen) && this.schildVoor(z)) deel = 'schild';   /* v323: van voren dekt het schild alles, ook het hoofd */ this._bitZ = z; this._raakDeel = deel; this._raakT = this.nu;
     if (z && !z.dood && z.ai && this._schotT === this.nu && deel !== 'schild') this.comboHit(deel);
     if (deel === 'schild' && z.s3d){ this.ketst(p, dir, 14); this.klang && this.klang(0.5); if (!z.dood){ this.s3dDuw(z, p, dir, wapen === 'kanon' ? 1.6 : 0.5); z.grp.position.addScaledVector(new this.T.Vector3(dir.x, 0, dir.z).normalize(), wapen === 'kanon' ? 0.15 : 0.03); }
       z.schildHp = (z.schildHp ?? 18) - ({kanon:3, laser:3, auto:0.25, shotgun:0.12, raket:18, granaat:18}[wapen] ?? (wapen === 'pistool' && this.tierVan && this.tierVan('pistool') >= 3 ? 1.4 : 0.6));   /* v300: schild houdt hagel tegen, vangt veel automatic */ if (z.schildHp <= 0) this.schildWeg(z, dir); return; }
