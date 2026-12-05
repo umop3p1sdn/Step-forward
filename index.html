@@ -2684,7 +2684,7 @@ KWERELD.basis = (T, R, seed) => {
 </script>
 <script>
 /* ================= REGELKNOPPEN ================= */
-const VERSIE = "v309";
+const VERSIE = "v310";
 const BOOG    = 180;   // hoeveel graden breed een panorama is (links-rechts)
 const OOG     = 1.6;   // ooghoogte waarmee het plaatje is "gefotografeerd" (m)
 const STRAAL  = 30;    // afstand van de gebogen wand (m)
@@ -3490,7 +3490,7 @@ AFRAME.registerComponent('zombies', {
     const w0 = this.wapen[id] || 'pistool', t = this.tierVan(w0), w = (this.zijpad && this.zijpad.soort === 'sniper' && this._snG && id === this.gunHand) ? 'scope' : w0 + (t ? t : '') + (this.uberNu(w0) ? 'u' : ''), cur = H[id];
     if (weg){ if (cur) cur.g.visible = false; return 0; }
     const att = w !== 'scope' && ['pistool', 'shotgun', 'auto'].includes(w0) && id === this.gunHand ? this.attVan(w0) : 'geen';
-    if (!cur || cur.w !== w || cur.att !== att){ if (cur){ cur.g.removeFromParent(); if (cur.laser) cur.laser.pt.removeFromParent(); } const m = this.wapenModel(w0, w); m.g.rotation.x = -RICHT_OMLAAG*Math.PI/180; h.object3D.add(m.g); H[id] = Object.assign(m, {w, att, kick:0}); try { this.attMaak(H[id], att); if (w !== 'scope' && this.modus === 'lvl') this.tellerMaak(H[id]); } catch(e){ this.fout && this.fout(e); } }
+    if (!cur || cur.w !== w || cur.att !== att){ if (cur){ cur.g.removeFromParent(); if (cur.laser) cur.laser.pt.removeFromParent(); } const m = this.wapenModel(w0, w); m.g.rotation.x = -RICHT_OMLAAG*Math.PI/180; h.object3D.add(m.g); H[id] = Object.assign(m, {w, att, kick:0}); try { this.attMaak(H[id], att); } catch(e){ this.fout && this.fout(e); } }   /* v310: teller niet meer op het wapen */
     try { this.attTick(H[id]); this.tellerTick(H[id], w0); } catch(e){}
     const M = H[id]; M.g.visible = true; M.kick = Math.max(0, M.kick - s*7); const k = M.kick*M.kick;
     M.g.position.set(0, 0, 0); M.g.translateZ(k*0.035); M.g.rotation.x = -RICHT_OMLAAG*Math.PI/180 + k*0.16; if (M.slede) M.slede.position.z = M.sledeZ + k*0.03;
@@ -9133,7 +9133,32 @@ AFRAME.registerComponent('zombies', {
       x.textAlign = 'left'; x.textBaseline = 'middle'; x.font = '900 34px Trebuchet MS, sans-serif'; x.fillStyle = vrij ? (on ? kl : '#9aa4ac') : '#4a5258'; x.fillText(naam, 244, y + 40);
       x.font = '700 22px Trebuchet MS, sans-serif'; x.fillStyle = on ? '#ffffff' : '#7a848c'; x.fillText(vrij ? this.COMBO[w].naam[t - 1] : 'LOCKED', 244, y + 76); const at = this.attVan(w); if (vrij && at !== 'geen'){ x.fillStyle = '#9fd0ff'; x.fillText('+ ' + L.attNaam[at], 244, y + 104); } });
     this._klT.needsUpdate = true; this._klM.visible = true; this._klW = actief; this._klTot = this.nu + 2.0; },
-  keuzeTick(){ if (this._klM && this._klM.visible && this.nu > (this._klTot || 0)) this._klM.visible = false; },
+  keuzeTick(){ if (this._klM && this._klM.visible && this.nu > (this._klTot || 0)) this._klM.visible = false; this.munTick(); },
+  munTick(){ const T = this.T, w = this.wapen && this.wapen[this.gunHand || 'handR'], uit = !this.gestart || this.modus === 'test' || !this.ammo || this.loAan || this.gepauzeerd || this.kaartToon || this.wachtKnop || !['pistool', 'shotgun', 'auto'].includes(w) || (this.zijpad && (this.zijpad.soort === 'sniper' || this.zijpad.chopper));
+    if (uit){ if (this._muM) this._muM.visible = false; return; }
+    if (!this._muM){ const c = document.createElement('canvas'); c.width = 512; c.height = 230; const tx = new T.CanvasTexture(c); tx.colorSpace = T.SRGBColorSpace;
+      const m = new T.Mesh(new T.PlaneGeometry(0.3, 0.135), new T.MeshBasicMaterial({map:tx, transparent:true, depthTest:false, depthWrite:false})); m.renderOrder = 2940; m.raycast = () => {}; m.position.set(-0.4, -0.27, -0.95); m.rotation.y = 0.35; this.el.camera.add(m); this._muM = m; this._muC = c; this._muT = tx; }
+    this._muM.visible = true;
+    const a = Math.max(0, Math.floor(this.ammo[w] || 0)), cl = Math.max(1, this.clip(w)), res = w === 'pistool' || !this.reserve || this.uberNu(w) ? -1 : Math.max(0, Math.floor(this.reserve[w] || 0)), her = (w === 'pistool' ? this.herlaad : w === 'shotgun' ? this.herlaadS : this.herlaadA) > 0;
+    const sl = w + '|' + a + '|' + cl + '|' + res + '|' + her; if (sl === this._muS) return; this._muS = sl;
+    const x = this._muC.getContext('2d'), W = 512, H = 230, kl = (WAPENS[w] || WAPENS.pistool).kleur, laag = a <= Math.max(1, Math.floor(cl*0.25)); x.clearRect(0, 0, W, H);
+    x.fillStyle = 'rgba(8,11,13,0.62)'; x.beginPath(); x.roundRect ? x.roundRect(0, 0, W, H, 18) : x.rect(0, 0, W, H); x.fill();
+    x.textBaseline = 'middle'; x.textAlign = 'left'; x.font = '900 28px Trebuchet MS, sans-serif'; x.fillStyle = kl; x.fillText(this.wapenNaam ? String(this.wapenNaam(w)).toUpperCase() : w, 18, 26);
+    x.textAlign = 'right'; x.font = '900 64px monospace'; x.fillStyle = her ? '#ffb020' : laag ? '#ff4a3a' : '#ffffff'; x.fillText(String(a), W - 16, 48); x.font = '700 22px monospace'; x.fillStyle = her ? '#ffb020' : '#8a949c'; x.fillText(her ? 'RELOADING' : '/' + cl, W - 16, 92);
+    if (w === 'shotgun'){ const n = Math.min(cl, 12), bw = 26, gap = 6;   /* losse shells */
+      for (let i = 0; i < n; i++){ const sx = 18 + i*(bw + gap), sy = 100, vol = i < a;
+        if (vol){ x.fillStyle = '#c3302a'; x.fillRect(sx, sy, bw, 62); x.fillStyle = '#d9a83a'; x.fillRect(sx, sy + 62, bw, 18); x.fillStyle = 'rgba(255,255,255,0.25)'; x.fillRect(sx + 4, sy + 4, 5, 54); }
+        else { x.strokeStyle = 'rgba(255,255,255,0.22)'; x.lineWidth = 2; x.strokeRect(sx + 1, sy + 1, bw - 2, 78); } }
+      x.textAlign = 'left'; x.font = '800 30px Trebuchet MS, sans-serif'; x.fillStyle = '#cfe0d4'; x.fillText(res < 0 ? '+ ∞ shells' : '+ ' + res + ' shells', 18, 205); }
+    else { const n = Math.min(cl, 40), per = 20, bw = 9, gap = 4;   /* kogels in de clip */
+      for (let i = 0; i < n; i++){ const r = Math.floor(i/per), c = i % per, sx = 18 + c*(bw + gap), sy = 96 + r*40, vol = (n - 1 - i) < a;
+        if (vol){ x.fillStyle = '#d9a83a'; x.fillRect(sx, sy + 8, bw, 26); x.fillStyle = '#b9b9b0'; x.beginPath(); x.moveTo(sx, sy + 8); x.lineTo(sx + bw/2, sy); x.lineTo(sx + bw, sy + 8); x.fill(); }
+        else { x.strokeStyle = 'rgba(255,255,255,0.18)'; x.lineWidth = 1.5; x.strokeRect(sx + 0.5, sy + 0.5, bw - 1, 33); } }
+      const nC = res < 0 ? -1 : Math.ceil(res/cl), y0 = cl > 20 ? 178 : 150;   /* clips: reserve gedeeld door de clipgrootte */
+      if (nC < 0){ x.fillStyle = '#cfe0d4'; x.fillRect(18, y0, 22, 34); x.fillRect(22, y0 - 6, 14, 8); x.textAlign = 'left'; x.font = '900 64px Trebuchet MS, sans-serif'; x.fillStyle = '#ffd24a'; x.fillText('\u221e', 52, y0 + 12); this._muT.needsUpdate = true; return; }   /* pistool: oneindig clips */
+      for (let i = 0; i < Math.min(6, nC < 0 ? 3 : nC); i++){ const sx = 18 + i*34; x.fillStyle = nC < 0 ? '#5a646c' : '#cfe0d4'; x.fillRect(sx, y0, 22, 34); x.fillRect(sx + 4, y0 - 6, 14, 8); x.fillStyle = 'rgba(0,0,0,0.35)'; x.fillRect(sx + 4, y0 + 6, 14, 3); }
+      x.textAlign = 'left'; x.font = '800 30px Trebuchet MS, sans-serif'; x.fillStyle = '#cfe0d4'; x.fillText(nC < 0 ? '× ∞ clips' : '× ' + nC + (nC === 1 ? ' clip' : ' clips'), 18 + Math.min(6, nC < 0 ? 3 : Math.max(0, nC))*34 + 10, y0 + 17); }
+    this._muT.needsUpdate = true; },
   laan(){ const p = this.plekNu(); return (p && p.breed) || null; },        // halve breedte van een smalle gang
   zetLevelDekking(){
     (this.dekkingen || []).forEach(d => { if ((!this.mgNest || d !== this.mgNest.d) && d.g) d.g.removeFromParent(); });
