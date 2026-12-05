@@ -2684,7 +2684,7 @@ KWERELD.basis = (T, R, seed) => {
 </script>
 <script>
 /* ================= REGELKNOPPEN ================= */
-const VERSIE = "v307";
+const VERSIE = "v308";
 const BOOG    = 180;   // hoeveel graden breed een panorama is (links-rechts)
 const OOG     = 1.6;   // ooghoogte waarmee het plaatje is "gefotografeerd" (m)
 const STRAAL  = 30;    // afstand van de gebogen wand (m)
@@ -3383,7 +3383,7 @@ AFRAME.registerComponent('zombies', {
     this.logInit();
     ['handL','handR'].forEach(id => { const h = document.getElementById(id);
       h.addEventListener('thumbstickdown', () => { if (!this.gestart) return; if (id === 'handL') this.pauzeWissel(); else this.pauzeMenuWissel(); });   // links indrukken = pauze, rechts = menu
-      h.addEventListener('triggerdown', () => { if (!this.gestart){ this.menuKies(id); return; } if (this.pauzeM){ this.pauzeKies(id); return; } if (this.kaartToon){ if (this.padOpties) this.padWijs(id); else this.kaartKlik(); return; } if (this.gepauzeerd || this.introW) return; if (this.wachtKnop){ this.doorGaan(); return; } if (id !== this.gunHand){ this.granPak(id, 'boog'); return; } this.vuurt[id] = true; this.vuur(id); });   // vrije hand: trekker = granaat met boog
+      h.addEventListener('triggerdown', () => { if (!this.gestart){ this.menuKies(id); return; } if (this.pauzeM){ this.pauzeKies(id); return; } if (this.kaartToon){ if (this.padOpties) this.padWijs(id); else this.kaartKlik(); return; } if (this.gepauzeerd || this.introW) return; if (this.wachtKnop){ this.doorGaan(); return; } if (id !== this.gunHand){ this.granPak(id, 'boog'); return; } this.vuurt[id] = true; this.vuur(id); if (this.wapen[id] === 'pistool' && this.tierVan('pistool') === 2 && this.comboAan()) this._burst = {id, n:2, t:this.nu + 0.07}; });   // vrije hand: trekker = granaat met boog
       h.addEventListener('triggerup',   () => { this.vuurt[id] = false; if (this.gestart) this.granLos(id, 'boog'); });   // loslaten = gooien langs de boog
       ['abuttondown','bbuttondown','xbuttondown','ybuttondown'].forEach(k => h.addEventListener(k, () => { if (!this.gestart) return;
         if (!this.gepauzeerd && id !== this.gunHand && (k === 'abuttondown' || k === 'xbuttondown')){ this.ultWissel(); return; }   /* v193: onderste knop vrije hand (A/X): slow motion */
@@ -3497,7 +3497,7 @@ AFRAME.registerComponent('zombies', {
   WAPEN_GLB: {pistool1:{f:'pistol-1', len:0.2, greep:0.2, hoog:0.32}, pistool2:{f:'pistol-6', len:0.24, greep:0.2, hoog:0.32}, pistool3:{f:'pistol-4', len:0.25, greep:0.2, hoog:0.44},
     shotgun1:{f:'shotgun-shortstock', len:0.62, greep:0.16, hoog:0.32}, shotgun2:{f:'shotgun-1', len:0.82, greep:0.3, hoog:0.3}, shotgun3:{f:'shotgun-3', len:0.8, greep:0.3, hoog:0.3},
     auto1:{f:'submachinegun-2', len:0.38, greep:0.36, hoog:0.3}, auto2:{f:'assaultrifle-1', len:0.64, greep:0.34, hoog:0.3}, auto3:{f:'assaultrifle-1', len:0.64, greep:0.34, hoog:0.3}, auto4:{f:'assaultrifle-1', len:0.64, greep:0.34, hoog:0.3}},
-  COMBO: {pistool:{naam:['PISTOL', 'AUTO PISTOL', 'DESERT EAGLE'], stat:[0, 4, 6], clip:[17, 33, 12], auto:[false, true, false]},
+  COMBO: {pistool:{naam:['PISTOL', 'BURST PISTOL', 'DESERT EAGLE'], stat:[0, 4, 6], clip:[17, 30, 12], auto:[false, false, false]},
           shotgun:{naam:['PUMP SHOTGUN', 'DOUBLE TAP SHOTGUN', 'SEMI AUTO SHOTGUN'], stat:[0, 1, 5], clip:[6, 2, 8], auto:[false, false, false]},   /* v235: lvl 2 dubbelloops, lvl 3 de oude heavy */
           auto:{naam:['MP5', 'ASSAULT RIFLE', 'MASTERKEY', 'GRENADE LAUNCHER'], stat:[0, 5, 5, 5], clip:[30, 30, 30, 30], auto:[true, true, true, true]}},
   comboAan(){ return this.modus === 'lvl'; },
@@ -10767,6 +10767,7 @@ AFRAME.registerComponent('zombies', {
   },
   wapenUpdate(s){
     this.nu += s;
+    { const B = this._burst; if (B){ const w = this.wapen[B.id === 'muis' ? (this.gunHand || 'handR') : B.id]; if (w !== 'pistool' || this.tierVan('pistool') !== 2){ this._burst = null; } else if (this.nu >= B.t){ const v = this._schotT; this.vuur(B.id); B.t = this.nu + 0.075; if (this._schotT !== v) B.n--; if (B.n <= 0 || (B.p = (B.p || 0) + 1) > 8) this._burst = null; } } }   /* v308: burst */
     ['handL','handR','muis'].forEach(id => { if (this.vuurt[id] && this.isAuto(this.wapen[id === 'muis' ? (this.gunHand || 'handR') : id])) this.vuur(id); });
     this.projectielTick(s); this.granTick(s); this.schildTick(s); this.zichtRedding(s); this.muurDuw(); this.liftTick(s); this.comboTick(s); this.kistTick(s); this.comboBalk(s); this.valWegTick(s); this.plakTick(s); this.puntTick(s); this.tonTick(s); this.vuurTick(s); this.vliegTick(s); this.bomTick(s); this.effectTick(s); this.blokTick(s);
   },
