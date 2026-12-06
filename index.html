@@ -2791,7 +2791,7 @@ KWERELD.basis = (T, R, seed) => {
 </script>
 <script>
 /* ================= REGELKNOPPEN ================= */
-const VERSIE = "v340";
+const VERSIE = "v341";
 const BOOG    = 180;   // hoeveel graden breed een panorama is (links-rechts)
 const OOG     = 1.6;   // ooghoogte waarmee het plaatje is "gefotografeerd" (m)
 const STRAAL  = 30;    // afstand van de gebogen wand (m)
@@ -10302,8 +10302,8 @@ AFRAME.registerComponent('zombies', {
   jeepAchteruit(aan){ const r = document.getElementById('rig'); if (r) r.object3D.rotation.y = aan ? Math.PI : 0; this._achter = !!aan; },   /* v338: in de jeep kijk je naar achteren */
   milModel(soort, klOver){ const T = this.T, g = new T.Group(), ph = (c, sh) => new T.MeshPhongMaterial({color:c, specular:0x2a2a2a, shininess:sh || 14}), D = {
       humvee:{L:4.6, W:2.2, wr:0.47, as:[-1.65, 1.65], kl:0xc8ab7a, romp:[0.55, 1.15], kap:[-2.3, -0.75, 1.3], cab:[-0.8, 1.7, 1.95], achter:null, koepelZ:0.35, hp:50, naam:'HUMVEE'},
-      matv:{L:6.2, W:2.5, wr:0.6, as:[-2.0, 1.9], kl:0x58623e, romp:[0.75, 1.45], kap:[-3.1, -1.35, 1.62], cab:[-1.4, 1.45, 2.45], achter:[1.45, 3.1, 2.15], koepelZ:0.1, hp:100, naam:'M-ATV'},
-      mrap:{L:5.9, W:2.6, wr:0.6, as:[-1.85, 2.0], kl:0xc4a674, romp:[0.8, 1.55], kap:[-2.95, -1.95, 1.75], cab:[-1.95, 2.95, 2.65], achter:null, koepelZ:-0.55, hp:105, naam:'COUGAR MRAP'}}[soort], d = D;
+      matv:{L:6.2, W:2.5, wr:0.6, as:[-2.0, 1.9], kl:0x5f6a42, romp:[0.75, 1.45], kap:[-3.1, -1.35, 1.75], cab:[-1.4, 1.45, 2.45], achter:[1.45, 3.1, 2.15], koepelZ:0.1, hp:100, naam:'M-ATV', foto:'matv'},
+      mrap:{L:5.9, W:2.6, wr:0.6, as:[-1.85, 2.0], kl:0xb0a184, romp:[0.8, 1.55], kap:[-2.95, -1.95, 1.95], cab:[-1.95, 2.95, 2.65], achter:null, koepelZ:-0.55, hp:105, naam:'COUGAR MRAP', foto:'mrap'}}[soort], d = D;
     const lak = ph(klOver ?? d.kl, 12), donker = ph(0x1c1d1e, 20), glas = ph(0x26323c, 90), band = ph(0x141414, 6), velg = ph(new T.Color(d.kl).multiplyScalar(0.8).getHex(), 10), lamp = new T.MeshBasicMaterial({color:0xfff0c0}), oranje = new T.MeshBasicMaterial({color:0xffa030});
     const doos = (w, h, l, x, y, z, m, p) => { const o = new T.Mesh(new T.BoxGeometry(w, h, l), m); o.position.set(x, y, z); (p || g).add(o); return o; }, W = d.W, hw = W/2;
     doos(W*0.8, 0.35, d.L*0.8, 0, d.wr*0.9, 0, donker);                                                                  /* chassis */
@@ -10312,11 +10312,15 @@ AFRAME.registerComponent('zombies', {
     { const [z0, z1, top] = d.kap, l = z1 - z0; doos(W*0.96, top - d.romp[1], l, 0, (top + d.romp[1])/2, (z0 + z1)/2, lak); const sch = doos(W*0.96, 0.05, 0.5, 0, top - 0.06, z0 + 0.22, lak); sch.rotation.x = 0.35; }   /* motorkap */
     { const [z0, z1, top] = d.cab, l = z1 - z0, h = top - d.romp[1]; doos(W*0.94, h, l, 0, (top + d.romp[1])/2, (z0 + z1)/2, lak); doos(W*0.98, 0.07, l + 0.05, 0, top + 0.03, (z0 + z1)/2, lak);   /* cabine + dak */
       const ruit = (bw, bh, x, y, z, ry) => { const r = new T.Mesh(new T.PlaneGeometry(bw, bh), glas); r.position.set(x, y, z); r.rotation.y = ry; g.add(r); return r; }, ry = d.romp[1] + h*0.62;
-      [-1, 1].forEach(k => ruit(W*0.4, h*0.42, k*W*0.22, ry, z0 - 0.012, Math.PI));                                    /* voorruiten (twee dikke panelen) */
-      doos(0.06, h*0.5, 0.06, 0, ry, z0 - 0.02, donker);
+      if (!d.foto){ [-1, 1].forEach(k => ruit(W*0.4, h*0.42, k*W*0.22, ry, z0 - 0.012, Math.PI));                                    /* voorruiten (twee dikke panelen) */
+      doos(0.06, h*0.5, 0.06, 0, ry, z0 - 0.02, donker); }
       const n = soort === 'mrap' ? 4 : 2; for (let i = 0; i < n; i++){ const zz = z0 + (i + 0.5)*l/n; [-1, 1].forEach(k => ruit(Math.min(0.75, l/n*0.6), h*0.36, k*(W*0.47 + 0.012), ry + 0.04, zz, k*Math.PI/2)); } }
     if (d.achter){ const [z0, z1, top] = d.achter; doos(W*0.92, top - d.romp[1], z1 - z0, 0, (top + d.romp[1])/2, (z0 + z1)/2, lak); }
-    { const z0 = d.kap[0], gy = (d.romp[0] + d.kap[2])/2; doos(W*0.62, d.kap[2] - d.romp[0] - 0.15, 0.06, 0, gy, z0 - 0.03, donker);   /* grille met lamellen */
+    if (d.foto){ const tm = this._milTex = this._milTex || {}, mat = n => tm[n] || (tm[n] = (() => { const t = new T.TextureLoader().load('art/autos/mil/' + n + '.jpg'); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; return new T.MeshLambertMaterial({map:t}); })());   /* v341: voorkant uit foto */
+      const vlak = (n, w, y0, y1, z) => { const o = new T.Mesh(new T.PlaneGeometry(w, y1 - y0), mat(n)); o.position.set(0, (y0 + y1)/2, z - 0.015); o.rotation.y = Math.PI; g.add(o); return o; };
+      vlak(d.foto + '_onder', W, d.romp[0] - 0.12, d.kap[2], d.kap[0]); vlak(d.foto + '_boven', W*0.94, d.kap[2], d.cab[2], d.cab[0]);
+      [-1, 1].forEach(k => doos(0.06, 0.24, 0.16, k*(hw + 0.1), d.cab[2] - 0.35, d.cab[0] + 0.1, donker)); }
+    else { const z0 = d.kap[0], gy = (d.romp[0] + d.kap[2])/2; doos(W*0.62, d.kap[2] - d.romp[0] - 0.15, 0.06, 0, gy, z0 - 0.03, donker);   /* grille met lamellen */
       for (let i = 0; i < 7; i++) doos(0.035, d.kap[2] - d.romp[0] - 0.22, 0.03, -W*0.27 + i*W*0.09, gy, z0 - 0.07, lak);
       [-1, 1].forEach(k => { doos(0.2, 0.14, 0.04, k*W*0.4, d.romp[1] - 0.02, z0 - 0.04, lamp); doos(0.12, 0.06, 0.04, k*W*0.4, d.romp[1] + 0.12, z0 - 0.04, oranje); });
       doos(W + 0.1, 0.16, 0.18, 0, d.romp[0] - 0.02, z0 - 0.08, donker);                                                 /* bumper */

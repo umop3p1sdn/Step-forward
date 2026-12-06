@@ -2,3 +2,4 @@ art/ui/*.png — wapen-thumbnails, zelf gerenderd uit de bestaande GLB-modellen 
 art/geluid/radio/*.mp3 — Kenney "Voiceover Pack" (kenney.nl), CC0; radio-gefilterd (bandpass + compressie). Bron via github.com/ZeromaXHe/MyGitRepository (Godot-demo, ongewijzigde Kenney-bestanden).
 
 RPG-7 introplaatje (art/ui/rpg7.png): uitgesneden uit een foto die Sjoerd aanleverde (dec 2026).
+Voorkanten M-ATV en MRAP (art/autos/mil/*.jpg): uitgesneden uit foto's die Sjoerd aanleverde (dec 2026); logo en politielampjes verwijderd.
