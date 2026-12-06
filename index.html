@@ -2791,7 +2791,7 @@ KWERELD.basis = (T, R, seed) => {
 </script>
 <script>
 /* ================= REGELKNOPPEN ================= */
-const VERSIE = "v342";
+const VERSIE = "v343";
 const BOOG    = 180;   // hoeveel graden breed een panorama is (links-rechts)
 const OOG     = 1.6;   // ooghoogte waarmee het plaatje is "gefotografeerd" (m)
 const STRAAL  = 30;    // afstand van de gebogen wand (m)
@@ -10260,7 +10260,7 @@ AFRAME.registerComponent('zombies', {
     const wielen = []; [[-1.06, 0.3], [1.06, 0.3], [-1.06, -2.9], [1.06, -2.9]].forEach(([x, zz]) => { const wl = new T.Mesh(new T.CylinderGeometry(0.42, 0.42, 0.3, 14), zw); wl.rotation.z = Math.PI/2; wl.position.set(x, 0.42, zz); J.add(wl); wielen.push(wl); });
     this.ritBundel(R); (R.userData.dobber || []).forEach(d => this.ritBundel(d.o)); if (J.userData.zog) this.ritBundel(J); this.sc.add(J); P.jeep = {R, J, wielen, bal, dek, oud:W.g.position.clone(), oudY:st.extraY, ox, oz, RX, LEN:260, PER:LEN, v:0, af:0, nT:2.5, kisten:(this.kisten || []).concat(this.tonnen || []).filter(k => !k.weg && k.g && k.g.visible)}; P.jeep.kisten.forEach(k => k.g.visible = false);   /* ammo-boxen van de plek even weg */
     W.g.position.set(-(ox + RX), 0, -oz); st.extraY = 0.95; this.melding('CAR CHASE — THEY ARE BEHIND YOU!', '#9aff7a');
-    P.chase = true; P.mil = true; P.autos = []; P.cT = 6; P.wrak = 0; P.jeep.nT = 1e9; this.kies(this.gunHand, 'auto'); this._rpg = {geladen:true, klaar:0}; P.jeep.J.rotation.y = Math.PI; P.jeep.kopie = this.ritLus(R, LEN, W.g); this.jeepAchteruit(true); this.el.camera.updateMatrixWorld(true); this.rpgIntro('STOP THE ARMORED VEHICLES', '#9aff7a', 'CAR CHASE'); return true; },   /* v295 */
+    P.chase = true; P.mil = true; P.autos = []; P.cT = 6; P.wrak = 0; P.jeep.nT = 1e9; this.kies(this.gunHand, 'auto'); this._rpg = {geladen:true, klaar:0}; P.jeep.kopie = this.ritLus(R, LEN, W.g); this.jeepAchteruit(true); this.el.camera.updateMatrixWorld(true); this.rpgIntro('STOP THE ARMORED VEHICLES', '#9aff7a', 'CAR CHASE'); return true; },   /* v295 */
   jeepTick(s){ const P = this.zijpad, J = P && P.jeep, T = this.T, st = this.el.components.stad, W = st && st.kaartW; if (!J || !W) return; if (P.chopper) this.chopperTick(P, s); if (P.chase) this.chaseTick(P, s);
     J.v = Math.min(J.vmax || 6.5, J.v + s*2.2); const dz = J.v*s; J.af += dz; W.g.position.z += dz; if (J.PER && (J.lus = (J.lus || 0) + dz) >= J.PER){ J.lus -= J.PER; W.g.position.z -= J.PER; }   /* v342: straat loopt rond */ if (J.kopie && J.kopie[2]) J.kopie[2].visible = (J.lus || 0) > 60; st.extraY = 0.95 + (J.boot ? Math.sin(P.t*1.7)*0.07 : Math.sin(P.t*9)*0.012*Math.min(1, J.v/3)); if (J.boot){ J.J.rotation.x = Math.sin(P.t*1.3)*0.022 + Math.sin(P.t*0.53 + 2)*0.014; J.J.rotation.z = Math.sin(P.t*1.7 + 1)*0.028 + Math.sin(P.t*0.71)*0.022; J.R.children.forEach(o => { if (o.userData.golf) o.position.y = -0.31 + Math.sin(P.t*2 + o.position.z*0.3)*0.02; }); }
     J.wielen.forEach(w => w.rotation.x -= dz/0.42); if (!J.boot) J.J.rotation.z = Math.sin(P.t*5.3)*0.006;
