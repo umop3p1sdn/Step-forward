@@ -2791,7 +2791,7 @@ KWERELD.basis = (T, R, seed) => {
 </script>
 <script>
 /* ================= REGELKNOPPEN ================= */
-const VERSIE = "v339";
+const VERSIE = "v340";
 const BOOG    = 180;   // hoeveel graden breed een panorama is (links-rechts)
 const OOG     = 1.6;   // ooghoogte waarmee het plaatje is "gefotografeerd" (m)
 const STRAAL  = 30;    // afstand van de gebogen wand (m)
@@ -7101,6 +7101,7 @@ AFRAME.registerComponent('zombies', {
     const KIT = z._kit = this.kitVoor(z); if (KIT && (KIT.dun || KIT.breed)){ const f = KIT.dun || KIT.breed; m.scale.x *= f; m.scale.z *= f; }   /* SWAT dunner, zware jongens breder */
     m.traverse(o => { if (o.isSkinnedMesh) o.material = B.nieuw ? this.s3dNieuwMat(o, z.n, KIT) : (kl || (o.userData.joint ? B.naad : (B.stoffen[kit] || B.stof))); });
     const bot = {}; m.traverse(o => { if (o.isBone) bot[o.name] = o; });
+    m.visible = false; S0.toonN = 2;   /* v340 */
     const S = z.s3d = Object.assign(S0, {m, bot, mixer:new T.AnimationMixer(m), acts:{}, benen:null, boven:null, yaw:0, vorige:z.grp.position.clone(), snel:0, kick:0, helm:!(this.modus === 'lvl' && this.lvlNr < 3) && (!!z.helmSprite || (this.soorten[z.n] && this.soorten[z.n].j.helm != null))});   /* lvl 1: geen helmen, makkelijk */
     const bs = new T.Vector3(); m.getWorldScale(bs); const sch = bs.x || 1;
     // trefzones aan de botten
@@ -7235,7 +7236,7 @@ AFRAME.registerComponent('zombies', {
     const ab = this.s3dAct(z, benen + '|benen'); if (ab) ab.timeScale = ts*(S.terug && /Walk|Jog|Sprint/.test(benen) ? -0.85 : 1);
     const rb = S.bot.spine_03;
     if (S.basisQ) S.basisQ.forEach((q, b) => b.quaternion.copy(q));
-    S.mixer.update(s);
+    S.mixer.update(s); if (S.toonN > 0 && --S.toonN <= 0) S.m.visible = true;   /* v340: pas zichtbaar in zijn echte houding */
     S.basisQ = S.basisQ || new Map(); ['spine_01','spine_02','spine_03','neck_01','Head','thigh_l','thigh_r'].forEach(n => { const b = S.bot[n]; if (b) S.basisQ.set(b, (S.basisQ.get(b) || new T.Quaternion()).copy(b.quaternion)); });
     if (S.houding && !z.rol && !z.dood) this.s3dHouding(z);
     ai.leunW = (ai.leunW || 0) + (((ai.staat === 'arcade' && !ai.strafe) ? (ai.leunDoel || 0) : 0) - (ai.leunW || 0))*Math.min(1, s*11);
@@ -7392,7 +7393,7 @@ AFRAME.registerComponent('zombies', {
           if (/spine|pelvis/.test(bn) && Math.random() < 0.6) S.grijp2 = {b, lok:lok.clone().add(new T.Vector3(0.04, -0.03, 0)), t:dur, duur:dur, hand:hand === 'l' ? 'r' : 'l', doodOk:true, snel:sn*0.8}; } }
     }
     if (z.ai && z.ai.absVal && S.wacht > 0){ S.wacht = 0; S.grijp = S.grijp2 = null; }   /* v201: in de lucht geen sterf-animatie, meteen slap vallen */
-    if (S.wacht > 0){ S.wacht -= s; S.mixer.update(s);
+    if (S.wacht > 0){ S.wacht -= s; S.mixer.update(s); if (S.toonN > 0){ S.toonN = 0; S.m.visible = true; }
       if (S.gezichtT != null){ S.gezichtT += s; const hb = S.bot.Head;
         if (S.gezichtT > 0.15 && !S.grijp && hb && S.gezichtLok){ ['l', 'r'].forEach((h, i) => { const lok = S.gezichtLok.clone(); lok.x += (i ? 1 : -1)*0.05/(hb.getWorldScale(new T.Vector3()).x || 1);
             S[i ? 'grijp2' : 'grijp'] = {b:hb, lok, t:2, duur:2, hand:h, doodOk:true, snel:3.2}; }); }
@@ -12802,6 +12803,7 @@ AFRAME.registerComponent('zombies', {
         else if (z.sprong) this.sprongTick(z, s);
         else if (z.para) this.paraTick(z, s);
         else if (z.ai && !z.strk && !(z.wankel > 0)){ this.aiTick(z, s, ik); if (!z.dood){ if (!z.ai.padRit){ this.kaartHaast(z, s); this.kaartBots(z); this.kaartVast(z, s); } } }
+        if (z.s3d && z.s3d.toonN > 0 && (z.s3d.toonT = (z.s3d.toonT || 0) + s) > 0.25){ z.s3d.toonN = 0; z.s3d.m.visible = true; }   /* v340: vangnet */
         if (z.dood) continue;
         if (z.via && !z.strk){   // eerst de deur uit / om de hoek
           const nv = z.via.clone().sub(g.position); nv.y = 0;
