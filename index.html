@@ -2791,7 +2791,7 @@ KWERELD.basis = (T, R, seed) => {
 </script>
 <script>
 /* ================= REGELKNOPPEN ================= */
-const VERSIE = "v334";
+const VERSIE = "v335";
 const BOOG    = 180;   // hoeveel graden breed een panorama is (links-rechts)
 const OOG     = 1.6;   // ooghoogte waarmee het plaatje is "gefotografeerd" (m)
 const STRAAL  = 30;    // afstand van de gebogen wand (m)
@@ -3668,8 +3668,8 @@ AFRAME.registerComponent('zombies', {
       // laser-controls zet bij het verbinden zijn eigen (schuine) straal; die overschrijven we steeds weer
       h.setAttribute('raycaster', {direction:{x:dv.x, y:dv.y, z:dv.z}, origin:{x:ov.x, y:ov.y, z:ov.z}});
     });
-    { const zien = !this.gestart || this.gepauzeerd || !!this.pauzeM || !!this.overleden || !!this.laserZien || !!this.loAan;   /* v193: in het spel standaard geen laserlijn; menu's wel */
-      const menu = !this.gestart || this.gepauzeerd || !!this.pauzeM || !!this.overleden || !!this.loAan;
+    { const zien = !this.gestart || this.gepauzeerd || !!this.pauzeM || !!this.overleden || !!this.laserZien || !!this.loAan || !!this.kaartAan;   /* v193: in het spel standaard geen laserlijn; menu's wel */
+      const menu = !this.gestart || this.gepauzeerd || !!this.pauzeM || !!this.overleden || !!this.loAan || !!this.kaartAan;
       ['handL','handR'].forEach(id => { const h = document.getElementById(id), rc = h && h.components.raycaster; if (!rc) return; const wil = zien && (menu || id === this.gunHand);   /* v201: laser van je wapen echt aan/uit */
         if (rc.data.showLine !== wil) h.setAttribute('raycaster', 'showLine', wil); const la = h.components.line; if (la && la.data.visible !== wil) h.setAttribute('line', 'visible', wil); }); }
   },
@@ -9318,7 +9318,7 @@ AFRAME.registerComponent('zombies', {
     else if (a === 'acog'){ x.fillRect(cx - 22, cy - 9, 40, 18); x.beginPath(); x.arc(cx + 20, cy, 10, 0, 6.283); x.fill(); x.fillStyle = '#ffb020'; x.beginPath(); x.moveTo(cx + 20, cy - 4); x.lineTo(cx + 16, cy + 3); x.lineTo(cx + 24, cy + 3); x.fill(); x.fillStyle = '#d8dde2'; x.fillRect(cx - 14, cy + 9, 6, 8); x.fillRect(cx + 4, cy + 9, 6, 8); }
     else if (a === 'scope'){ x.beginPath(); x.arc(cx - 22, cy, 9, 0, 6.283); x.fill(); x.fillRect(cx - 22, cy - 5, 44, 10); x.beginPath(); x.arc(cx + 24, cy, 11, 0, 6.283); x.fill(); x.fillRect(cx - 4, cy + 4, 8, 12); }
     x.restore(); },
-  loTick(){ if (!this.loAan || !this._loM) return; const id = this.gunHand || 'handR'; let hov = null;
+  loTick(){ if (!this.loAan || !this._loM) return; this.volgOog(this._loM, 1.75, -0.12); const id = this.gunHand || 'handR'; let hov = null;
     for (const h of [id, id === 'handR' ? 'handL' : 'handR']){ if (!this.straal(h)) continue; const hit = this.rc.intersectObject(this._loM, false)[0]; if (!hit || !hit.uv) continue; const px = hit.uv.x*1600, py = (1 - hit.uv.y)*1000;
       hov = this.loCellen().find(c => px >= c.x && px <= c.x + c.b && py >= c.y && py <= c.y + c.h) || null; if (hov) break; }
     if ((hov && hov.x) !== (this._loHov && this._loHov.x) || (hov && hov.y) !== (this._loHov && this._loHov.y)){ this._loHov = hov; this.loTeken(); } },
@@ -10023,7 +10023,9 @@ AFRAME.registerComponent('zombies', {
     const tx = new T.CanvasTexture(c); tx.colorSpace = T.SRGBColorSpace; const B = this.introB = new T.Mesh(new T.PlaneGeometry(1.36, 0.745), new T.MeshBasicMaterial({map:tx, transparent:true, depthTest:false, depthWrite:false})); B.renderOrder = 2960; B.raycast = () => {};
     const cam = this.el.camera, ik = cam.getWorldPosition(new T.Vector3()), v = new T.Vector3(0, 0, -1).applyQuaternion(cam.getWorldQuaternion(new T.Quaternion())); v.y = 0; v.normalize();
     B.position.copy(ik).addScaledVector(v, 1.5); B.position.y = ik.y + 0.05; B.lookAt(ik.x, B.position.y, ik.z); this.sc.add(B); this.pling && this.pling(1); this.tril(this.gunHand, 0.5, 120); },
-  kaartTick(s){ const st = this.el.components.stad; this.s3dPoolTick(s);
+  volgOog(m, afst, dy){ if (!m) return; const T = this.T, ik = this.el.camera.getWorldPosition(new T.Vector3()), h = Math.hypot(m.position.x - ik.x, m.position.z - ik.z);   /* v335: menu blijft op ooghoogte en voor je */
+    if (Math.abs(m.position.y - (ik.y + dy)) > 0.18 || h < afst*0.6 || h > afst*1.6){ const v = new T.Vector3(m.position.x - ik.x, 0, m.position.z - ik.z); if (v.lengthSq() < 1e-4) v.set(0, 0, -1); v.normalize(); m.position.set(ik.x + v.x*afst, ik.y + dy, ik.z + v.z*afst); m.lookAt(ik.x, m.position.y, ik.z); } },
+  kaartTick(s){ const st = this.el.components.stad; this.s3dPoolTick(s); if (this.kaartB) this.volgOog(this.kaartB, 1.55, -0.02);
     if (!this.kaartAan){ if (!st || st.fase !== 'open' || (this.upBord && this.upBord.visible)) return;   /* eerst de leveltitel, dan de kaart */
       this.kaartAan = true; this.kaartT0 = performance.now(); if (this.mbord) this.mbord.visible = false;
       const T = this.T, c = this.kaartC = document.createElement('canvas'); c.width = 1100; c.height = this.padOpties ? 860 : 720; const tx = this.kaartTx = new T.CanvasTexture(c); tx.colorSpace = T.SRGBColorSpace;
