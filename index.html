@@ -2791,7 +2791,7 @@ KWERELD.basis = (T, R, seed) => {
 </script>
 <script>
 /* ================= REGELKNOPPEN ================= */
-const VERSIE = "v330";
+const VERSIE = "v333";
 const BOOG    = 180;   // hoeveel graden breed een panorama is (links-rechts)
 const OOG     = 1.6;   // ooghoogte waarmee het plaatje is "gefotografeerd" (m)
 const STRAAL  = 30;    // afstand van de gebogen wand (m)
@@ -3014,7 +3014,8 @@ AFRAME.registerComponent('stad', {
     const ray = this._ray || (this._ray = new T.Ray()), tmp = this._tmp || (this._tmp = new T.Vector3());
     ray.origin.set(o.x + K.o[0], o.y, o.z + K.o[1]); ray.direction.copy(d).normalize();
     let best = null;
-    for (const b of K.W.boxen){ if (b.uit || b.zicht || b.containsPoint(ray.origin)) continue; const p = ray.intersectBox(b, tmp); if (!p) continue;
+    const fin = max != null && isFinite(max), ex = fin ? ray.origin.x + ray.direction.x*max : 0, ey = fin ? ray.origin.y + ray.direction.y*max : 0, ez = fin ? ray.origin.z + ray.direction.z*max : 0, ax = Math.min(ray.origin.x, ex), bx = Math.max(ray.origin.x, ex), ay = Math.min(ray.origin.y, ey), by = Math.max(ray.origin.y, ey), az = Math.min(ray.origin.z, ez), bz = Math.max(ray.origin.z, ez);   /* v332: alleen dozen in de buurt van het lijnstuk */
+    for (const b of K.W.boxen){ if (fin && (b.max.x < ax || b.min.x > bx || b.max.z < az || b.min.z > bz || b.max.y < ay || b.min.y > by)) continue; if (b.uit || b.zicht || b.containsPoint(ray.origin)) continue; const p = ray.intersectBox(b, tmp); if (!p) continue;
       const dd = p.distanceTo(ray.origin); if (dd <= (max ?? 1e9) && (!best || dd < best.d)){ if (rand && this.kaartRand(K, b, p, rand)) continue; best = {d:dd, p:p.clone(), b}; } }
     if (!best) return null;
     const b = best.b, p = best.p, ka = [[Math.abs(p.x - b.min.x), -1, 0, 0], [Math.abs(p.x - b.max.x), 1, 0, 0], [Math.abs(p.z - b.min.z), 0, 0, -1], [Math.abs(p.z - b.max.z), 0, 0, 1], [Math.abs(p.y - b.max.y), 0, 1, 0], [Math.abs(p.y - b.min.y), 0, -1, 0]];
@@ -4986,7 +4987,7 @@ AFRAME.registerComponent('zombies', {
     if (!this.wapenKnal('shotgun', this.wStat('shotgun'))) this.knal(1.5); this.boem && this.geluid((A, t) => this.speel(A, this.ruisBuf(A, 0.35, 3), 'lowpass', 900, 0.7)); this.tril(bron, 1, 110);
     const rechts = new T.Vector3().crossVectors(d, new T.Vector3(0, 1, 0)).normalize(), op = new T.Vector3().crossVectors(rechts, d).normalize(), per = new Map();
     for (let i=0;i<n;i++){ const a = Math.random()*6.283, r = (n === 1 ? 0 : Math.sqrt(Math.random()))*sp;
-      const dk = d.clone().addScaledVector(rechts, Math.cos(a)*r).addScaledVector(op, Math.sin(a)*r).normalize(); this.rc.set(o, dk); this.rc.far = this._ver || 80;
+      const dk = d.clone().addScaledVector(rechts, Math.cos(a)*r).addScaledVector(op, Math.sin(a)*r).normalize(); this.rc.set(o, dk); this.rc.far = this._ver || 45;
       const t = this.treffers(true)[0], pr = this.propRaak(), rk = this.schietDoel(o, dk), dt = t ? t.d : 1e9, dp = pr ? pr.d : 1e9, dr = rk ? rk.d : 1e9;
       if (rk && dr < dt && dr < dp){ rk.doe(); continue; }
       if (slug){ let p = t && dt <= dp ? t.p : pr ? pr.p : null; if (!p){ const k = dk.y < -0.02 ? -o.y/dk.y : 40; p = o.clone().addScaledVector(dk, Math.min(40, k)); }
@@ -4996,7 +4997,10 @@ AFRAME.registerComponent('zombies', {
       if (t){ const q = per.get(t.z) || {n:0, t, d:dk}; q.n++; if (t.deel === 'hoofd' && !q.hoofd) q.hoofd = t; per.set(t.z, q); } }
     for (const [z, q] of per){ if (z.dood){ this.raak(z, q.t.deel, q.t.p, q.d, {wapen:'auto', uv:q.t.uv}); continue; }
       const lvS = this.tierVan('shotgun') || this.lv('shotgun'), hNodig = lvS >= 3 ? 1 : lvS === 2 ? 2 : 3;   /* v235: lvl 1: 3 hagelkorrels op het lijf, dubbelloops 2, vanaf lvl 3 elke korrel een gat */
-      if (q.hoofd || q.n >= hNodig) this.raak(z, (q.hoofd || q.t).deel, (q.hoofd || q.t).p, q.d, {hagel:true, wapen:(lvS >= 3 || q.n >= 7 || (q.n >= 4 && SS.dmg >= 80)) ? 'kanon' : 'pistool', uv:(q.hoofd || q.t).uv});   // dichtbij: alles raakt → dodelijk
+      const af = q.t.p.distanceTo(o), zone = af < 8 ? 0 : af < 18 ? 1 : 2;   /* v333: dichtbij dodelijk, middel afnemend, ver nauwelijks */
+      const raakNu = zone === 0 ? (q.hoofd || q.n >= hNodig) : zone === 1 ? ((q.hoofd && q.n >= 2) || q.n >= hNodig + 2) : (q.hoofd && q.n >= 3), zwaar = zone === 0 ? (lvS >= 3 || q.n >= 7 || (q.n >= 4 && SS.dmg >= 80)) : zone === 1 && q.n >= 6;
+      if (raakNu) this.raak(z, (q.hoofd || q.t).deel, (q.hoofd || q.t).p, q.d, {hagel:true, wapen:zwaar ? 'kanon' : 'pistool', uv:(q.hoofd || q.t).uv});
+      else if (zone === 2 && z.s3d){ this.spat(q.t.p, q.d, 3); this.s3dHit(z, 'Hit_Chest', q.t.p, q.d, 0.45); }   /* ver weg: hagel prikt alleen, hij schrikt */   // dichtbij: alles raakt → dodelijk
       else if (z.s3d && z.vestHard && SS.dmg < 80 && /borst|buik|bekken/.test(q.t.deel)){ this.ketst(q.t.p, q.d, 8); this.s3dHit(z, 'Hit_Chest', q.t.p, q.d, 1.0); }   // hagel op het vest: ketst af
       else if (z.s3d){ const bn = this.BOT3D[q.t.deel] || 'spine_02'; this.spat(q.t.p, q.d, 8); this.s3dGat(z, bn, q.t.p, q.d, 0.02, 'vlees'); this.s3dHit(z, 'Hit_Chest', q.t.p, q.d, 0.9); this.s3dTreffer(z, q.t.p, q.d, bn); }
       else this.raak(z, q.t.deel, q.t.p, q.d, {wapen:'pistool', uv:q.t.uv}); } },
@@ -5669,6 +5673,10 @@ AFRAME.registerComponent('zombies', {
     if (this.overleden) return; this.overleden = true; this.doodT = 5;
     this.melding(`KILLED IN ACTION — WAVE ${this.waveNr}`, '#ff3a3a'); this.rood = 1;
   },
+  restWeg(){ (this.los || []).forEach(l => l.o.removeFromParent()); this.los = []; (this.vliegt || []).forEach(p => p.g.removeFromParent()); this.vliegt = []; this.spuiters = [];   /* v332: niets blijft liggen bij een wissel */
+    (this.losKappen || []).forEach(k => k.g.removeFromParent()); this.losKappen = []; (this.valWeg || []).forEach(q => q.o && q.o.removeFromParent()); this.valWeg = [];
+    (this.blokken || []).forEach(b => b.g.removeFromParent()); this.blokken = []; (this.losseKappen || []).forEach(b => b.hang.removeFromParent()); this.losseKappen = [];
+    if (this.plas) this.plas.count = 0; if (this.schroei) this.schroei.count = 0; try { this.gatenWeg && this.gatenWeg(); } catch(e){} },
   leegOorlog(alles){
     this.lijst.forEach(z => { z.grp.removeFromParent(); this.darmWeg(z); }); this.lijst = []; this.teams = [];
     (this.wagens || []).forEach(w => { w.g.removeFromParent(); this.motorStop(w); }); this.wagens = []; (this.pvs || []).forEach(v => { v.g.removeFromParent(); v.puin.forEach(d => d.o.removeFromParent()); }); this.pvs = [];
@@ -5680,6 +5688,7 @@ AFRAME.registerComponent('zombies', {
     this.tankWeg();
     if (this.mgNest){ this.mgNest.d.g.removeFromParent(); this.dekkingen = (this.dekkingen || []).filter(d => d !== this.mgNest.d); this.mgNest = null; }
     (this.dekkingen || []).forEach(d => d.plekken.forEach(p => p.bezet = null));
+    this.restWeg();
   },
   /* ================= AMMO ================= */
   ammoReset(){ this.reserve = {shotgun:12, auto:60}; this.comboReset(); this.ammo = {pistool:this.clip('pistool'), auto:this.clip('auto'), raket:AMMO.raket, laser:AMMO.laser, shotgun:this.clip('shotgun')}; this.herlaad = 0; this.herlaadS = 0; this.hudVuil = true; },
@@ -6660,7 +6669,7 @@ AFRAME.registerComponent('zombies', {
   },
   heliOog(){ const st = this.el.components.stad; return new this.T.Vector3(0, 1.6 + ((st && st.extraY) || 0), 0); },
   heliVrijLijn(a, b){ const st = this.el.components.stad; return !(st && st.kaartNu && st.kaartNu()) || !st.kaartSeg(a, b); },
-  heliVrijBreed(a, b){ const T = this.T; return [[0, 0, 0], [2.6, 0, 0], [-2.6, 0, 0], [0, 1.6, 0], [0, -1.6, 0]].every(([x, y, z]) => { const o = new T.Vector3(x, y, z); return this.heliVrijLijn(a.clone().add(o), b.clone().add(o)); }); },   /* v195: geen muur/gebouw tussen a en b */
+  heliVrijBreed(a, b){ const T = this.T; if (!this.heliPadHVrij(a, b)) return false; return [[0, 0, 0], [2.6, 0, 0], [-2.6, 0, 0], [4.6, 0, 0], [-4.6, 0, 0], [0, 0, 5], [0, 0, -5], [0, 1.6, 0], [0, -1.6, 0]].every(([x, y, z]) => { const o = new T.Vector3(x, y, z); return this.heliVrijLijn(a.clone().add(o), b.clone().add(o)); }); },   /* v195: geen muur/gebouw tussen a en b */
   heliZietMij(h, p){ const st = this.el.components.stad; if (!st || !st.kaartNu || !st.kaartNu()) return true; if (h._zieT > this.nu) return h._zie;   /* mag hij schieten: echt vrij zicht op jou */
     const o = this.heliOog(); h._zieT = this.nu + 0.3; return h._zie = !st.kaartSeg(p, o) && !this.zichtDicht(o, p, 0.6); },
   heliUitweg(h){ const g = h.g, T = this.T, z0 = g.position.z;   /* vertrek: opzij als dat vrij is, anders recht omhoog */
@@ -6678,7 +6687,25 @@ AFRAME.registerComponent('zombies', {
       const ap = soort === 'apache', v = V((R() < 0.5 ? -1 : 1)*(ap ? R()*8 : 2.5 + R()*5), (ap ? 7.5 : 5.6) + R()*(i < 30 ? 2.5 : 7), -(i < 30 ? (ap ? 15 : 13) : 8) - R()*9);
       if (zie(v) && this.heliRuim(v)) return v; }
     return null; },
-  heliRuim(v){ const T = this.T; return [[3.8, 0, 0], [-3.8, 0, 0], [0, 0, 3.2], [0, 0, -3.2], [0, 2.6, 0], [0, -2.2, 0]].every(([x, y, z]) => this.heliVrijLijn(v, v.clone().add(new T.Vector3(x, y, z)))); },   /* v195: een heli is groot: rondom vrij */
+  heliGrid(){ const st = this.el.components.stad, W = st && st.kaartW; if (!W || !W.g) return null; if (W._hg) return W._hg; const T = this.T, C = 2;
+    W.g.updateMatrixWorld(true); const inv = new T.Matrix4().copy(W.g.matrixWorld).invert(), M = new T.Matrix4(), v = new T.Vector3(), ms = [];
+    W.g.traverse(o => { if (!o.isMesh || !o.geometry || !o.geometry.attributes.position || o.isSkinnedMesh) return; const g = o.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); if (g.boundingSphere.radius > 380) return; const mt = [].concat(o.material)[0]; if (mt && (mt.depthWrite === false || mt.transparent || mt.side === T.BackSide)) return; ms.push(o); });   /* geen lucht, lichtbundels of glas-effecten */
+    const tri = []; let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
+    for (const o of ms){ M.multiplyMatrices(inv, o.matrixWorld); const P = o.geometry.attributes.position, I = o.geometry.index, n = I ? I.count : P.count, X = new Float32Array(P.count*3);
+      for (let i = 0; i < P.count; i++){ v.fromBufferAttribute(P, i).applyMatrix4(M); X[i*3] = v.x; X[i*3 + 1] = v.y; X[i*3 + 2] = v.z; }
+      for (let i = 0; i + 2 < n; i += 3){ const a = I ? I.getX(i) : i, b = I ? I.getX(i + 1) : i + 1, c = I ? I.getX(i + 2) : i + 2, hy = Math.max(X[a*3 + 1], X[b*3 + 1], X[c*3 + 1]); if (hy < 1.5 || hy > 70) continue;
+        const ax = Math.min(X[a*3], X[b*3], X[c*3]), bx = Math.max(X[a*3], X[b*3], X[c*3]), az = Math.min(X[a*3 + 2], X[b*3 + 2], X[c*3 + 2]), bz = Math.max(X[a*3 + 2], X[b*3 + 2], X[c*3 + 2]);
+        if (bx - ax > 300 || bz - az > 300) continue; tri.push(ax, bx, az, bz, hy); x0 = Math.min(x0, ax); x1 = Math.max(x1, bx); z0 = Math.min(z0, az); z1 = Math.max(z1, bz); } }
+    if (!tri.length) return W._hg = {leeg:true};
+    const nx = Math.ceil((x1 - x0)/C) + 1, nz = Math.ceil((z1 - z0)/C) + 1, H = new Float32Array(nx*nz);
+    for (let k = 0; k < tri.length; k += 5){ const i0 = Math.floor((tri[k] - x0)/C), i1 = Math.floor((tri[k + 1] - x0)/C), j0 = Math.floor((tri[k + 2] - z0)/C), j1 = Math.floor((tri[k + 3] - z0)/C), hy = tri[k + 4];
+      for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++){ const q = j*nx + i; if (H[q] < hy) H[q] = hy; } }
+    return W._hg = {x0, z0, nx, nz, C, H, g:W.g}; },
+  heliHVrij(p, rx, rz, marge){ const G = this.heliGrid(); if (!G || G.leeg) return true; const l = G.g.worldToLocal(p.clone()), C = G.C;   /* niets zichtbaars binnen de omtrek van de heli tot marge onder hem */
+    for (let dx = -rx; dx <= rx + 0.01; dx += C) for (let dz = -rz; dz <= rz + 0.01; dz += C){ if ((dx*dx)/(rx*rx + 0.01) + (dz*dz)/(rz*rz + 0.01) > 1.05) continue; const i = Math.floor((l.x + dx - G.x0)/C), j = Math.floor((l.z + dz - G.z0)/C); if (i < 0 || j < 0 || i >= G.nx || j >= G.nz) continue; if (G.H[j*G.nx + i] > l.y - marge) return false; }
+    return true; },
+  heliPadHVrij(a, b){ const l = a.distanceTo(b), n = Math.max(1, Math.ceil(l/1.5)); for (let k = 0; k <= n; k++){ if (!this.heliHVrij(a.clone().lerp(b, k/n), 4.4, 5, 1.8)) return false; } return true; },
+  heliRuim(v){ const T = this.T; if (!this.heliHVrij(v, 4.8, 7.2, 2.4)) return false; return [[4.8, 0, 0], [-4.8, 0, 0], [0, 0, 7.2], [0, 0, -7.2], [3.4, 0, 5.1], [-3.4, 0, 5.1], [3.4, 0, -5.1], [-3.4, 0, -5.1], [0, 2.8, 0], [0, -2.4, 0]].every(([x, y, z]) => this.heliVrijLijn(v, v.clone().add(new T.Vector3(x, y, z)))); },   /* v195: een heli is groot: rondom vrij */
   heliVlieg(h, s){                      // wendbaar: veel heen en weer en op en neer, soms even uit beeld
     const T = this.T, g = h.g; h.vel = h.vel || new T.Vector3();
     h.wpT = (h.wpT ?? 0) - s;
@@ -6692,11 +6719,12 @@ AFRAME.registerComponent('zombies', {
       h.wpT = (ap ? 1.1 : 1.8) + Math.random()*(ap ? 1.6 : 2.2);
       if (Math.random() < (ap ? 0.12 : 0.07) && h.t > 6){ h.uitBeeld = true; h.doel = Math.random() < 0.6 ? new T.Vector3(g.position.x + (Math.random()-0.5)*6, 26, g.position.z) : new T.Vector3((g.position.x > 0 ? 1 : -1)*32, g.position.y + 2, g.position.z); }
       else if (h.touw) h.doel = h.doel;   // touw-heli blijft netjes hangen
-      else h.doel = this.heliZicht(() => new T.Vector3((Math.random()-0.5)*(ap ? 26 : 18), (ap ? 5 : 4.5) + Math.random()*(ap ? 7.5 : 4), (ap ? -17 : -15) - Math.random()*(ap ? 13 : 9)), v => this.heliVrijBreed(g.position, v)) || h.doel;
+      else h.doel = this.heliZicht(() => new T.Vector3((Math.random()-0.5)*(ap ? 26 : 18), (ap ? 5 : 4.5) + Math.random()*(ap ? 7.5 : 4), (ap ? -17 : -15) - Math.random()*(ap ? 13 : 9)), v => this.heliRuim(v) && this.heliVrijBreed(g.position, v)) || h.doel;   /* v331: ook het nieuwe hangpunt moet rondom vrij zijn */
     }
     const max = h.uitBeeld ? 16 : ap ? 13 : 9, d = h.doel.clone().sub(g.position), len = d.length();
     const wil = len > 0.01 ? d.multiplyScalar(Math.min(max, len*1.6)/len) : d.set(0, 0, 0);
-    if ((h.kijkT = (h.kijkT || 0) - s) <= 0){ h.kijkT = 0.15; const vr = h.vel.length() > 0.8 ? h.vel : wil; h.klim = vr.length() > 0.8 && !this.heliVrijBreed(g.position, g.position.clone().addScaledVector(vr, 0.7)); }   /* v289: zit er een dak/gevel voor hem: klimmen */
+    if ((h.kijkT = (h.kijkT || 0) - s) <= 0){ h.kijkT = 0.15; const vr = h.vel.length() > 0.8 ? h.vel : wil; h.klim = vr.length() > 0.8 && !this.heliVrijBreed(g.position, g.position.clone().addScaledVector(vr, 0.7));
+      if (!h.uitBeeld && !h.touw && (h.klemT = (h.klemT || 0) - 0.15) <= 0){ h.klemT = 0.6; if (!this.heliRuim(g.position)){ h.klim = true; h.wpT = 0; if (h.route) h.route = null; } } }   /* v331: hangt hij toch met staart of rotor tegen een gevel: omhoog en een vrije plek zoeken */   /* v289: zit er een dak/gevel voor hem: klimmen */
     if (h.klim){ wil.x *= 0.15; wil.z *= 0.15; wil.y = Math.max(wil.y, 6); }
     h.vel.lerp(wil, Math.min(1, s*(ap ? 2.6 : 1.8)));
     g.position.addScaledVector(h.vel, s);
@@ -10102,7 +10130,7 @@ AFRAME.registerComponent('zombies', {
       if (uit.some(q => q.distanceTo(p) < 2.4)) continue; if (!this.kaartVrij(p, 0.45) || !this.kaartVrij(achter, 0.4)) continue;
       if (this.kaartSegZ(oog, p.clone().setY(0.9)) || this.kaartSegZ(oog, achter.clone().setY(1.5))) continue; uit.push(p); }
     return uit; },
-  padStart(soort){ const T = this.T; this.zijpad = {soort, t:0, nT:1.2, mens:[], vij:[], gered:0, geraakt:0, klaar:false}; this.wq = this.wq || [];
+  padStart(soort){ const T = this.T; this.restWeg(); this.zijpad = {soort, t:0, nT:1.2, mens:[], vij:[], gered:0, geraakt:0, klaar:false}; this.wq = this.wq || [];
     if (soort !== 'gijzel') this.melding(PAD_SOORT[soort].naam, PAD_SOORT[soort].kl);
     if (soort === 'gijzel'){ const P = this.zijpad; P.rondes = [2, 3, 4, 5]; P.r = -1; P.totaal = 0; P.verloren = 0; this.gijzelRonde(); if (!this.zijpad) return; }
     if (soort === 'verdedig'){ this.zijpad.duur = 30; this.zijpad.tel = 31; }
