@@ -2791,7 +2791,7 @@ KWERELD.basis = (T, R, seed) => {
 </script>
 <script>
 /* ================= REGELKNOPPEN ================= */
-const VERSIE = "v343";
+const VERSIE = "v344";
 const BOOG    = 180;   // hoeveel graden breed een panorama is (links-rechts)
 const OOG     = 1.6;   // ooghoogte waarmee het plaatje is "gefotografeerd" (m)
 const STRAAL  = 30;    // afstand van de gebogen wand (m)
@@ -3857,9 +3857,12 @@ AFRAME.registerComponent('zombies', {
       [-1, 1].forEach(s => { doos(0.008, 0.01, 0.008, s*(breed || 0.0085), y - 0.004, zKeep, zw); bol(0.0016, s*(breed || 0.0085), y, zKeep - 0.0045, wit); }); return y; };   /* keep: twee paaltjes met witte stipjes */
     let v = 0.103, slede = null; const N = this.wapenNorm(this._wGlb && this._wGlb[(key || w).replace(/u$/, '')] ? (key || w).replace(/u$/, '') : w + '1');
     if (N){ if (/u$/.test(key || '')){ const goud = MM.goud || (MM.goud = new T.MeshLambertMaterial({color:0xd8a520, emissive:new T.Color(0x3a2a00)})); N.g.traverse(o => { if (o.isMesh) o.material = goud; }); }
-      g.add(N.g); bol(0.0026, 0, N.v, N.zV, gloei); [-1, 1].forEach(s => bol(0.0017, s*0.0085, N.v, N.zA, wit)); v = N.v;   /* gloeiende korrel + twee stipjes achter, op één lijn met de schotlijn */
+      g.add(N.g); bol(0.0026, 0, N.v, N.zV, /^shotgun/.test(key || w) ? mat('gpistool', WAPENS.pistool.kleur, true) : gloei); [-1, 1].forEach(s => bol(0.0017, s*0.0085, N.v, N.zA, wit)); v = N.v;   /* gloeiende korrel + twee stipjes achter, op één lijn met de schotlijn */
       if (/^shotgun3/.test(key || '')){ const zwT = mat('tak', 0x1d1f22), olT = mat('olt', 0x4a4a3c); N.g.traverse(o => { if (!o.isMesh) return; const c = o.material && o.material.color; const hsl = c ? c.getHSL({}) : {s:0, h:0}; o.material = (hsl.s > 0.18 && hsl.h < 0.14) ? olT : zwT; });   /* v250: semi auto: tactisch zwart/olijf */
-        const y = v; doos(0.026, 0.075, 0.045, 0, y - 0.115, -0.17, zwT, 0.1); [doos(0.024, 0.024, 0.05, 0, y + 0.012, 0.0, zwT), doos(0.026, 0.03, 0.006, 0, y + 0.03, -0.025, zwT), bol(0.003, 0, y + 0.03, -0.022, mat('rd', 0xff2a2a))].forEach(o => o.userData.eigenVizier = true); }
+        const y = v; doos(0.026, 0.075, 0.045, 0, y - 0.115, -0.17, zwT, 0.1); }
+      if (/^shotgun/.test(key || w)){ g.children.forEach(o => { if (o.geometry && o.geometry.type === 'SphereGeometry' && Math.abs(o.position.y - N.v) < 1e-6){ o.position.y += 0.004; if (Math.abs(o.position.z - N.zV) < 1e-6) o.scale.setScalar(1.6); } });   /* korrel + stipjes 4 mm hoger: vrij van de kast (lijn blijft evenwijdig aan de schotlijn) */
+        const zv = mat('zwv', 0x141618), zA = N.zA, y = v + 0.004, ev = o => { o.userData.eigenVizier = true; return o; };   /* v344: keep met twee witte stipjes + rode korrel, net als het pistool */
+        ev(doos(0.024, 0.012, 0.012, 0, y - 0.012, zA - 0.006, zv)); ev(doos(0.009, 0.028, 0.01, 0, y - 0.032, zA - 0.006, zv)); [-1, 1].forEach(s => ev(doos(0.0075, 0.011, 0.012, s*0.0098, y - 0.0005, zA - 0.006, zv))); doos(0.004, 0.014, 0.006, 0, y - 0.008, N.zV, zv); }
       if (/^auto3/.test(key || '')){ const y = v - 0.08; buis(0.011, 0.24, 0, y, -0.3, zw); buis(0.009, 0.22, 0, y - 0.02, -0.29, staal); doos(0.03, 0.03, 0.08, 0, y - 0.01, -0.27, mat('mk', 0x4a4436)); doos(0.012, 0.032, 0.018, 0, y - 0.04, -0.2, zw); }   /* masterkey: loop + buismagazijn + pomp */
       if (/^auto4/.test(key || '')){ const y = v - 0.086; buis(0.021, 0.18, 0, y, -0.27, mat('glo', 0x4c5434)); buis(0.023, 0.02, 0, y, -0.36, zw); doos(0.016, 0.04, 0.028, 0, y - 0.036, -0.2, zw); doos(0.004, 0.02, 0.011, 0, y - 0.032, -0.22, zw); }   /* granaatwerper */
       g.traverse(o => { if (o.isMesh){ o.raycast = () => {}; o.renderOrder = 2; } }); return {g, vizier:v, slede:null, sledeZ:0, zV:N.zV, zA:N.zA}; }
@@ -10315,8 +10318,8 @@ AFRAME.registerComponent('zombies', {
       doos(0.06, h*0.5, 0.06, 0, ry, z0 - 0.02, donker); }
       const n = soort === 'mrap' ? 4 : 2; for (let i = 0; i < n; i++){ const zz = z0 + (i + 0.5)*l/n; [-1, 1].forEach(k => ruit(Math.min(0.75, l/n*0.6), h*0.36, k*(W*0.47 + 0.012), ry + 0.04, zz, k*Math.PI/2)); } }
     if (d.achter){ const [z0, z1, top] = d.achter; doos(W*0.92, top - d.romp[1], z1 - z0, 0, (top + d.romp[1])/2, (z0 + z1)/2, lak); }
-    if (d.foto){ const tm = this._milTex = this._milTex || {}, mat = n => tm[n] || (tm[n] = (() => { const t = new T.TextureLoader().load('art/autos/mil/' + n + '.jpg'); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; return new T.MeshLambertMaterial({map:t}); })());   /* v341: voorkant uit foto */
-      const vlak = (n, w, y0, y1, z) => { const o = new T.Mesh(new T.PlaneGeometry(w, y1 - y0), mat(n)); o.position.set(0, (y0 + y1)/2, z - 0.015); o.rotation.y = Math.PI; g.add(o); return o; };
+    if (d.foto){ const tm = this._milTex = this._milTex || {}, mat = n => tm[n] || (tm[n] = (() => { const t = new T.TextureLoader().load('art/autos/mil/' + n + '.jpg'); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; return new T.MeshLambertMaterial({map:t, polygonOffset:true, polygonOffsetFactor:-2, polygonOffsetUnits:-6}); })());   /* v341: voorkant uit foto; v344: altijd vóór de lak */
+      const vlak = (n, w, y0, y1, z) => { const o = new T.Mesh(new T.PlaneGeometry(w, y1 - y0), mat(n)); o.position.set(0, (y0 + y1)/2, z - 0.03); o.rotation.y = Math.PI; g.add(o); return o; };
       vlak(d.foto + '_onder', W, d.romp[0] - 0.12, d.kap[2], d.kap[0]); vlak(d.foto + '_boven', W*0.94, d.kap[2], d.cab[2], d.cab[0]);
       [-1, 1].forEach(k => doos(0.06, 0.24, 0.16, k*(hw + 0.1), d.cab[2] - 0.35, d.cab[0] + 0.1, donker)); }
     else { const z0 = d.kap[0], gy = (d.romp[0] + d.kap[2])/2; doos(W*0.62, d.kap[2] - d.romp[0] - 0.15, 0.06, 0, gy, z0 - 0.03, donker);   /* grille met lamellen */
@@ -10352,7 +10355,8 @@ AFRAME.registerComponent('zombies', {
       (P.puin = P.puin || []).push({o, v:new T.Vector3(Math.sign(wb.x)*(3 + Math.random()*3), 4 + Math.random()*3, 3 + Math.random()*3), w:new T.Vector3(Math.random()*8 - 4, Math.random()*8 - 4, Math.random()*8 - 4), t:0});
       c.wielLos = (c.wielLos || 0) + 1; c.trek = Math.sign(wb.x) || 1; c.crashT = 1.4 + Math.random()*1.6; c.yawV += c.trek*2.4; c.hp -= 25; c.g.rotation.z += c.trek*0.08; this.melding('WHEEL OFF!', '#ffd24a'); this.boem && this.boem(0.6); }
     else { const sch = 55*Math.max(0.35, dicht); c.hp -= sch; this.melding(c.hp > 0 ? c.naam + ' HIT!' : c.naam + ' DOWN!', c.hp > 0 ? '#ffd24a' : '#ffb040'); if (c.hp > 0){ c.motor = Math.min(c.motor, 4); this.rookPluim(c.g.localToWorld(new T.Vector3(0, c.wr + 1.2, -c.L*0.35)), 1, 2); } }
-    if (c.hp <= 0) this.chaseKapot(c, true); },
+    if (c.hp <= 0){ if (c.mil && !c.brand && Math.random() < 0.5){ c.brand = true; c.motorDood = true; c.stilT = 2.5 + Math.random()*2.5; c.motor = Math.min(c.motor, 0); this.melding(c.naam + ' ON FIRE!', '#ff8030'); this.vuurbal(c.g.position.clone().setY(1.4), 1.2); }   /* v344: soms eerst branden, dan pas de klap */
+      else this.chaseKapot(c, true); } },
   chaseOnderdeel(c, naam){ let o = null; c.g.traverse(q => { if (!o && q.name === naam) o = q; }); return o; },
   chaseLos(c, naam, v){ const o = this.chaseOnderdeel(c, naam); if (!o || c.delen[naam] === 'los') return; c.delen[naam] = 'los'; const T = this.T, P = this.zijpad;   /* onderdeel vliegt eraf */
     const wp = o.getWorldPosition(new T.Vector3()), wq = o.getWorldQuaternion(new T.Quaternion()), ws = o.getWorldScale(new T.Vector3()); this.sc.add(o); o.position.copy(wp); o.quaternion.copy(wq); o.scale.copy(ws);
@@ -10387,6 +10391,7 @@ AFRAME.registerComponent('zombies', {
       if (d.o.position.z > 28 || d.t > (d.klein ? 5 : 14)){ d.weg = true; d.o.removeFromParent(); } }); P.puin = (P.puin || []).filter(d => !d.weg);
     const levend = P.autos.filter(c => !c.kapot);
     P.autos.forEach(c => { c.t += s; const g = c.g;
+      if (c.brand && !c.kapot){ const hH = (c.dakH || 2.4)*0.72; if (Math.random() < s*24) this.fxStart('vuur', g.localToWorld(new T.Vector3((Math.random() - 0.5)*c.W*0.7, hH + Math.random()*0.4, -c.L*0.32 + (Math.random() - 0.5)*1.4)), 1.7 + Math.random()*0.8, 0.55); if (Math.random() < s*5) this.rookPluim(g.localToWorld(new T.Vector3(0, hH + 0.8, -c.L*0.25)), 2.2, 3); }   /* v344: brandend wrak */
       if (!c.klaar && g.children.length){ c.klaar = true; g.traverse(o => { if (o.isMesh){ if (/^(Interior|Sombra)/.test(o.name) || /^(Interior|Sombra)/.test((o.parent && o.parent.name) || '')){ o.raycast = () => {}; return; } o.raycast = T.Mesh.prototype.raycast; o.userData.vol = true; o.userData.vidroSkip = true; } }); }
       const stuurloos = c.chauf && c.chauf.dood;
       if (stuurloos && !c.zonder){ c.zonder = true; c.stuur = (Math.random() < 0.5 ? -1 : 1)*(0.4 + Math.random()*Math.random()*4); this.melding('DRIVER DOWN!', '#ffd24a'); }   /* een beetje of heel veel opzij */
@@ -10411,7 +10416,7 @@ AFRAME.registerComponent('zombies', {
       if (c.mil && c.koepel){ const lp = g.worldToLocal(this.el.camera.getWorldPosition(new T.Vector3())); c.koepel.rotation.y = Math.atan2(-lp.x, -lp.z); }
       if (c.mil && c.wielLos && !c.kapot && (c.crashT -= s) <= 0){ this.chaseKapot(c, true); }
       if (!c.mil && Math.abs(g.position.x) < 2.9 && g.position.z > -3.5 && g.position.z < 4.5){ g.position.x = Math.sign(g.position.x || c.kant)*2.9; const v = Math.abs(c.vx); c.vx *= -0.4; c.hp -= v*2.5; c.yawV += (Math.random() - 0.5)*v; this.boem && this.boem(0.5); this.tril && (this.tril('handL', 0.8, 150), this.tril('handR', 0.8, 150)); }
-      if (!c.kapot && c.hp <= 0) this.chaseKapot(c, false);
+      if (!c.kapot && c.hp <= 0 && !c.brand) this.chaseKapot(c, false);   /* v344: brandend wrak gaat vanzelf */
       /* inzittenden: levend = mee met de auto; dood = blijft hangen in de auto */
       const d = g.position.clone().sub(c.prev); c.prev.copy(g.position);
       c.inz.forEach(q => { const R = q.dood && q.s3d && q.s3d.rag; if (!R || c.kapot) return; R.P.forEach(pp => { pp.p.x += d.x; pp.p.z += d.z - dz; pp.o.x += d.x; pp.o.z += d.z - dz; }); R.vloer = q.ai.rol === 'dak' ? 1.75 : 0.6; R.slaap = false; });
