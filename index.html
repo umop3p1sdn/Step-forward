@@ -2791,7 +2791,7 @@ KWERELD.basis = (T, R, seed) => {
 </script>
 <script>
 /* ================= REGELKNOPPEN ================= */
-const VERSIE = "v333";
+const VERSIE = "v334";
 const BOOG    = 180;   // hoeveel graden breed een panorama is (links-rechts)
 const OOG     = 1.6;   // ooghoogte waarmee het plaatje is "gefotografeerd" (m)
 const STRAAL  = 30;    // afstand van de gebogen wand (m)
@@ -9348,8 +9348,8 @@ AFRAME.registerComponent('zombies', {
       const lens = new T.Mesh(new T.CircleGeometry(rl - 0.002, 36), this.scopeMat(!sc)); lens.position.set(0, y, z + L/2 + 0.0275); ge(lens); M.lens = lens; M.zoomFov = sc ? 7 : 17; M.vergroot = sc ? 6 : 2.5; } },
   attTick(M){ const Ls = M && M.laser; if (!Ls) return; const T = this.T; Ls.pt.visible = false; if (!M.g.visible) return; M.g.updateMatrixWorld(true);
     const o = M.g.localToWorld(new T.Vector3(Ls.x || 0, Ls.y, Ls.z)), d = M.g.localToWorld(new T.Vector3(Ls.x || 0, Ls.y, Ls.z - 1)).sub(o).normalize(); this._laRc = this._laRc || new T.Raycaster(); this._laRc.set(o, d); this._laRc.far = 45;
-    let dist = this._laD ?? 45; if (!this._laT || this.nu - this._laT > 0.05){ this._laT = this.nu; dist = 45; try { const st = this.el.components.stad, h = st && st.kaartSeg && st.kaartSeg(o, o.clone().addScaledVector(d, 45)); if (h && h.d) dist = h.d; for (const z of this.lijst){ if (z.dood || !z.grp) continue; const q = z.grp.position.clone().setY(z.grp.position.y + 1.2), t = q.clone().sub(o).dot(d); if (t > 0 && t < dist && q.distanceTo(o.clone().addScaledVector(d, t)) < 0.3) dist = t; } } catch(e){} this._laD = dist; }
-    Ls.st.scale.set(1, dist, 1); Ls.st.position.z = Ls.z - dist/2; Ls.pt.position.copy(o).addScaledVector(d, dist - 0.02); Ls.pt.scale.setScalar(0.5 + dist*0.02); Ls.pt.visible = dist < 44.9; },
+    let dist = this._laD ?? 45; if (!this._laT || this.nu - this._laT > 0.05){ this._laT = this.nu; dist = 45; try { const st = this.el.components.stad, h = st && st.kaartSeg && st.kaartSeg(o, o.clone().addScaledVector(d, 45)); if (h && h.d) dist = h.d; for (const z of this.lijst){ if (z.dood || !z.grp) continue; const q = z.grp.position.clone().setY(z.grp.position.y + 1.2), t = q.clone().sub(o).dot(d); if (t > 0 && t < dist && q.distanceTo(o.clone().addScaledVector(d, t)) < 0.3) dist = t; } if (this._bn){ const hb = this.baanRaak(o, d); if (hb && hb.d < dist) dist = hb.d; } } catch(e){} this._laD = dist; }   /* v334: ook op de schietbaan-doelen */
+    Ls.st.scale.set(1, dist, 1); Ls.st.position.z = Ls.z - dist/2; Ls.pt.position.copy(o).addScaledVector(d, dist - 0.02); const f = Math.max(0, Math.min(1, (18 - dist)/10)); Ls.pt.scale.setScalar(0.5 + Math.min(dist, 18)*0.02); Ls.pt.material.opacity = 0.9*f; Ls.pt.visible = dist < 44.9 && f > 0.02; Ls.st.material.opacity = 0.12 + 0.33*f; },   /* v334: daglicht-laser */
   optiekTick(){ const H = this._hw && this._hw[this.gunHand]; if (!H || !H.lens || !H.zoomFov || H.w === 'scope' || (this._snG && this.zijpad && this.zijpad.soort === 'sniper') || !H.g.visible || !this.gestart) return; const T = this.T, R = this.el.renderer;
     if (!this._oRT){ this._oRT = new T.WebGLRenderTarget(448, 448); this._oCam = new T.PerspectiveCamera(17, 1, 0.3, 300); }
     if ((this._oF = (this._oF || 0) + 1) % 2) return;   /* om de frame: scheelt rekenkracht */
@@ -9796,7 +9796,7 @@ AFRAME.registerComponent('zombies', {
       const poot = new T.Mesh(new T.BoxGeometry(0.06, 1.05, 0.06), M.paal); poot.position.set(0, 0.52, -0.03); poot.raycast = () => {}; H.add(poot);
       [['lo', 'LOADOUT', '#c89a18', -0.3], ['reset', 'RESET', '#8a2a22', 0.3]].forEach(([id, t, kl, x0]) => { const k = bord(0.52, 0.17, 512, (x, W, Hh) => { x.fillStyle = kl; x.fillRect(0, 0, W, Hh); x.strokeStyle = '#f4efe0'; x.lineWidth = 10; x.strokeRect(5, 5, W - 10, Hh - 10); x.fillStyle = '#fff'; x.font = '900 86px Trebuchet MS, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(t, W/2, Hh/2 + 4); });
         k.position.set(x0, 0.93, 0.01); k.userData.bk = id; H.add(k); B.knop.push(k); }); }
-    this.baanBord();
+    this.baanBord(); G.updateMatrixWorld(true);
     B.loT = 0; },
   baanLoadout(){ this.gepauzeerd = true; this._loKop = 'SHOOTING RANGE · pick any gun and sight'; this.loToon('baan'); },
   baanBord(){ const B = this._bn; if (!B || !B.bord) return; B.vuil = false; const c = B.bord.userData.c, x = c.getContext('2d'), W = c.width, H = c.height;
@@ -10820,11 +10820,14 @@ AFRAME.registerComponent('zombies', {
     fragmentShader:'uniform sampler2D map; uniform vec3 oog; uniform float open; varying vec2 vU; void main(){ vec2 c = vU - 0.5; float r = length(c); if (r > 0.5) discard; vec2 off = oog.xy/max(oog.z, 0.03); float ver = smoothstep(0.45, 0.9, oog.z); float sch = smoothstep(0.32 - ver*0.18, 0.5 - ver*0.22, length(c + off*0.45)); sch = max(sch, smoothstep(0.44, 0.5, r)); sch = mix(sch, smoothstep(0.465, 0.5, r)*0.8, open);'
       + ' vec3 col = texture2D(map, vU).rgb; float ax = abs(c.x), ay = abs(c.y); float dun = ((ax < 0.0035 && ay > 0.025) || (ay < 0.0035 && ax > 0.025)) ? 1.0 : 0.0; float dik = ((ax < 0.013 && ay > 0.3) || (ay < 0.013 && ax > 0.3)) ? 1.0 : 0.0; float mil = 0.0; for (int i = 1; i < 5; i++){ float m = float(i)*0.06; if (abs(c.y + m) < 0.003 && ax < 0.018) mil = 1.0; if (abs(c.x - m) < 0.003 && ay < 0.018) mil = 1.0; }'
       + ' col = mix(col, vec3(0.0), max(max(dun*(1.0 - open*0.4), dik*(1.0 - open)), mil*(1.0 - open))); col = mix(col, vec3(1.0, 0.12, 0.05), r < 0.007 ? 1.0 : 0.0); col *= 1.0 - sch; gl_FragColor = linearToOutputTexel(vec4(col, 1.0)); }'}); },
-  sniperRicht(){ if (!this._snG || !(this.zijpad && this.zijpad.soort === 'sniper')){ this._twee = null; return; } const T = this.T, gh = this.gunHand || 'handR', sh = gh === 'handR' ? 'handL' : 'handR', A = document.getElementById(gh), B = document.getElementById(sh); if (!A || !A.object3D) return;   /* v278 */
+  euroDir(v, dt){ const T = this.T, F = this._eu; if (!F || !(dt > 0) || dt > 0.25){ this._eu = {x:v.clone().normalize(), dx:new T.Vector3()}; return v.clone().normalize(); }   /* 1-euro-filter (Casiez e.a.): veel demping bij kleine snelheid, weinig bij snelle bewegingen */
+    const al = c => 1/(1 + 1/(2*Math.PI*c*dt)), ruw = v.clone().sub(F.x).divideScalar(dt); F.dx.lerp(ruw, al(1.0)); const cut = 0.55 + 0.8*F.dx.length();
+    F.x.lerp(v, al(cut)).normalize(); return F.x.clone(); },
+  sniperRicht(){ if (!this._snG || !(this.zijpad && this.zijpad.soort === 'sniper')){ this._twee = null; this._eu = null; return; } const T = this.T, gh = this.gunHand || 'handR', sh = gh === 'handR' ? 'handL' : 'handR', A = document.getElementById(gh), B = document.getElementById(sh); if (!A || !A.object3D) return;   /* v278 */
     const a = A.object3D.getWorldPosition(new T.Vector3()), rc = A.components.raycaster; if (rc && rc.updateOriginDirection) rc.updateOriginDirection(); const eigen = rc ? rc.raycaster.ray.direction.clone() : new T.Vector3(0, 0, -1);
     let d = null, twee = false; if (B && B.object3D && B.object3D.visible !== false){ const b = B.object3D.getWorldPosition(new T.Vector3()), v = b.clone().sub(a), l = v.length(); if (this.steun === sh && l > 0.15 && l < 0.85){ v.normalize(); if (v.dot(eigen) > 0.5){ d = v; twee = true; } } }
-    if (!d){ const t = this.nu || 0, z = 0.004; d = eigen.clone(); const re = new T.Vector3().crossVectors(d, new T.Vector3(0, 1, 0)).normalize(), op = new T.Vector3().crossVectors(re, d).normalize(); d.addScaledVector(re, Math.sin(t*1.3)*z + Math.sin(t*3.1 + 1)*z*0.4).addScaledVector(op, Math.sin(t*1.7 + 2)*z*0.8 + Math.sin(t*2.6)*z*0.3).normalize(); }   /* één hand: de loop zwabbert */
-    if (this._twee && this._twee.twee && twee) d.lerp(this._twee.d, 0.35).normalize();   /* steunhand: rustig */
+    if (!d) d = eigen.clone();   /* v334: geen kunstmatig zwabberen meer */
+    { const nu = this.nu || 0, dt = nu - (this._euT ?? nu); this._euT = nu; d = this.euroDir(d, dt); }   /* v334: 1-euro-filter: trillen weg, bewust bewegen volgt direct */
     this._twee = {o:a, d, twee}; },
   scopeTick(){ const P = this.zijpad, H = this._hw && this._hw[this.gunHand]; if (!P || P.soort !== 'sniper' || !this._snG || !H || H.att !== 'scope' || !H.lens || !H.g.visible) return; const T = this.T, R = this.el.renderer;   /* v275: kijkerbeeld renderen */
     if (!this._sRT){ this._sRT = new T.WebGLRenderTarget(768, 768); this._sCam = new T.PerspectiveCamera(5.5, 1, 0.3, 500); }
