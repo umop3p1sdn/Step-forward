@@ -2791,7 +2791,7 @@ KWERELD.basis = (T, R, seed) => {
 </script>
 <script>
 /* ================= REGELKNOPPEN ================= */
-const VERSIE = "v346";
+const VERSIE = "v347";
 const BOOG    = 180;   // hoeveel graden breed een panorama is (links-rechts)
 const OOG     = 1.6;   // ooghoogte waarmee het plaatje is "gefotografeerd" (m)
 const STRAAL  = 30;    // afstand van de gebogen wand (m)
@@ -5793,6 +5793,7 @@ AFRAME.registerComponent('zombies', {
     } else if (this.doodT <= 0){                                         // alles op: opnieuw vanaf wave 1
       this.continues = CONTINUES; this.speler.hp = SPELER_HP; this.lvlReset(); this.ammoReset();
       this.upVast = false; if (this.upBord) this.upBord.visible = false;
+      if (this.zijpad) this.padEind(true);   /* v347: niet op de boot blijven hangen */
       this.lvlNr = 1; this.oorlogStart(1);
     }
   },
@@ -8446,6 +8447,7 @@ AFRAME.registerComponent('zombies', {
     else if (a === 'hoofd') this.terugMenu();
     else if (a === 'admin'){ try { localStorage.setItem('sf_admin', this.admin() ? '0' : '1'); } catch(_){} this.melding(this.admin() ? 'ADMIN: EVERYTHING UNLOCKED' : 'ADMIN OFF', '#ff6a4a'); this.pauzeMenuToon(); } },
   terugMenu(){                           // terug naar het hoofdmenu, zonder herladen (je blijft in VR)
+    if (this.zijpad) this.padEind(true);   /* v347 */
     this.introWeg && this.introWeg(); this.decorWeg && this.decorWeg(); this.logboek('terug naar hoofdmenu · ' + this.staatKort()); this.testWeg(); this.wachtWeg(); this.nieuwVrij = []; this.doorOk = false; this.pauzeMenuWeg(); this.gepauzeerd = false; this.pauzeBord(false);
     if (this.vastG && this.vastG.m) this.vastG.m.removeFromParent(); this.vastG = null; this.boogZie && this.boogZie(false);
     this.leegOorlog(true); this.wq = [];
