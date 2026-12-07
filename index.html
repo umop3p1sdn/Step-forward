@@ -2791,7 +2791,7 @@ KWERELD.basis = (T, R, seed) => {
 </script>
 <script>
 /* ================= REGELKNOPPEN ================= */
-const VERSIE = "v348";
+const VERSIE = "v349";
 const BOOG    = 180;   // hoeveel graden breed een panorama is (links-rechts)
 const OOG     = 1.6;   // ooghoogte waarmee het plaatje is "gefotografeerd" (m)
 const STRAAL  = 30;    // afstand van de gebogen wand (m)
@@ -3491,13 +3491,14 @@ const GRANATEN = [                                                      // r = s
   {naam:'FLASHBANG',        kort:'FLASH', kleur:'#ffffff', dmg:5,   r:65,  kracht:10,  bereik:70, lont:2.5, stun:100, vrij:50,  uitleg:'Blinds everyone who sees it'},
   {naam:'INCENDIARY',       kort:'FIRE',  kleur:'#ff7a2a', dmg:75,  r:55,  duur:70,    bereik:60, lont:2.2, stun:90,  vrij:90,  uitleg:'Fire on the ground — they burn'},
   {naam:'GAS GRENADE',      kort:'GAS',   kleur:'#c0e850', dmg:65,  r:70,  duur:80,    bereik:65, lont:2.0, stun:90,  vrij:140, uitleg:'Gas cloud — coughing, dropping'},
-  {naam:'HEAVY EXPLOSIVE',  kort:'HEAVY', kleur:'#ff4a3a', dmg:100, r:100, kracht:100, bereik:55, lont:3.5, stun:100, vrij:270, uitleg:'Massive blast and knockback'}];
+  {naam:'HEAVY EXPLOSIVE',  kort:'HEAVY', kleur:'#ff4a3a', dmg:100, r:100, kracht:100, bereik:55, lont:3.5, stun:100, vrij:270, uitleg:'Massive blast and knockback'},
+  {naam:'RPG-7',            kort:'RPG',   kleur:'#ff9a3a', dmg:100, r:100, kracht:100, bereik:55, lont:2.0, stun:100, vrij:400, rpg:true, uitleg:'Rocket launcher — hold grip, fire with your gun trigger'}];   /* v349 */
 const VEST_LV = [{naam:'NO VEST', p:0}, {naam:'KEVLAR VEST', p:25}, {naam:'TACTICAL VEST', p:50}, {naam:'HEAVY PLATE CARRIER', p:100}];   // pantserpunten (vóór je HP)
 const HELM_LV = [{naam:'NO HELMET', f:1}, {naam:'COMBAT HELMET', f:0.75}, {naam:'KEVLAR HELMET', f:0.6}, {naam:'ASSAULT HELMET', f:0.4}];   // rode (dodelijke) schoten doen minder
 const VEST_VRIJ = {2:1, 6:2, 12:3}, HELM_VRIJ = {4:1, 9:2, 15:3};     // na level X uitgespeeld
 const KIT_RIJEN = [['pistool', 'PISTOL'], ['auto', 'MACHINE GUN'], ['shotgun', 'SHOTGUN'], ['granaat', 'GRENADE'], ['vest', 'VEST'], ['helm', 'HELMET']];
 const GRAN_MAX = 3, GRAN_HERVUL = 20;                                   // voorraad, elke 20 s eentje erbij
-LVL_NAAM.granaat = GRANATEN.map(G => G.naam); LVL_UITLEG.granaat = GRANATEN.map(G => G.uitleg); WAPEN_LVL.granaat = [8, 20, 36, 56, 90];   // granaat: level omhoog met granaatkills, net als de wapens
+LVL_NAAM.granaat = GRANATEN.map(G => G.naam); LVL_UITLEG.granaat = GRANATEN.map(G => G.uitleg); WAPEN_LVL.granaat = [8, 20, 36, 56, 90, 140];   // granaat: level omhoog met granaatkills, net als de wapens
 const WAPENS = {   // kleur = kleur van de richtlijn
   pistool:{naam:'PISTOL',          kleur:'#ff3a3a', wacht:0.0},
   raket:  {naam:'ROCKET LAUNCHER', kleur:'#ff9a2a', wacht:0.9},
@@ -10020,7 +10021,7 @@ AFRAME.registerComponent('zombies', {
       this.herlaadSnd && this.herlaadSnd(w); this.tril(id, 0.5, 60); this.hudVuil = true; this.melding('RELOAD', WAPENS[w].kleur); return; }
     if (w === 'laser' || w === 'raket') w = 'auto';                    // laser en raket zijn eruit
     if (this.zijpad && this.zijpad.soort === 'sniper' && this._snG && id === this.gunHand && w !== 'auto') return;   /* v329: sniper-missie: je blijft op je automatic met scope */
-    if (this._rpg && id === this.gunHand && w !== 'auto') return;   /* v336: chopper hunt: alleen de RPG */
+    if (this._rpg && !this._rpg.tijd && id === this.gunHand && w !== 'auto') return;   /* v336: chopper hunt: alleen de RPG */
     if (!this.wapenVrij(w)){ this.melding(w === 'shotgun' ? 'SHOTGUN: UNLOCKS AFTER LEVEL 2' : 'AUTOMATIC: UNLOCKS AFTER LEVEL 4', '#9aa3ad'); return; }
     this.wapen[id] = w;
     const h = document.getElementById(id);
@@ -10722,8 +10723,9 @@ AFRAME.registerComponent('zombies', {
   rpgVuur(bron, e){ const R = this._rpg, T = this.T; if (!R || this.overleden) return; const id = bron === 'muis' ? (this.gunHand || 'handR') : bron; if (!R.geladen || this.nu < R.klaar) return; if (!this.straal(bron, e)) return;
     const o = this.rc.ray.origin.clone(), d = this.rc.ray.direction.clone(), H = this._hw && this._hw[this.gunHand]; let p = o.clone().addScaledVector(d, 0.7); if (bron !== 'muis' && H && H.kop) p = H.kop.getWorldPosition(new T.Vector3()).addScaledVector(d, -0.05);
     this.projectiel('raket', p, d.clone().multiplyScalar(RAKET_SNEL*1.4)); const V = (this.vliegt || [])[this.vliegt.length - 1]; if (V && V.soort === 'raket'){ this.rpgKogel(V.g); V.rpg = true; }
-    R.geladen = false; R.klaar = this.nu + 2.2; if (H){ if (H.kop) H.kop.visible = false; H.kick = 1; } this.tril(id, 1, 170); this.knal(1.3); this.woesj && this.woesj(); this.hudVuil = true; },
-  rpgTick(M, id, s){ const R = this._rpg; if (!R) return; if (!R.geladen && this.nu >= R.klaar){ R.geladen = true; this.herlaadSnd && this.herlaadSnd('shotgun'); this.tril(id, 0.4, 50); this.hudVuil = true; } if (M.kop) M.kop.visible = R.geladen;
+    R.geladen = false; R.klaar = this.nu + 2.2; if (H){ if (H.kop) H.kop.visible = false; H.kick = 1; }
+    if (R.tijd){ const g = this.gran; if (g && !this.oneindigNu()){ g.n = Math.max(0, g.n - 1); this.granHud(); } if (!g || (g.n <= 0 && !this.oneindigNu())) R.wegT = this.nu + 0.7; }   /* v349: raket kost een granaat; op = RPG weg */ this.tril(id, 1, 170); this.knal(1.3); this.woesj && this.woesj(); this.hudVuil = true; },
+  rpgTick(M, id, s){ const R = this._rpg; if (!R) return; if (R.tijd && ((R.wegT && this.nu > R.wegT) || this.overleden || this.zijpad)){ this.rpgWeg(); return; } if (!R.geladen && this.nu >= R.klaar){ R.geladen = true; this.herlaadSnd && this.herlaadSnd('shotgun'); this.tril(id, 0.4, 50); this.hudVuil = true; } if (M.kop) M.kop.visible = R.geladen;
     },
   rpgKaartTick(s){ const K = this._rpgK; if (K){ K.userData.t += s; this.volgOog(K, 1.6, -0.05); const t = K.userData.t; K.material.opacity = Math.min(1, t*4)*Math.max(0, Math.min(1, (5 - t)/0.6)); if (t > 5){ K.removeFromParent(); K.material.map.dispose(); K.material.dispose(); this._rpgK = null; } } },
   rpgIntro(sub, kl, kop){ const T = this.T, c = document.createElement('canvas'); c.width = 1400; c.height = 820; const x = c.getContext('2d'), tx = new T.CanvasTexture(c); tx.colorSpace = T.SRGBColorSpace;
@@ -10736,7 +10738,7 @@ AFRAME.registerComponent('zombies', {
     const K = this._rpgK = new T.Mesh(new T.PlaneGeometry(1.4, 0.82), new T.MeshBasicMaterial({map:tx, transparent:true, opacity:0, depthTest:false, depthWrite:false})); K.renderOrder = 2965; K.raycast = () => {}; K.userData.t = 0;
     const cam = this.el.camera, ik = cam.getWorldPosition(new T.Vector3()), v = new T.Vector3(0, 0, -1).applyQuaternion(cam.getWorldQuaternion(new T.Quaternion())); v.y = 0; if (v.lengthSq() < 1e-4) v.set(0, 0, -1); v.normalize();
     K.position.copy(ik).addScaledVector(v, 1.6); K.position.y = ik.y - 0.05; K.lookAt(ik.x, K.position.y, ik.z); this.sc.add(K); this.pling && this.pling(1); },
-  wapenNaam(w){ if (this._rpg && w === 'auto') return 'RPG-7';
+  wapenNaam(w){ if (this._rpg && (w === 'auto' || this._rpg.tijd)) return 'RPG-7';
     if ((this.comboAan() || this.modus === 'baan') && this.COMBO && this.COMBO[w]){ const t = this.tierVan(w); if (t >= 1 && this.COMBO[w].naam[t - 1]) return this.COMBO[w].naam[t - 1]; }
     if (LVL_NAAM[w]) return LVL_NAAM[w][this.lv(w) - 1];
     return WAPENS[w] ? WAPENS[w].naam : w;
@@ -11231,11 +11233,14 @@ AFRAME.registerComponent('zombies', {
     { const l = this.lv('granaat'), mx = this.maxLv('granaat'); x.font = '700 15px Trebuchet MS, sans-serif'; x.fillStyle = '#9fffa0'; x.fillText(l >= mx ? 'MAX' : `NEXT ${(this.kills && this.kills.granaat) || 0}/${WAPEN_LVL.granaat[l - 1]}`, 10, 49); }
     const inf = this.oneindigNu && this.ammo && this.oneindigNu(); const nd = Math.max(GRAN_MAX, g.n); for (let i=0;i<nd;i++){ x.fillStyle = inf || i < g.n ? G.kleur : '#3a3f44'; x.beginPath(); x.arc(130 + i*(nd > 3 ? 21 : 30), 32, nd > 3 ? 8 : 10, 0, 6.3); x.fill(); }
     this.gHudT.needsUpdate = true; },
-  granPak(id, modus){ const g = this.gran; if (!g || this.vastG || this.overleden) return;
+  granPak(id, modus){ const g = this.gran; if (!g || this.vastG || this.overleden) return; if (GRANATEN[g.sel] && GRANATEN[g.sel].rpg){ this.rpgPak(id); return; }   /* v349 */
     if (g.n <= 0 && !this.oneindigNu()){ this.melding('NO GRENADES', '#888888'); return; }
     const h = document.getElementById(id); if (!h || !h.object3D) return; const m = this.granMesh(g.sel); m.position.set(0, -0.01, -0.05); h.object3D.add(m);
     this.vastG = {id, m, soort:g.sel, hist:[], modus:modus || 'zwaai', t0:this.nu, tik:0}; this.tril(id, 0.3, 40); this.lontTik(); },   // pin eruit: de lont loopt al
-  granLos(id, modus){ const v = this.vastG; if (!v || v.id !== id || (modus && v.modus !== modus)) return; const B = v.modus === 'boog' ? this.boogWorp(id) : null, held = this.nu - v.t0;
+  rpgPak(id){ const g = this.gran; if (this._rpg || this.zijpad) return; if (g.n <= 0 && !this.oneindigNu()){ this.melding('NO ROCKETS', '#888888'); return; }   /* v349: RPG op je schouder zolang je de grip vasthoudt */
+    this._rpg = {geladen:true, klaar:0, tijd:true, id}; this.tril(id, 0.3, 40); this.tril(this.gunHand, 0.3, 40); this.herlaadSnd && this.herlaadSnd('shotgun'); this.hudVuil = true; },
+  granLos(id, modus){ if (this._rpg && this._rpg.tijd && this._rpg.id === id){ this.rpgWeg(); return; }   /* v349: grip los = RPG weg */
+    const v = this.vastG; if (!v || v.id !== id || (modus && v.modus !== modus)) return; const B = v.modus === 'boog' ? this.boogWorp(id) : null, held = this.nu - v.t0;
     this.vastG = null; const T = this.T, p = v.m.getWorldPosition(new T.Vector3()); v.m.removeFromParent();
     if (v.modus === 'boog'){ this.boogZie(false); if (B){ this.granWerp(v.soort, B.p, B.v, held); this.tril(id, 0.5, 60); } return; }
     const H = v.hist; let vel = new T.Vector3(); if (H.length >= 2){ const a = H[0], b = H[H.length - 1]; if (b.t - a.t > 0.008) vel = b.p.clone().sub(a.p).divideScalar(b.t - a.t); }
