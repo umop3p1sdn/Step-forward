@@ -2791,7 +2791,7 @@ KWERELD.basis = (T, R, seed) => {
 </script>
 <script>
 /* ================= REGELKNOPPEN ================= */
-const VERSIE = "v350";
+const VERSIE = "v351";
 const BOOG    = 180;   // hoeveel graden breed een panorama is (links-rechts)
 const OOG     = 1.6;   // ooghoogte waarmee het plaatje is "gefotografeerd" (m)
 const STRAAL  = 30;    // afstand van de gebogen wand (m)
@@ -9753,6 +9753,13 @@ AFRAME.registerComponent('zombies', {
     else if (u.lvlStap){ const M = this.maxLvl(); this.startLvl = ((Math.min(M, this.startLvl || 1) - 1 + u.lvlStap + M) % M) + 1;   /* v227: alleen levels die je al haalde */ try { localStorage.setItem(this.slotK('lvl'), String(this.startLvl)); } catch(_){} this.kiesHand(this.menuHand || 'handR'); }
     else if (u.optie){ this[u.optie] = !this[u.optie]; try { localStorage.setItem('sf_' + u.optie, this[u.optie] ? '1' : ''); } catch(_){} this.kiesHand(this.menuHand || 'handR'); }
   },
+  wakeTick(){ let W = this._wake; if (!W){ W = this._wake = {lock:null, t:0}; ['pointerdown', 'keydown', 'touchend', 'click'].forEach(ev => window.addEventListener(ev, () => { W.t = 0; try { this.wakeTick(); } catch(e){} }, {passive:true}));   /* v351: scherm wakker houden */
+      document.addEventListener('visibilitychange', () => { W.t = 0; }); }
+    const nodig = !!(this.auto || this.gestart) && document.visibilityState === 'visible', nu = performance.now();
+    if (!nodig){ if (W.lock){ try { W.lock.release(); } catch(e){} W.lock = null; } if (W.vid){ try { W.vid.pause(); } catch(e){} } return; }
+    if (W.lock || W.bezig || nu < W.t) return; W.t = nu + 4000;
+    if (navigator.wakeLock && navigator.wakeLock.request && (W.fout || 0) < 3){ W.bezig = true; navigator.wakeLock.request('screen').then(l => { W.lock = l; W.fout = 0; l.addEventListener('release', () => { W.lock = null; W.t = 0; }); }).catch(() => { W.fout = (W.fout || 0) + 1; W.t = 0; }).finally(() => { W.bezig = false; }); }
+    else { try { if (!W.vid){ const c = document.createElement('canvas'); c.width = c.height = 2; const v = document.createElement('video'); v.muted = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.loop = true; v.srcObject = c.captureStream ? c.captureStream(1) : null; v.style.cssText = 'position:fixed;left:0;top:0;width:1px;height:1px;opacity:0.01;pointer-events:none'; document.body.appendChild(v); W.vid = v; } if (W.vid.paused) W.vid.play().catch(() => {}); } catch(e){} } },
   kiesHand(id){   // hand kiezen in het menu (spel start pas op START of DEMO)
     this.menuHand = id; if (this.menu){ this.menu.removeFromParent(); this.menu = null; } this.maakMenu(); this.tril(id, 0.4, 40); this.tik();
   },
@@ -12869,6 +12876,7 @@ AFRAME.registerComponent('zombies', {
       { const st = this.el.components.stad; if (st){ if (this.menu) this.menu.position.y = st.extraY || 0;                       // menu hangt voor je op het platform
           if (!BASIS_PLEK.some(b => b[0] === st.i || b[0] === st.doel) && st.fase === 'open') st.gaNaar(BASIS_PLEK[BASIS_VAR_NU][0]); } }
       this.levenTick && this.levenTick(s); return; }   // eerst je hand kiezen
+    this.wakeTick();   /* v351: scherm niet in slaap tijdens demo/spel */
     if (this.gepauzeerd){ if (this.loAan) try { this.loTick(); } catch(e){} this.boogZie && this.boogZie(false); return; }                // pauze: alles staat stil
     if (this.rust || (this._rustM && this._rustM.visible && !this.overleden)){ if (this.rustTick(s)){ try { this.loTick(); } catch(e){} this.upgradeTick(s); this.boogZie && this.boogZie(false); return; } }   /* v348: rustmoment: alles staat even stil */
     if (this.kaartToon){ this.boogZie && this.boogZie(false); this.kaartTick(s); return; }   /* v246: campagnekaart */
