@@ -2791,7 +2791,7 @@ KWERELD.basis = (T, R, seed) => {
 </script>
 <script>
 /* ================= REGELKNOPPEN ================= */
-const VERSIE = "v352";
+const VERSIE = "v353";
 const BOOG    = 180;   // hoeveel graden breed een panorama is (links-rechts)
 const OOG     = 1.6;   // ooghoogte waarmee het plaatje is "gefotografeerd" (m)
 const STRAAL  = 30;    // afstand van de gebogen wand (m)
@@ -6152,7 +6152,7 @@ AFRAME.registerComponent('zombies', {
     const v3 = a => new T.Vector3(a[0], 0, a[1]), start = A.deur ? v3(eind(A)) : v3(A.p), rt = A.deur ? [] : A.via.slice(1).map(v3);   /* uit een deur: hij verschijnt in de deuropening terwijl de deur openzwaait */
     if (B && B.deur){ const e = v3(eind(B)), bin = v3(B.via.length > 1 ? B.via[B.via.length - 2] : B.p).sub(e).setY(0); rt.push(e, e.clone().addScaledVector(bin.lengthSq() > 1e-4 ? bin.normalize() : new T.Vector3(0, 0, -1), 1.1)); }
     else if (B) rt.push(...B.via.slice().reverse().map(v3), v3(B.p));
-    let z; this._kitF = ['burger_r', 'burger_b', 'burger_g', 'burger_y', 'burger_p'][Math.random()*5|0]; try { z = this.soldaat(start, {soort:'dekking'}); } finally { this._kitF = null; } if (!z || !z.ai) return null;
+    let z; this._kitF = ['burger_r', 'burger_b', 'burger_g', 'burger_y', 'burger_p'][Math.random()*5|0]; this._burgerNu = true; try { z = this.soldaat(start, {soort:'dekking'}); } finally { this._kitF = null; this._burgerNu = false; } if (!z || !z.ai) return null;
     if (z.geweer){ z.geweer.removeFromParent(); z.geweer = null; } if (z.schild){ z.schild.visible = false; } z.ongewapend = true; z.herwapenT = 1e9; z.burger = true; z.straat = true; z.vestHard = false; z.pantser = false; if (z.s3d && z.s3d.helmMesh) z.s3d.helmMesh.visible = false;
     z.ai.arcade = false; z.ai.mik = false; z.ai.stil = false; z.ai.staat = 'rennen'; z.vlucht = {t:-6, rt, maxD:Math.max(26, ...[start].concat(rt).map(q => Math.hypot(q.x, q.z)).map(d => d + 4))}; z.ai.doel = rt.length ? rt.shift() : start.clone().add(new T.Vector3(0, 0, 1)); z.snel = (z.snel || 1)*1.35; if (z.loop) z.loop.tempo *= 1.2;
     const st = this.el.components.stad; if (A.deur) try { st.deurOpen(A.deur); } catch(e){} if (B && B.deur) z.vlucht.deurB = {d:B.deur, p:v3(eind(B))};
@@ -6774,9 +6774,15 @@ AFRAME.registerComponent('zombies', {
   s3dLaad(){
     if (this.s3dBron || this.s3dLaden || !this.T.GLTFLoader) return; this.s3dLaden = true;
     new this.T.GLTFLoader().load('art/soldaat3d.glb', g => { const oud = () => { try { this.s3dBron = this.s3dVoorbereid(g); this.s3dOpwarmen(); } catch(e){ this.fout(e); } };
-      new this.T.GLTFLoader().load('art/soldaat_nieuw.glb', gn => { try { this.s3dBron = this.s3dVoorbereid(this.s3dOmzetten(gn, g)); this.s3dOpwarmen(); } catch(e){ console.warn('nieuw model mislukt', e); oud(); } }, undefined, oud);
+      new this.T.GLTFLoader().load('art/soldaat_nieuw.glb', gn => { try { this.s3dBron = this.s3dVoorbereid(this.s3dOmzetten(gn, g)); this.s3dOpwarmen(); this.s3dBurgerLaad(g); } catch(e){ console.warn('nieuw model mislukt', e); oud(); } }, undefined, oud);
     }, undefined, e => console.warn('3D-soldaat laden mislukt', e));
   },
+  s3dBurgerLaad(g){                    /* v353: burgers = eigen burgermodel (eigen hoofd, haar, kleding), zelfde skelet en animaties */
+    if (this.s3dBronB || this._burgLaad) return; this._burgLaad = true;
+    new this.T.GLTFLoader().load('art/burger.glb', gb => { try { const B = this.s3dVoorbereid(this.s3dOmzetten(gb, g, true)); B.burger = true; this.s3dBronB = B; } catch(e){ console.warn('burger', e); } }, undefined, () => {}); },
+  burgerMat(o){ const T = this.T, V = [[0.9, 0.9, 0.9], [0.95, 0.88, 0.8], [0.8, 0.86, 0.95], [0.86, 0.92, 0.82], [0.97, 0.84, 0.86]], i = (this._burgI = ((this._burgI || 0) + 1) % V.length);
+    this._burgMat = this._burgMat || {}; const k = o.name + i; if (this._burgMat[k]) return this._burgMat[k];
+    const mt = o.material.clone(); mt.color = new T.Color(...V[i]); return this._burgMat[k] = mt; },
   s3dOpwarmen(){                       // alles vooraf klaarzetten en de shaders laten compileren: geen haperingen bij de eerste treffer
     const T = this.T, B = this.s3dBron, re = this.el.renderer, cam = this.el.camera;
     if (!re || !cam || !this.klaar || !Object.keys(this.soorten || {}).length){ setTimeout(() => this.s3dOpwarmen(), 500); return; }
@@ -6802,8 +6808,8 @@ AFRAME.registerComponent('zombies', {
   S3D_MAP: {Hips:'pelvis', Spine:'spine_01', Spine1:'spine_02', Spine2:'spine_03', Neck:'neck_01', Head:'Head',
     LeftShoulder:'clavicle_l', LeftArm:'upperarm_l', LeftForeArm:'lowerarm_l', LeftHand:'hand_l', RightShoulder:'clavicle_r', RightArm:'upperarm_r', RightForeArm:'lowerarm_r', RightHand:'hand_r',
     LeftUpLeg:'thigh_l', LeftLeg:'calf_l', LeftFoot:'foot_l', LeftToeBase:'ball_l', RightUpLeg:'thigh_r', RightLeg:'calf_r', RightFoot:'foot_r', RightToeBase:'ball_r'},
-  s3dOmzetten(gN, gO){                   // nieuw model → zelfde skelet-vorm als het oude: botnamen, bot-assen (rusthouding), meters, kijkrichting +z
-    const T = this.T, M = this.S3D_MAP, tmp = new T.Group(); tmp.rotation.y = Math.PI; tmp.add(gN.scene); tmp.updateMatrixWorld(true); gO.scene.updateMatrixWorld(true);
+  s3dOmzetten(gN, gO, houdKop){                   // nieuw model → zelfde skelet-vorm als het oude: botnamen, bot-assen (rusthouding), meters, kijkrichting +z
+    const T = this.T, M = this.S3D_MAP, tmp = new T.Group(); tmp.rotation.y = houdKop ? 0 : Math.PI; tmp.add(gN.scene); tmp.updateMatrixWorld(true); gO.scene.updateMatrixWorld(true);
     const rustO = {}, posO = {}; gO.scene.traverse(o => { if (o.isBone){ rustO[o.name] = o.getWorldQuaternion(new T.Quaternion()); posO[o.name] = o.position.clone(); } });
     const wortel = new T.Group(); wortel.name = 'Armature'; const root = new T.Bone(); root.name = 'root'; if (rustO.root) root.quaternion.copy(rustO.root); wortel.add(root);   // zelfde stand als de oude root: de heup-baan klopt dan
     const meshes = []; gN.scene.traverse(o => { if (o.isSkinnedMesh) meshes.push(o); });
@@ -6816,7 +6822,7 @@ AFRAME.registerComponent('zombies', {
     for (const sm of meshes){ const X = sm.skeleton.bones[0].matrixWorld.clone().multiply(sm.skeleton.boneInverses[0]).multiply(sm.bindMatrix);   // bind-ruimte → wereld (meters)
       if (/visor/i.test(sm.name)) continue;                                                             // masker weg
       const geo = sm.geometry.clone(); geo.applyMatrix4(X);
-      { const hi = sm.skeleton.bones.findIndex(b => /Head$/.test(b.name) && !/Top/.test(b.name)), hp = sm.skeleton.bones[hi].getWorldPosition(new T.Vector3()), P = geo.attributes.position, I = geo.attributes.skinIndex, Wt = geo.attributes.skinWeight;
+      if (!houdKop){ const hi = sm.skeleton.bones.findIndex(b => /Head$/.test(b.name) && !/Top/.test(b.name)), hp = sm.skeleton.bones[hi].getWorldPosition(new T.Vector3()), P = geo.attributes.position, I = geo.attributes.skinIndex, Wt = geo.attributes.skinWeight;
         for (let i=0;i<P.count;i++){ let w = 0; for (let k=0;k<4;k++) if (I.getComponent(i, k) === hi) w += Wt.getComponent(i, k); if (w > 0.35) P.setXYZ(i, hp.x, hp.y + 0.05, hp.z); }   // modelhoofd opvouwen
         P.needsUpdate = true; }
       geo.computeBoundingBox(); geo.computeBoundingSphere();
@@ -7127,12 +7133,12 @@ AFRAME.registerComponent('zombies', {
   },
   s3dMag(opt){ return this.drieD && this.s3dBron && !['mg'].includes(opt.soort); },   /* boordschutters op de trucks: ook 3D */
   s3dMaak(z){
-    const T = this.T, B = this.s3dBron, m = this.s3dPak(B), S0 = {};
+    const T = this.T, burg = !!(this._burgerNu && this.s3dBronB), B = burg ? this.s3dBronB : this.s3dBron, m = this.s3dPak(B), S0 = {B, burger:burg};
     z.grp.traverse(o => { if (o.isMesh){ o.visible = false; o.userData.D = null; } });     // 2D-plaatjes weg (skelet blijft voor de AI)
     m.scale.setScalar(B.schaal); z.grp.add(m); m.updateMatrixWorld(true);
     const kit = this.s3dKit(), kl = this.s3dKleding(z.n); S0.kleding = kl;
     const KIT = z._kit = this.kitVoor(z); if (KIT && (KIT.dun || KIT.breed)){ const f = KIT.dun || KIT.breed; m.scale.x *= f; m.scale.z *= f; }   /* SWAT dunner, zware jongens breder */
-    m.traverse(o => { if (o.isSkinnedMesh) o.material = B.nieuw ? this.s3dNieuwMat(o, z.n, KIT) : (kl || (o.userData.joint ? B.naad : (B.stoffen[kit] || B.stof))); });
+    if (burg) m.traverse(o => { if (o.isSkinnedMesh) o.material = this.burgerMat(o); }); else m.traverse(o => { if (o.isSkinnedMesh) o.material = B.nieuw ? this.s3dNieuwMat(o, z.n, KIT) : (kl || (o.userData.joint ? B.naad : (B.stoffen[kit] || B.stof))); });
     const bot = {}; m.traverse(o => { if (o.isBone) bot[o.name] = o; });
     m.visible = false; S0.toonN = 2;   /* v340 */
     const S = z.s3d = Object.assign(S0, {m, bot, mixer:new T.AnimationMixer(m), acts:{}, benen:null, boven:null, yaw:0, vorige:z.grp.position.clone(), snel:0, kick:0, helm:!(this.modus === 'lvl' && this.lvlNr < 3) && (!!z.helmSprite || (this.soorten[z.n] && this.soorten[z.n].j.helm != null))});   /* lvl 1: geen helmen, makkelijk */
@@ -7150,7 +7156,7 @@ AFRAME.registerComponent('zombies', {
     const aan = (bot, geo, mat, pos, rot) => { const b = S.bot[bot]; if (!b) return null; const ws = b.getWorldScale(new T.Vector3()).x || sch;
       const me = new T.Mesh(geo, mat); me.scale.setScalar(1/ws); me.position.set(pos[0]/ws, pos[1]/ws, pos[2]/ws); if (rot) me.rotation.set(rot[0], rot[1], rot[2]); b.add(me); return me; };
     const foto = !!S.kleding, eigenHelm = this.soorten[z.n] && this.soorten[z.n].j.helm != null;   // soort 1 en 5 hebben al een helm/pet op de foto
-    if (B.nieuw){ const KOPV = [1, 2, 5, 6, 7, 17, 18, 19, 20, 21, 22, 23, 24], kNr = KOPV[this._kopNr = ((this._kopNr || 0) + 1) % KOPV.length];   /* alleen gezichten met voorhoofd: de helm kan er altijd af */ S.kopMesh = aan('Head', this.s3dKopGeo(), this.s3dKopMat(kNr), [0, 0.075, 0.03]);                                   // eigen hoofd met gezichtsskin
+    if (B.nieuw && !burg){ const KOPV = [1, 2, 5, 6, 7, 17, 18, 19, 20, 21, 22, 23, 24], kNr = KOPV[this._kopNr = ((this._kopNr || 0) + 1) % KOPV.length];   /* alleen gezichten met voorhoofd: de helm kan er altijd af */ S.kopMesh = aan('Head', this.s3dKopGeo(), this.s3dKopMat(kNr), [0, 0.075, 0.03]);                                   // eigen hoofd met gezichtsskin
       S.helmMesh = this.s3dDeksel(aan, z, kNr);
       if (KIT && KIT.kap && S.kopMesh){ const h = ((this._kapN = (this._kapN || 0) + 1)*2654435761 >>> 0) % 100; const kp = h < (KIT.kapKans ?? 70) ? KIT.kap : (KIT.kap2 && h < (KIT.kapKans ?? 70) + 25 ? KIT.kap2 : null);
         if (kp){ const o = new T.Mesh(this.s3dKopGeo(), this.kitKap(kp, KIT)); o.scale.setScalar(1.04); o.raycast = () => {}; S.kopMesh.add(o); S.kapMesh = o; } }
@@ -7170,7 +7176,7 @@ AFRAME.registerComponent('zombies', {
     this.s3dKnipMaak(z); this.s3dWondKlaar(z);   // alleen de trefzones testen: een skinned mesh raycasten is zwaar (haperen!)
     this.s3dSpeel(z, 'Idle_Loop', 'Pistol_Idle_Loop', 0);
   },
-  s3dAct(z, naam){ const S = z.s3d, c = this.s3dBron.clips[naam]; if (!c) return null; return S.acts[naam] || (S.acts[naam] = S.mixer.clipAction(c)); },
+  s3dAct(z, naam){ const S = z.s3d, c = (S.B || this.s3dBron).clips[naam]; if (!c) return null; return S.acts[naam] || (S.acts[naam] = S.mixer.clipAction(c)); },
   s3dSpeel(z, benen, boven, fade){
     const S = z.s3d; fade = fade ?? 0.25;
     [['benen', benen], ['boven', boven]].forEach(([laag, naam]) => {
@@ -7462,7 +7468,7 @@ AFRAME.registerComponent('zombies', {
     return uit;
   },
   s3dKnipMaak(z){                       // per soldaat: eigen driehoekenlijst (de rest van het model wordt gedeeld)
-    const S = z.s3d, B = this.s3dBron, T = this.T; S.knip = [];
+    const S = z.s3d, B = S.B || this.s3dBron, T = this.T; S.knip = [];
     S.m.traverse(o => { if (!o.isSkinnedMesh) return; const info = B.knipInfo[o.name]; if (!info) return;
       const g = new T.BufferGeometry(); Object.entries(o.geometry.attributes).forEach(([k, a]) => g.setAttribute(k, a));
       g.setIndex(new T.BufferAttribute(info.idx.slice(), 1)); o.geometry = g;
