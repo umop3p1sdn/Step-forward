@@ -1,5 +1,5 @@
 Burgers: Microsoft Rocketbox Avatar Library (github.com/microsoft/Microsoft-Rocketbox), MIT-licentie.
-Omgezet van .fbx naar .glb (FBX2glTF), botnamen hernoemd naar Mixamo-namen, textures verkleind naar 1024 px.
+Omgezet van .fbx naar .glb (FBX2glTF), botnamen hernoemd naar Mixamo-namen, textures verkleind (1024 px, haar 512 px). Alle 40 volwassen avatars; per sessie worden er 12 willekeurig geladen.
 
 MIT License
 
