@@ -2791,7 +2791,7 @@ KWERELD.basis = (T, R, seed) => {
 </script>
 <script>
 /* ================= REGELKNOPPEN ================= */
-const VERSIE = "v353";
+const VERSIE = "v354";
 const BOOG    = 180;   // hoeveel graden breed een panorama is (links-rechts)
 const OOG     = 1.6;   // ooghoogte waarmee het plaatje is "gefotografeerd" (m)
 const STRAAL  = 30;    // afstand van de gebogen wand (m)
@@ -6778,8 +6778,10 @@ AFRAME.registerComponent('zombies', {
     }, undefined, e => console.warn('3D-soldaat laden mislukt', e));
   },
   s3dBurgerLaad(g){                    /* v353: burgers = eigen burgermodel (eigen hoofd, haar, kleding), zelfde skelet en animaties */
-    if (this.s3dBronB || this._burgLaad) return; this._burgLaad = true;
-    new this.T.GLTFLoader().load('art/burger.glb', gb => { try { const B = this.s3dVoorbereid(this.s3dOmzetten(gb, g, true)); B.burger = true; this.s3dBronB = B; } catch(e){ console.warn('burger', e); } }, undefined, () => {}); },
+    if (this._burgLaad) return; this._burgLaad = true; this.s3dBronBs = [];                    /* v354: 8 Rocketbox-burgers (MIT), één voor één laden */
+    const L = ['Female_Adult_01', 'Male_Adult_04', 'Female_Adult_04', 'Male_Adult_06', 'Female_Adult_08', 'Male_Adult_08', 'Female_Adult_14', 'Male_Adult_12'], volg = i => { if (i >= L.length) return;
+      new this.T.GLTFLoader().load('art/burgers/burger_' + L[i] + '.glb', gb => { try { const B = this.s3dVoorbereid(this.s3dOmzetten(gb, g, true)); B.burger = true; B.naam = L[i]; this.s3dBronBs.push(B); this.s3dBronB = this.s3dBronB || B; } catch(e){ console.warn('burger', L[i], e); } volg(i + 1); }, undefined, () => volg(i + 1)); };
+    volg(0); },
   burgerMat(o){ const T = this.T, V = [[0.9, 0.9, 0.9], [0.95, 0.88, 0.8], [0.8, 0.86, 0.95], [0.86, 0.92, 0.82], [0.97, 0.84, 0.86]], i = (this._burgI = ((this._burgI || 0) + 1) % V.length);
     this._burgMat = this._burgMat || {}; const k = o.name + i; if (this._burgMat[k]) return this._burgMat[k];
     const mt = o.material.clone(); mt.color = new T.Color(...V[i]); return this._burgMat[k] = mt; },
@@ -6813,6 +6815,14 @@ AFRAME.registerComponent('zombies', {
     const rustO = {}, posO = {}; gO.scene.traverse(o => { if (o.isBone){ rustO[o.name] = o.getWorldQuaternion(new T.Quaternion()); posO[o.name] = o.position.clone(); } });
     const wortel = new T.Group(); wortel.name = 'Armature'; const root = new T.Bone(); root.name = 'root'; if (rustO.root) root.quaternion.copy(rustO.root); wortel.add(root);   // zelfde stand als de oude root: de heup-baan klopt dan
     const meshes = []; gN.scene.traverse(o => { if (o.isSkinnedMesh) meshes.push(o); });
+    if (houdKop){                                                                                          /* v354 burgers: kijkrichting en armen/benen in de rusthouding van het oude skelet */
+      const bn = {}, bo = {}, wp = o => o.getWorldPosition(new T.Vector3()); meshes[0].skeleton.bones.forEach(b => bn[b.name.replace(/^mixamorig/, '')] = b); gO.scene.traverse(o => { if (o.isBone) bo[o.name] = o; });
+      if (bn.LeftArm && bn.RightArm && bo[M.LeftArm] && bo[M.RightArm] && Math.sign(wp(bn.LeftArm).x - wp(bn.RightArm).x) !== Math.sign(wp(bo[M.LeftArm]).x - wp(bo[M.RightArm]).x)){ tmp.rotation.y += Math.PI; tmp.updateMatrixWorld(true); }
+      for (const [a, b] of [['LeftArm','LeftForeArm'], ['LeftForeArm','LeftHand'], ['RightArm','RightForeArm'], ['RightForeArm','RightHand'], ['LeftUpLeg','LeftLeg'], ['LeftLeg','LeftFoot'], ['RightUpLeg','RightLeg'], ['RightLeg','RightFoot']]){
+        const A = bn[a], Bb = bn[b], oA = bo[M[a]], oB = bo[M[b]]; if (!A || !Bb || !oA || !oB) continue;
+        const q = new T.Quaternion().setFromUnitVectors(wp(Bb).sub(wp(A)).normalize(), wp(oB).sub(wp(oA)).normalize()), wq = A.getWorldQuaternion(new T.Quaternion()), pq = A.parent.getWorldQuaternion(new T.Quaternion());
+        A.quaternion.copy(pq.invert().multiply(q.multiply(wq))); A.updateMatrixWorld(true); }
+      tmp.updateMatrixWorld(true); }
     const oudB = meshes[0].skeleton.bones, nieuw = new Map();
     oudB.forEach(b => { const k = b.name.replace(/^mixamorig/, ''), nb = new T.Bone(); nb.name = M[k] || 'x_' + k;
       b.getWorldPosition(nb.position); if (M[k] && rustO[M[k]]) nb.quaternion.copy(rustO[M[k]]); else b.getWorldQuaternion(nb.quaternion); wortel.add(nb); nieuw.set(b, nb); });
@@ -6821,12 +6831,16 @@ AFRAME.registerComponent('zombies', {
     wortel.updateMatrixWorld(true);
     for (const sm of meshes){ const X = sm.skeleton.bones[0].matrixWorld.clone().multiply(sm.skeleton.boneInverses[0]).multiply(sm.bindMatrix);   // bind-ruimte → wereld (meters)
       if (/visor/i.test(sm.name)) continue;                                                             // masker weg
-      const geo = sm.geometry.clone(); geo.applyMatrix4(X);
+      const geo = sm.geometry.clone();
+      if (houdKop){ const P = geo.attributes.position, N = geo.attributes.normal, v = new T.Vector3(), w = new T.Vector3();   /* gepose mesh bakken (CPU-skinning) */
+        for (let i=0;i<P.count;i++){ v.fromBufferAttribute(P, i); if (N){ w.fromBufferAttribute(N, i).multiplyScalar(0.01).add(v); sm.applyBoneTransform(i, w).applyMatrix4(sm.matrixWorld); }
+          sm.applyBoneTransform(i, v).applyMatrix4(sm.matrixWorld); P.setXYZ(i, v.x, v.y, v.z); if (N){ w.sub(v).normalize(); N.setXYZ(i, w.x, w.y, w.z); } }
+        P.needsUpdate = true; if (N) N.needsUpdate = true; } else geo.applyMatrix4(X);
       if (!houdKop){ const hi = sm.skeleton.bones.findIndex(b => /Head$/.test(b.name) && !/Top/.test(b.name)), hp = sm.skeleton.bones[hi].getWorldPosition(new T.Vector3()), P = geo.attributes.position, I = geo.attributes.skinIndex, Wt = geo.attributes.skinWeight;
         for (let i=0;i<P.count;i++){ let w = 0; for (let k=0;k<4;k++) if (I.getComponent(i, k) === hi) w += Wt.getComponent(i, k); if (w > 0.35) P.setXYZ(i, hp.x, hp.y + 0.05, hp.z); }   // modelhoofd opvouwen
         P.needsUpdate = true; }
       geo.computeBoundingBox(); geo.computeBoundingSphere();
-      const mt = new T.MeshLambertMaterial({map:sm.material.map, color:new T.Color(0.85, 0.85, 0.85)}); mt.name = sm.material.name;
+      const mt = new T.MeshLambertMaterial({map:sm.material.map, color:new T.Color(0.85, 0.85, 0.85)}); mt.name = sm.material.name; if (sm.material.alphaTest > 0){ mt.alphaTest = sm.material.alphaTest; mt.side = T.DoubleSide; }
       const nm = new T.SkinnedMesh(geo, mt); nm.name = sm.name; nm.userData.vizier = /visor/i.test(sm.name); nm.frustumCulled = false; wortel.add(nm);
       nm.bind(new T.Skeleton(sm.skeleton.bones.map(b => nieuw.get(b)))); }
     // vingers: licht gekromd (anders een platte hand om het wapen)
@@ -7133,12 +7147,12 @@ AFRAME.registerComponent('zombies', {
   },
   s3dMag(opt){ return this.drieD && this.s3dBron && !['mg'].includes(opt.soort); },   /* boordschutters op de trucks: ook 3D */
   s3dMaak(z){
-    const T = this.T, burg = !!(this._burgerNu && this.s3dBronB), B = burg ? this.s3dBronB : this.s3dBron, m = this.s3dPak(B), S0 = {B, burger:burg};
+    const T = this.T, burg = !!(this._burgerNu && this.s3dBronBs && this.s3dBronBs.length), B = burg ? this.s3dBronBs[(this._burgK = ((this._burgK || 0) + 1)) % this.s3dBronBs.length] : this.s3dBron, m = this.s3dPak(B), S0 = {B, burger:burg};
     z.grp.traverse(o => { if (o.isMesh){ o.visible = false; o.userData.D = null; } });     // 2D-plaatjes weg (skelet blijft voor de AI)
     m.scale.setScalar(B.schaal); z.grp.add(m); m.updateMatrixWorld(true);
     const kit = this.s3dKit(), kl = this.s3dKleding(z.n); S0.kleding = kl;
     const KIT = z._kit = this.kitVoor(z); if (KIT && (KIT.dun || KIT.breed)){ const f = KIT.dun || KIT.breed; m.scale.x *= f; m.scale.z *= f; }   /* SWAT dunner, zware jongens breder */
-    if (burg) m.traverse(o => { if (o.isSkinnedMesh) o.material = this.burgerMat(o); }); else m.traverse(o => { if (o.isSkinnedMesh) o.material = B.nieuw ? this.s3dNieuwMat(o, z.n, KIT) : (kl || (o.userData.joint ? B.naad : (B.stoffen[kit] || B.stof))); });
+    if (!burg) m.traverse(o => { if (o.isSkinnedMesh) o.material = B.nieuw ? this.s3dNieuwMat(o, z.n, KIT) : (kl || (o.userData.joint ? B.naad : (B.stoffen[kit] || B.stof))); });
     const bot = {}; m.traverse(o => { if (o.isBone) bot[o.name] = o; });
     m.visible = false; S0.toonN = 2;   /* v340 */
     const S = z.s3d = Object.assign(S0, {m, bot, mixer:new T.AnimationMixer(m), acts:{}, benen:null, boven:null, yaw:0, vorige:z.grp.position.clone(), snel:0, kick:0, helm:!(this.modus === 'lvl' && this.lvlNr < 3) && (!!z.helmSprite || (this.soorten[z.n] && this.soorten[z.n].j.helm != null))});   /* lvl 1: geen helmen, makkelijk */
