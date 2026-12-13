@@ -413,7 +413,8 @@ KBouw.prototype = {
     const m = new T.Mesh(new T.SphereGeometry(320, 32, 16), new T.MeshBasicMaterial({map:t, side:T.BackSide, fog:false, depthWrite:false}));
     m.renderOrder = -5; m.userData.lucht = true; { const tmp = new T.Vector3(); m.onBeforeRender = (r, sc, cam) => { if (!m.parent) return; tmp.setFromMatrixPosition(cam.matrixWorld);   /* v218: NIET getWorldPosition: dat herberekent in VR de oog-camera zonder de rig, dan zit je op de grond */  m.parent.worldToLocal(tmp); m.position.copy(tmp); m.updateMatrixWorld(true); }; }   /* v201: hemel draait altijd rond de camera (ook in het menu): nooit een rand */ this.extra.push(m); },
   maak(){
-    if (typeof KOPEN !== 'undefined' && this._soort && KOPEN[this._soort] && !this._openKlaar){ this._openKlaar = true; kOpenBouw(this, this._soort); }   /* v357: open plekken erbij */
+    if (typeof KOPEN !== 'undefined' && this._soort && KOPEN[this._soort] && !this._openKlaar){ this._openKlaar = true; kOpenBouw(this, this._soort); }
+    if (typeof KPLAN !== 'undefined' && this._soort && KPLAN[this._soort] && !this._planKlaar){ this._planKlaar = true; kPlanBouw(this, this._soort); }   /* v365: route-rondes */   /* v357: open plekken erbij */
     { const STER = {oud:['FOUNTAIN SQUARE', 4.6, 'balkon'], stad:['MARKET', 6.4, 'dak'], kade:['CRANE YARD', 7.6, 'staal'], woestijn:['OASIS', 5.2, 'dak'], winter:['WATCHTOWERS', 6.8, 'toren']}, st = this._soort && STER[this._soort], S = st && this.standen.find(s => s.naam === st[0]);
       if (false && S && !S.hoog){ S.hoog = st[1]; S.geenMuur = true; kUitkijk(this, S.x, S.z, st[1], st[2]); } }   /* v358: geen uitkijkposten meer: jij staat altijd op de grond */   /* v303: elke uitkijk anders */   /* v183: sterplek */
     if (this._atmos && this._soort && !this._aangekleed) try { kAankleden(this, this._soort); } catch(e){ console.warn('aankleden', e); }
@@ -507,7 +508,7 @@ function kSpawnCheck(T, W){
       if (!vrijR(q.p[0], q.p[1], y0, 0.2)){ weg++; return false; }
       if (q.c && q.n && eerste(new T.Vector3(q.p[0], y0 + 1.35, q.p[1]), new T.Vector3(q.c[0] + q.n[0]*0.6, y0 + 1.35, q.c[1] + q.n[1]*0.6))){ weg++; return false; }
       return true; });
-    S.spawns = (S.spawns || []).filter(s => { if (S.vasteSpawns) return true; if (s.deur){ const pts = [s.p].concat(s.via || []);          // deur: de route naar buiten moet vrij zijn (geen krat/container ervoor)
+    S.spawns = (S.spawns || []).filter(s => { if (S.vasteSpawns || s.vast) return true;   /* v365: vaste punten uit de plattegrond */ if (s.deur){ const pts = [s.p].concat(s.via || []);          // deur: de route naar buiten moet vrij zijn (geen krat/container ervoor)
         for (let i=0;i<pts.length-1;i++) for (const y0 of [0.5, 1.2]){ const y = y0 + (S.grondH ? Math.max(S.grondH(pts[i][0], pts[i][1]), S.grondH(pts[i+1][0], pts[i+1][1])) : 0);   /* v224: deur op een bordes */
           const h = eerste(new T.Vector3(pts[i][0], y, pts[i][1]), new T.Vector3(pts[i+1][0], y, pts[i+1][1])); if (h && !h.deur){ weg++; return false; } }
         return true; }
@@ -2844,7 +2845,7 @@ KWERELD.basis = (T, R, seed) => {
 </script>
 <script>
 /* ================= REGELKNOPPEN ================= */
-const VERSIE = "v364";
+const VERSIE = "v365";
 const BOOG    = 180;   // hoeveel graden breed een panorama is (links-rechts)
 const OOG     = 1.6;   // ooghoogte waarmee het plaatje is "gefotografeerd" (m)
 const STRAAL  = 30;    // afstand van de gebogen wand (m)
@@ -2973,7 +2974,7 @@ AFRAME.registerComponent('stad', {
     const S = this.postOff && this.postVoor === p ? Object.assign({}, S0, {x:S0.x + this.postOff[0], z:S0.z + this.postOff[1], hoog:0}) : S0;   /* v364: verder naar voren in dezelfde map (zelfde kijkrichting, andere invalshoek) */
     if (this.kaartG && this.kaartG !== W.g) this.kaartG.removeFromParent();
     if (!W.g.parent) this.el.object3D.add(W.g);
-    this.kaartG = W.g; this.kaartW = W; W.g.position.set(-S.x, 0, -S.z); this.extraY = S.hoog || 0;   // uitkijkplatform: jij staat hoger
+    this.kaartG = W.g; this.kaartW = W; W.g.position.set(-S.x, 0, -S.z); this.extraY = S.hoog || S.balkonH || 0;   // uitkijkplatform: jij staat hoger (v365: balkon)
     W.g.updateMatrixWorld(true);   /* v357: eerst de nieuwe positie doorrekenen, anders klopt het midden van een stuk niet (verre plekken onzichtbaar) */
     W.g.children.forEach(c => { if (c._kc === undefined){ const b = new T.Box3().setFromObject(c); if (b.isEmpty()){ c._kc = null; return; } const m = b.getCenter(new T.Vector3()).sub(W.g.position), sz = b.getSize(new T.Vector3()); c._kc = Math.max(sz.x, sz.z) > 120 ? null : m; }   /* v190: elke plek ligt 100 m uit elkaar: wat ver weg is hoeft niet getekend */
       if (!c._kc || W.soort === 'baan') return; const ver = Math.hypot(c._kc.x - S.x, c._kc.z - S.z) > 60; if (ver && c.visible){ c.visible = false; c._kVer = true; } else if (!ver && c._kVer){ c.visible = true; c._kVer = false; } });
@@ -3539,6 +3540,200 @@ function kOpenBouw(B, soort){ const L = KOPEN[soort]; if (!L) return; const R = 
   L.forEach((c0, k) => { const c = Object.assign({}, c0, {extra:true}), i = 20 + k; try { (c.soort === 'terrein' ? kKloofSet : kOpenPlein)(B, R, B.standen, i, c); B.standen[B.standen.length - 1].openId = soort + ':' + k; } catch(e){ console.warn('open', soort, k, e); } });
   const lu = (B.extra || []).find(m => m.userData && m.userData.lucht); if (lu) B.standen.slice(n0).forEach(S => { const m = lu.clone(); m.position.set(S.x, 0, S.z); B.extra.push(m); }); }
 
+/* ===================== v365: PLAN-SETS — elke ronde een eigen plattegrond; per level één route door een locatie =====================
+   Lokale coördinaten: jij op (0,0), vooruit = -z. open = begaanbaar (de rest is gebouw/rots), binnen = index van overdekte vlakken. */
+const PR = (x0, z0, x1, z1) => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]];
+const PC = (cx, cz, r, n) => Array.from({length:n || 28}, (_, k) => [cx + r*Math.cos(2*Math.PI*k/(n || 28)), cz + r*Math.sin(2*Math.PI*k/(n || 28))]);
+function pBochtPoly(){ const L = [], R = []; for (let k = 0; k <= 18; k++){ const z = 10 - k*5.5, c = z < 4 ? 0.0075*(z - 4)*(z - 4) : 0; L.push([c - 6, z]); R.push([c + 6, z]); } return L.concat(R.reverse()); }
+const PLAN_T = {
+  kruispunt:{open:[PR(-6, 10, 6, -92), PR(-45, -22, 45, -34)], sp:[[-38, -28], [38, -28], [0, -70], [-6, -40], [6, -16]], lm:[7, -21], dek:[[-2, -14, 2, 1.6], [3, -29, 4, 1.8], [-22, -27, 4, 1.8], [24, -30, 4, 1.8]], rij:[[40, -28], [6, -28]]},
+  t:{open:[PR(-7, 10, 7, -46), PR(-45, -40, 45, -54)], sp:[[-38, -47], [38, -47], [-10, -54], [12, -54]], lm:[0, -50], dek:[[-3, -22, 2.5, 1], [4, -34, 3, 1.2], [-20, -46, 4, 1.8]], rij:[[-40, -47], [-6, -47]]},
+  lhoek:{open:[PR(-6, 10, 6, -32), PR(-6, -20, 45, -32)], sp:[[40, -26], [24, -27], [-6, -12], [6, -24]], lm:[5, -30], dek:[[2, -16, 2.5, 1], [18, -24, 3, 1.4]]},
+  bocht:{open:[pBochtPoly()], sp:[[3, -22], [14, -38], [24, -52], [34, -66], [9, -30]], lm:[3.5, -30], dek:[[2, -16, 2.5, 1.2], [16, -42, 3, 1.4], [30, -60, 3, 1.4]], rij:[[42, -70], [5, -24]]},
+  steeg:{open:[PR(-2.5, 10, 2.5, -32), PR(-14, -10, -2.5, -13), PR(2.5, -18, 14, -21), PR(-14, -26, 2.5, -29)], sp:[[-12, -11.5], [12, -19.5], [-12, -27.5], [0, -31]], lm:[0, -16], dek:[[1, -8, 1.2, 1], [-1, -23, 1.2, 1]], H:[8, 12]},
+  galerij:{open:[PR(-13, 6, 13, -27)], sp:[[-11, -24], [11, -24], [-12, -10], [12, -12], [0, -26]], lm:[0, -12], pil:[[-10, -2], [-5, -2], [5, -2], [10, -2], [-10, -24], [-5, -24], [0, -24], [5, -24], [10, -24], [-10, -8], [-10, -14], [-10, -20], [10, -8], [10, -14], [10, -20]], dek:[]},
+  doolhof:{open:[PR(-22, 8, 22, -42)], sp:[[-18, -38], [18, -38], [-20, -20], [20, -26], [0, -40]], lm:[0, -28], dek:[-9, -17, -25, -33].flatMap((z, j) => [-14, -5, 4, 13].map(x => [x + (j % 2 ? 3 : 0), z, 4, 2.2]))},
+  raam:{open:[PR(-5, 3, 5, -6), PR(-35, -6, 35, -22)], binnen:[0], sp:[[-20, -18], [-6, -21], [8, -20], [24, -18]], lm:[0, -21], dek:[[-15, -14, 3, 1.4], [15, -15, 3, 1.4]],
+    wanden:[[-5, -6, 5, -6, [[0.6, 3.0, 0.95, 2.4], [3.6, 6.4, 0.95, 2.4], [7.0, 9.4, 0.95, 2.4]]]]},
+  zaal:{open:[PR(-9, 5, 9, -42)], sp:[[-7, -40], [7, -40], [-9, -22], [9, -30]], lm:[0, -38], pil:[1, 2, 3, 4, 5, 6].flatMap(k => [[-4.5, -6*k], [4.5, -6*k]]), dek:[[0, -16, 3, 1.1], [-2, -28, 3, 1.1]], Hb:5},
+  trappen:{open:[PR(-16, 8, 16, -48)], sp:[[-12, -40], [12, -44], [0, -46], [-6, -28], [8, -30]], lm:[0, -44], treden:[-12, -18, -24, -30, -36], dek:[[-8, -20, 3, 1], [8, -26, 3, 1], [0, -33, 3, 1]]},
+  water:{open:[PR(-28, 8, 28, -52)], sp:[[-18, -40], [14, -44], [0, -30], [24, -36]], lm:[0, -19], water:[PR(-28, -14, 28, -25)], brug:[PR(-3, -14, 3, -25)], dek:[[-10, -9, 3, 1.2], [10, -32, 3, 1.4], [-16, -36, 3, 1.4]]},
+  tunnel:{open:[PR(-4, 6, 4, -14), PR(-26, -14, 26, -46)], binnen:[0], sp:[[-20, -40], [18, -42], [0, -44], [-22, -20]], lm:[0, -38], dek:[[-8, -24, 3, 1.4], [9, -30, 3, 1.4]]},
+  veld:{open:[PR(-45, 10, 45, -92)], sp:[[-30, -70], [25, -80], [0, -60], [-12, -45], [35, -50]], lm:[5, -75], dek:[[-15, -20, 4, 2], [12, -32, 5, 2.5], [-25, -50, 6, 3], [20, -58, 4, 2], [-5, -66, 5, 2.5]], geenRand:true},
+  splitsing:{open:[[[-8, 10], [8, 10], [8, -26], [34, -84], [20, -90], [0, -40], [-22, -90], [-36, -84], [-8, -26]]], sp:[[-28, -80], [26, -82], [-12, -50], [12, -52]], lm:[0, -36], dek:[[-2, -16, 3, 1.4], [-18, -62, 3, 1.8], [16, -64, 3, 1.8]], rij:[[26, -82], [2, -24]]},
+  perron:{open:[PR(-12, 8, 7, -70)], sp:[[-2, -60], [-2, -40], [-2, -24], [5, -66]], lm:[0, -66], spoor:[PR(-12, 8, -3, -70)], dek:[[2, -18, 2, 1.2], [4, -38, 2, 1.2]], Hb:5},
+  garage:{open:[PR(-22, 6, 22, -42)], sp:[[-18, -38], [16, -40], [0, -36], [18, -20]], lm:[15, -36], pil:[-16, -8, 0, 8, 16].flatMap(x => [-8, -16, -24, -32].map(z => [x, z])), dek:[[-4, -12, 4.5, 2], [6, -28, 4.5, 2]], Hb:3.4},
+  hoek45:{open:[PR(-45, 10, 45, -92)], blok:[[[0, -22], [22, -44], [0, -66], [-22, -44]]], sp:[[-30, -40], [30, -40], [-20, -70], [22, -72]], lm:[0, -20], dek:[[-14, -26, 3, 1.4], [14, -28, 3, 1.4]]},
+  rotonde:{open:[PC(0, -32, 28), PR(-5, 10, 5, -6), PR(-45, -36, -26, -28), PR(26, -36, 45, -28), PR(-5, -58, 5, -92)], sp:[[-38, -32], [38, -32], [0, -70], [-14, -52], [16, -50]], lm:[0, -32], dek:[[-14, -20, 3, 1.4], [14, -44, 3, 1.4]], rij:[[0, -70], [0, -48]]},
+  bouw:{open:[PR(-26, 8, 26, -50)], sp:[[-20, -44], [20, -46], [-8, -36], [10, -24]], lm:[16, -40], dek:[[-14, -14, 8, 0.5], [8, -20, 0.5, 8], [-4, -30, 10, 0.5], [14, -36, 6, 0.5]], pil:[[-20, -40], [-16, -40], [-12, -40], [-8, -40]]},
+  kade:{open:[PR(-30, 8, 9, -80)], sp:[[4, -70], [7, -50], [6, -30], [-2, -60]], lm:[18, -40], water:[PR(-30, 8, -6, -80)], dek:[[0, -18, 3, 1.4], [3, -40, 3, 2.5], [-2, -56, 3, 1.4]]},
+  hangaar:{open:[PR(-26, 6, 26, -52)], sp:[[-22, -48], [22, -48], [0, -50], [-20, -20], [20, -24]], lm:[0, -28], dek:[], Hb:10},
+  gang:{open:[PR(-2, 5, 2, -16), PR(-22, -12, 2, -16), PR(-2, -16, 2, -30)], sp:[[-20, -14], [0, -29], [-2, -6], [2, -22]], lm:[-10, -16], dek:[[0, -10, 1.4, 1]]},
+  stenen:{open:[PR(-22, 8, 22, -46)], sp:[[-18, -42], [18, -42], [0, -44], [-20, -24], [20, -28]], lm:[0, -44], dek:[-8, -13, -18, -23, -28, -33, -38].flatMap((z, j) => [-16, -10, -4, 2, 8, 14].map(x => [x + (j % 2 ? 2 : 0), z, 1.6, 0.6]))},
+  tanks:{open:[PR(-30, 8, 30, -60)], sp:[[-24, -54], [22, -56], [0, -50], [-10, -34], [14, -30]], lm:[0, -56], tanks:[[-14, -22], [10, -20], [-4, -40], [18, -42], [-20, -46]]},
+  richel:{open:[PR(-45, 10, 10, -92)], afgrond:[PR(-45, 10, -4, -92)], sp:[[6, -80], [2, -60], [8, -45], [-2, -30]], lm:[6, -70], dek:[[4, -22, 3, 1.6], [1, -50, 3, 2]]},
+  laagte:{open:[PR(-30, 8, 30, -70)], sp:[[-20, -50], [18, -52], [0, -60], [-10, -40], [12, -38]], lm:[0, -48], laag:[PR(-22, -24, 22, -64)], dek:[[-8, -44, 4, 3], [10, -50, 4, 3]], treden:[-24]},
+  banden:{open:[PR(-14, 5, 14, -40)], sp:[[-12, -38], [12, -38], [0, -36], [-12, -18]], lm:[8, -30], dek:[[-6, -20, 1.4, 30], [6, -20, 1.4, 30]], Hb:5},
+  bos:{open:[PR(-45, 10, 45, -92)], sp:[[-14, -30], [12, -34], [-4, -46], [20, -24], [-24, -40]], lm:[4, -38], bomen:Array.from({length:33}, (_, k) => [((k + 1)*37) % 70 - 35, -6 - ((k + 1)*23) % 56]), geenRand:true},
+  pier:{open:[PR(-45, 10, 45, -92)], sp:[[0, -80], [-2, -60], [2, -45], [0, -30]], lm:[0, -86], water:[PR(-45, 10, -5, -92), PR(5, 10, 45, -92)], dek:[[1, -20, 2.5, 1.4], [-1, -40, 2.5, 1.4], [1, -62, 3, 2]], geenRand:true},
+  dak:{open:[PR(-24, 8, 24, -44)], sp:[[-20, -40], [20, -40], [0, -42], [-18, -20]], lm:[0, -30], dek:[[-12, -14, 5, 3], [12, -18, 4, 4], [-10, -36, 4, 3]], laagRand:1.1},
+  hal:{open:[PR(-2, 4, 2, -16), PR(-8, -4, -2, -12), PR(2, -9, 8, -16)], sp:[[-6, -6], [6, -12], [0, -15], [-1, -12]], lm:[-1, -10], trap:[-2, -7, 0, -13], dek:[[1.2, -3, 0.8, 1.6]], Hb:3,
+    wanden:[[-2, 4, -2, -16, [[11, 12.2, 0, 2.2]]], [2, 4, 2, -16, [[13, 14.4, 0, 2.2]]]]},
+  overloop:{open:[PR(-2, 3, 2, -5), PR(-11, -1, -2, -10), PR(2, -3, 11, -12), PR(-3, -5, 3, -14)], sp:[[-8, -6], [8, -9], [0, -12], [-9, -2]], lm:[0, -9], dek:[[-6, -7, 2.5, 1.2], [7, -6, 2, 1]], Hb:2.9,
+    wanden:[[-2, 3, -2, -5, [[4.6, 5.6, 0, 2.1]]], [2, 3, 2, -5, [[6.2, 7.4, 0, 2.1]]], [-3, -5, 3, -5, [[2.4, 3.6, 0, 2.1]]]]},
+  slaapkamer:{open:[PR(-5, 4, 5, -6), PR(-5, -6, 5, -8), PR(5, -2, 10, -8)], binnen:[0, 2], sp:[[-3, -7.2], [3, -7.2], [8, -5], [0, -7.5]], lm:[0, -2], dek:[[0, -2, 3, 2.2], [-4, 1, 1.2, 0.6]], Hb:2.9,
+    wanden:[[-5, -6, 5, -6, [[3.6, 6.4, 0, 2.3]]], [5, 4, 5, -6, [[6.5, 7.7, 0, 2.1]]]]},
+  balkon:{open:[PR(-4, 2, 4, -3), PR(-40, -3, 40, -18)], balkon:[PR(-4, 2, 4, -3)], sp:[[-20, -18], [-6, -18], [10, -18], [24, -18], [-12, -10], [14, -12]], lm:[0, -18], dek:[[-16, -11, 4, 1.8], [12, -13, 4, 1.8]], rij:[[-38, -10], [38, -10]]}};
+const PLAN_BINNEN = ['hal', 'overloop', 'zaal', 'gang', 'garage', 'banden', 'hangaar'];
+const PLAN_LV = {
+  oud:{gevels:KGEVELS.oud, grond:'kinderkop', vloer:'plank', muur:'pleister2', plaf:'plafond', spul:['kratten', 'vaten', 'zand', 'muurtje', 'kraam'], H:[7, 11]},
+  stad:{gevels:KGEVELS.stad, grond:'asfalt_foto', vloer:'tegels', muur:'pleister_wit', plaf:'plafond_paneel', spul:['auto', 'muurtje', 'zand', 'kratten'], H:[11, 16]},
+  kade:{gevels:KGEVELS.kade, grond:'beton_platen', vloer:'beton', muur:'golf_grijs', plaf:'golf_grijs', spul:['container', 'kratten', 'vaten', 'pallets'], H:[8, 12]},
+  kloof:{rots:true, grond:'grond_droog', vloer:'zand_grind', muur:'rots_wand', plaf:'rots_wand', spul:['kei', 'kei', 'vaten', 'kratten', 'zand'], H:[10, 16]},
+  hotel:{gevels:KGEVELS.hotel, grond:'tegels', vloer:'tapijt', muur:'behang', plaf:'plafond', spul:['tafel', 'bank', 'muurtje', 'kratten'], H:[12, 16]},
+  winter:{gevels:[['beton', [0.9, 0.92, 0.96]], ['golf_grijs', [0.9, 0.92, 0.96]], ['golf_blauw', [1, 1, 1]], ['beton2', [0.9, 0.92, 0.96]]], grond:'sneeuw_foto', vloer:'beton', muur:'golf_grijs', plaf:'golf_grijs', spul:['kratten', 'vaten', 'zand', 'container'], H:[6, 10]},
+  fabriek:{gevels:KGEVELS.fabriek, grond:'beton2', vloer:'beton', muur:'golf_roest', plaf:'golf_roest', spul:['vaten', 'pallets', 'container', 'kratten'], H:[9, 14]},
+  hq:{gevels:KGEVELS.hq, grond:'beton_platen', vloer:'beton', muur:'beton2', plaf:'beton', spul:['kratten', 'vaten', 'zand', 'container'], H:[8, 12]}};
+/* licht per ronde: [ambient, zon], [kleur ambient, kleur zon], mist [kleur, begin, eind] */
+const PLAN_LICHT = [
+  [/nacht/, [0.42, 0.32], [0x6a7cb0, 0x8fa4d8], [0x0e1422, 22, 140]], [/zonsondergang|avondrood|avond/, [0.78, 0.85], [0xffc49a, 0xff9a5a], [0xc88a62, 40, 230]],
+  [/schemer|dageraad/, [0.62, 0.58], [0x9aa0c8, 0xc8a0a8], [0x5a5a78, 30, 180]], [/mist|ochtendgrauw/, [0.92, 0.62], [0xdfe4ea, 0xe8ecf0], [0xc4c9ce, 8, 70]],
+  [/storm|regen|sneeuwbui|stuifsneeuw/, [0.62, 0.5], [0x8a96a0, 0x9aa6b0], [0x6a7680, 14, 110]], [/zandstorm/, [0.8, 0.7], [0xf0d0a0, 0xe0b070], [0xc9a26a, 12, 80]],
+  [/rood/, [0.62, 0.48], [0xff6a5a, 0xff4a3a], null], [/oranje gloed/, [0.85, 0.85], [0xffa060, 0xff8040], null], [/schermen|blauw/, [0.7, 0.62], [0x86a6ff, 0x6a90ff], null],
+  [/tl|fel wit/, [1.05, 0.92], [0xeef4ff, 0xeef4ff], null], [/warm|kroonluchter|lantaarn/, [0.92, 0.82], [0xffe2b4, 0xffd090], null], [/donker|gedimd/, [0.55, 0.45], null, null]];
+function pIn(p, P){ let r = false; for (let a = 0, b = P.length - 1; a < P.length; b = a++){ const [xa, za] = P[a], [xb, zb] = P[b]; if ((za > p[1]) !== (zb > p[1]) && p[0] < (xb - xa)*(p[1] - za)/(zb - za) + xa) r = !r; } return r; }
+function kPlanSet(B, R, ST, i, c){
+  const T0 = PLAN_T[c.t], LV = PLAN_LV[c.w], oz = -100*i, j = a => (R() - 0.5)*2*a;
+  const binnenAlles = c.binnen ?? PLAN_BINNEN.includes(c.t), bIdx = binnenAlles ? T0.open.map((_, k) => k) : (T0.binnen || []);
+  const rot = bIdx.length ? 0 : (c.hoek || 0)*Math.PI/180, m = c.spiegel ? -1 : 1, ca = Math.cos(rot), sa = Math.sin(rot);
+  const W = (x, z) => { x *= m; return [x*ca - z*sa, oz + x*sa + z*ca]; }, Wn = (nx, nz) => { nx *= m; return [nx*ca - nz*sa, nx*sa + nz*ca]; };
+  const L = (X, Z) => { const x = X*ca + (Z - oz)*sa, z = -X*sa + (Z - oz)*ca; return [x*m, z]; };   /* wereld → lokaal */
+  const inA = (p, lijst) => (lijst || []).some(P => pIn(p, P)), open = T0.open, binnenP = bIdx.map(k => open[k]);
+  const Hb = c.Hb || T0.Hb || 3.1, gv0 = LV.rots ? null : kKies(R, LV.gevels);
+  /* ---- vloer: cellen van 1 m, per rij samengevoegd (werkt ook voor schuine en ronde vormen) ---- */
+  const ext = open.flat(), xs = ext.map(p => W(p[0], p[1])[0]), zs = ext.map(p => W(p[0], p[1])[1]);
+  const X0 = Math.floor(Math.min(...xs)) - 1, X1 = Math.ceil(Math.max(...xs)) + 1, Z0 = Math.floor(Math.min(...zs)) - 1, Z1 = Math.ceil(Math.max(...zs)) + 1;
+  const soortVan = (X, Z) => { const p = L(X, Z); if (inA(p, T0.balkon)) return 'balkon'; if (inA(p, T0.brug)) return 'brug'; if (inA(p, T0.water)) return 'water'; if (inA(p, T0.afgrond)) return 'afgrond'; if (inA(p, T0.spoor)) return 'spoor';
+    if (!inA(p, open)) return T0.geenRand ? 'grond' : null; if (inA(p, binnenP)) return 'binnen'; if (inA(p, T0.laag)) return 'laag'; return 'grond'; };
+  const MAT = {grond:[LV.grond, 0, null], binnen:[LV.vloer, 0.004, null], laag:[LV.rots ? 'zand_grind' : 'grind', 0.003, [0.8, 0.78, 0.74]], brug:['plank', 0.02, [0.8, 0.7, 0.6]], balkon:[LV.vloer, 3.0, null],
+    water:['kleur', -0.55, c.water === 'zwembad' ? [0.25, 0.6, 0.85] : c.water === 'ijs' ? [0.78, 0.86, 0.94] : [0.14, 0.26, 0.3]], afgrond:['kleur', -9, [0.16, 0.13, 0.1]], spoor:['grind', -1.1, [0.55, 0.52, 0.5]]};
+  const vlak = (s0, x0, z0, x1, z1) => { const [mt, y, tint] = MAT[s0]; B.vlakH(mt, x0, z0, x1, z1, s0 === 'water' && c.water === 'ijs' ? 0.002 : y, {stap:2.2, tint}); if (s0 === 'binnen' || (s0 === 'spoor' && binnenAlles)) B.vlakH(LV.plaf, x0, z0, x1, z1, Hb, {plafond:true}); if (s0 === 'balkon') B.doos('beton', x0, z0, x1, z1, 2.8, 3.0, {geenAo:true}); };
+  let act = new Map();   /* rijen van 1 m samenvoegen tot rechthoeken: grote vlakken = geen strepen in vloer en plafond */
+  for (let Z = Z0; Z <= Z1; Z++){ const nu = new Map(); if (Z < Z1){ let k0 = null, s0 = null; for (let X = X0; X <= X1; X++){ const s = X < X1 ? soortVan(X + 0.5, Z + 0.5) : null;
+      if (s !== s0){ if (s0){ const key = k0 + '|' + X + '|' + s0, o = act.get(key); nu.set(key, o ? o : {x0:k0, x1:X, s:s0, z0:Z}); } k0 = X; s0 = s; } } }
+    act.forEach((o, key) => { if (!nu.has(key)) vlak(o.s, o.x0, o.z0, o.x1, Z); }); act = nu; }
+  if (binnenP.length){ binnenP.forEach(P => { const q = P.map(p => W(p[0], p[1])), qx = q.map(p => p[0]), qz = q.map(p => p[1]), r = B.ruimte(Math.min(...qx), Math.min(...qz), Math.max(...qx), Math.max(...qz), Hb + 0.1, 0.32);
+    for (let x = Math.min(...qx) + 2.5; x < Math.max(...qx); x += 5) for (let z = Math.min(...qz) + 2.5; z < Math.max(...qz); z += 5) B.lamp(r, x, Hb - 0.02, z, 0.85); }); }
+  /* ---- randen van de open ruimte: gevels (buiten), binnenmuren (binnen) of rotswand (kloof); deuren waar vijanden vandaan komen ---- */
+  const deuren = [], ramen = [], props = [], vrijSp = [];
+  const randen = []; open.forEach((P, pi) => { for (let e = 0; e < P.length; e++){ const A = P[e], Bq = P[(e + 1) % P.length], Ln = Math.hypot(Bq[0] - A[0], Bq[1] - A[1]); if (Ln < 0.4) continue;
+    const t = [(Bq[0] - A[0])/Ln, (Bq[1] - A[1])/Ln]; let n = [-t[1], t[0]]; const mid = [(A[0] + Bq[0])/2, (A[1] + Bq[1])/2]; if (pIn([mid[0] + n[0]*0.05, mid[1] + n[1]*0.05], P)) n = [-n[0], -n[1]];   /* n wijst naar buiten */
+    let run = null; const sluit = s1 => { if (run != null && s1 - run > 0.9) randen.push({A:[A[0] + t[0]*run, A[1] + t[1]*run], B:[A[0] + t[0]*s1, A[1] + t[1]*s1], n:[-n[0], -n[1]], binnen:bIdx.includes(pi)}); run = null; };
+    for (let s = 0; s < Ln; s += 0.5){ const q = [A[0] + t[0]*(s + 0.25), A[1] + t[1]*(s + 0.25)], uit = [q[0] + n[0]*0.4, q[1] + n[1]*0.4], muur = !open.some(Q => pIn(uit, Q)) && !inA(uit, T0.water) && !inA(uit, T0.afgrond);
+      if (muur && run == null) run = s; if (!muur) sluit(s); } sluit(Ln); } });
+  const spL = T0.sp.map(p => ({p, gebruikt:false}));
+  if (!T0.geenRand) randen.forEach((r, k) => { const len = Math.hypot(r.B[0] - r.A[0], r.B[1] - r.A[1]), t = [(r.B[0] - r.A[0])/len, (r.B[1] - r.A[1])/len], d = [];
+    spL.forEach(s => { if (s.gebruikt) return; const v = [s.p[0] - r.A[0], s.p[1] - r.A[1]], a = v[0]*t[0] + v[1]*t[1], off = Math.abs(v[0]*r.n[0] + v[1]*r.n[1]); if (off < 2.6 && a > 1 && a < len - 1){ d.push(a); s.gebruikt = true; } });
+    if (!LV.rots && !r.binnen) for (let a = 2.4; a < len - 2; a += 6 + R()*3) if (R() < 0.35 && d.every(b => Math.abs(a - b) > 2.2)) d.push(a);
+    const A = W(r.A[0], r.A[1]), Bq = W(r.B[0], r.B[1]), n = Wn(r.n[0], r.n[1]);
+    if (LV.rots){ const nS = Math.max(1, Math.round(len/4)), sl = len/nS;   /* grillige rotswand: stukken met eigen hoogte, iets naar achter/voren, keien aan de voet */
+      for (let q = 0; q < nS; q++){ const off = (R() - 0.3)*1.4, a0 = q*sl - 0.25, a1 = (q + 1)*sl + 0.25, p0 = [r.A[0] + t[0]*a0 - r.n[0]*off, r.A[1] + t[1]*a0 - r.n[1]*off], p1 = [r.A[0] + t[0]*a1 - r.n[0]*off, r.A[1] + t[1]*a1 - r.n[1]*off], P0 = W(...p0), P1 = W(...p1);
+        B.wand('rots_wand', P0[0], P0[1], P1[0], P1[1], 0, LV.H[0] + R()*(LV.H[1] - LV.H[0]), {dik:0.9, tint:[0.9 + R()*0.1, 0.84 + R()*0.08, 0.76 + R()*0.08]});
+        if (R() < 0.45){ const am = (a0 + a1)/2, kp = W(r.A[0] + t[0]*am + r.n[0]*0.9, r.A[1] + t[1]*am + r.n[1]*0.9); kKei(B, kp[0], kp[1], 0, 0.8 + R()*0.6, 0.7 + R()*0.5, 0.8 + R()*0.9, R()*3, R, 'rots_blok', [0.92, 0.86, 0.78]); } }
+      d.forEach(a => vrijSp.push([r.A[0] + t[0]*a + r.n[0]*0.8, r.A[1] + t[1]*a + r.n[1]*0.8])); return; }
+    if (r.binnen){ const g = kGevel(B, R, {x0:A[0], z0:A[1], x1:Bq[0], z1:Bq[1], n, H:Hb, mat:LV.muur, tint:[1, 1, 1], deuren:d, ramen:[], binnen:true, plaf:Hb, geenDeco:true}); deuren.push(...g.deuren); return; }
+    const H = c.H ? c.H : LV.H[0] + R()*(LV.H[1] - LV.H[0]), gv = R() < 0.6 ? gv0 : kKies(R, LV.gevels), rm = [];
+    for (let y = 3.3; y + 2.3 < H; y += 3.2) for (let a = 1.8; a < len - 1.6; a += 3.1 + R()*0.8) if (R() < 0.7) rm.push([a, y]);
+    const g = kGevel(B, R, {x0:A[0], z0:A[1], x1:Bq[0], z1:Bq[1], n, H, mat:gv[0], tint:gv[1], deuren:d, ramen:rm, geenDeco:!c.deco}); deuren.push(...g.deuren); ramen.push(...g.ramen);
+    if (len >= 5) [A, Bq].forEach(p => B.doos(LV.hoekMat || 'beton', p[0] - 0.4, p[1] - 0.4, p[0] + 0.4, p[1] + 0.4, 0, H + 0.2, {tint:[0.85, 0.83, 0.8]})); });   /* geen palen om de paar meter in een bocht */
+  (T0.wanden || []).forEach(([x0, z0, x1, z1, gaten]) => { const A = W(x0, z0), Bq = W(x1, z1); B.wand(LV.muur, A[0], A[1], Bq[0], Bq[1], 0, Hb, {dik:0.18, gaten:(gaten || []).map(([a0, a1, b0, b1]) => ({a0, a1, b0, b1})), plaf:Hb}); });
+  (T0.blok || []).forEach(P => { for (let e = 0; e < P.length; e++){ const a = P[e], b = P[(e + 1) % P.length], A = W(a[0], a[1]), Bq = W(b[0], b[1]), mid = [(a[0] + b[0])/2, (a[1] + b[1])/2], n0 = [-(b[1] - a[1]), b[0] - a[0]], l = Math.hypot(n0[0], n0[1]), n = [n0[0]/l, n0[1]/l],
+    nn = pIn([mid[0] + n[0]*0.3, mid[1] + n[1]*0.3], P) ? [-n[0], -n[1]] : n, H = LV.H[1] + 4, gv = kKies(R, LV.gevels || [['beton', [1, 1, 1]]]), rm = [];
+    for (let y = 3.3; y + 2.3 < H; y += 3.2) for (let s = 1.8; s < l - 1.6; s += 3.2) if (R() < 0.75) rm.push([s, y]);
+    const g = kGevel(B, R, {x0:A[0], z0:A[1], x1:Bq[0], z1:Bq[1], n:Wn(nn[0], nn[1]), H, mat:gv[0], tint:gv[1], deuren:[l*0.3, l*0.7], ramen:rm}); deuren.push(...g.deuren); ramen.push(...g.ramen); } });
+  /* ---- dekking, pilaren, treden, tanks, bomen ---- */
+  const zetProp = (x, z, w, d) => { const [X, Z] = W(x, z), big = Math.max(w, d) > 4.6 || Math.min(w, d) < 0.7;
+    if (big){ const as = (Math.abs(ca) > 0.7) === (w > d); B.doos(c.w === 'fabriek' || c.w === 'kade' ? 'golf_grijs' : 'beton', X - (as ? w : d)/2, Z - (as ? d : w)/2, X + (as ? w : d)/2, Z + (as ? d : w)/2, 0, 1.15, {tint:[0.85, 0.84, 0.8]}); props.push({x:X, z:Z, w:as ? w : d, d:as ? d : w, h:1.15}); return; }
+    const s = kKies(R, c.spul || (binnenAlles ? ['kratten', 'tafel', 'kratten'] : LV.spul));
+    if (s === 'kraam'){ props.push(kKraam(B, R, X, Z, Math.max(2.2, w))); return; }
+    if (s === 'kei'){ kKei(B, X, Z, 0, w*0.55, d*0.55, 1.3, R()*3, R, 'rots_blok', [0.95, 0.88, 0.8]); props.push({x:X, z:Z, w, d, h:1.3}); return; }
+    const pr = kProp(B, R, s, X, Z, {as:w > d ? 'x' : 'z'}); if (pr) props.push(pr); };
+  (T0.dek || []).forEach(([x, z, w, d]) => zetProp(x, z, w, d));
+  (T0.pil || []).forEach(([x, z]) => { const [X, Z] = W(x, z); kPilaar(B, X, Z, binnenAlles ? Hb : 4.2, LV.rots ? 'rots_wand' : 'beton'); });
+  (T0.tanks || []).forEach(([x, z]) => { const [X, Z] = W(x, z); B.cilinder(c.w === 'winter' || c.w === 'hq' ? 'beton' : 'golf_grijs', X, Z, 3.2, 0, c.w === 'hq' ? 1.4 : 9, {tint:[0.9, 0.9, 0.9]}); if (c.w === 'winter') kKegel(B, X, Z, 3.3, 9, 11, [0.92, 0.94, 0.96]); props.push({x:X, z:Z, w:6.4, d:6.4, h:6}); });
+  (T0.bomen || []).forEach(([x, z]) => { const [X, Z] = W(x, z); B.cilinder('plank', X, Z, 0.22, 0, 3, {tint:[0.4, 0.3, 0.22], geenBots:true}); kKegel(B, X, Z, 1.9, 1.8, 7 + R()*2, c.w === 'winter' ? [0.2, 0.3, 0.24] : [0.3, 0.45, 0.28], c.w === 'winter' ? [0.85, 0.9, 0.95] : null); B.box(X - 0.3, 0, Z - 0.3, X + 0.3, 3, Z + 0.3); props.push({x:X, z:Z, w:0.6, d:0.6, h:3}); });
+  (T0.treden || []).forEach(z => { const [X, Z] = W(0, z); B.doos(LV.rots ? 'zand_steen' : 'beton', X - 14, Z - 0.6, X + 14, Z + 0.6, 0, 0.32, {tint:[0.9, 0.88, 0.84], geenBots:true}); });
+  if (T0.trap){ const [x0, z0, x1, z1] = T0.trap, n = 10; for (let k = 0; k < n; k++){ const a = W(x0, z0 + (z1 - z0)*k/n), b = W(x1, z0 + (z1 - z0)*(k + 1)/n); B.doos('plank', Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[0], b[0]), Math.max(a[1], b[1]), 0, 0.28*(k + 1), {tint:[0.62, 0.46, 0.32], geenBots:true}); } }
+  if (T0.laagRand){ randen.forEach(r => { const A = W(r.A[0], r.A[1]), Bq = W(r.B[0], r.B[1]); B.wand('beton', A[0], A[1], Bq[0], Bq[1], 0, T0.laagRand, {dik:0.25, tint:[0.85, 0.85, 0.85]}); }); }
+  if (T0.balkon){ const a = W(-4, -2.9), b = W(4, -2.9), x0 = Math.min(a[0], b[0]), x1 = Math.max(a[0], b[0]), zz = a[1], kl = {tint:[0.16, 0.16, 0.18], geenBots:true, geenAo:true};   /* smeedijzeren reling: bovenregel + spijlen */
+    B.doos('kleur', x0, zz - 0.05, x1, zz + 0.05, 3.95, 4.02, kl); B.doos('kleur', x0, zz - 0.04, x1, zz + 0.04, 3.05, 3.1, kl); for (let x = x0 + 0.1; x < x1; x += 0.16) B.doos('kleur', x - 0.015, zz - 0.015, x + 0.015, zz + 0.015, 3.0, 3.95, kl); }
+  kPlanLm(B, R, c.lm, ...W(T0.lm[0], T0.lm[1]), c, rot);
+  /* ---- stand ---- */
+  const inFront = p => { const q = L(p[0], p[1]); return q[1] < -2.5 && Math.abs(Math.atan2(q[0], -q[1])) < 1.05; };
+  const naarMij = p => { const l = Math.hypot(p[0], p[1]) || 1; return [p[0] - p[0]/l*1.6, p[1] - p[1]/l*1.6]; };
+  const sp = kDeurSpawns(deuren, {x:0, z:oz}, inFront).concat(spL.map(s => s.p).concat(vrijSp).filter(p => inA(p, open) && !inA(p, T0.water) && !inA(p, T0.spoor)).map(p => ({p:W(p[0], p[1]), via:[W(...naarMij(p))], vast:true})));   /* deuren én de open punten uit de plattegrond */
+  const Lc = PLAN_LICHT.find(q => q[0].test(c.licht || '')), S = {x:0, z:oz, naam:c.naam, lucht:!binnenAlles, binnen:binnenAlles, geenWagens:true, breed:3, geenBlok:true, maxSpawn:80, spawnMax:10, open:!binnenAlles, openExtra:true, props,
+    plek:kRaamPlekken(ramen, inFront), spawns:sp, schuin:c.hoek || 0, rijPad:T0.rij && !binnenAlles ? T0.rij.map(p => W(p[0], p[1])) : null, plan:c.t, geenMuur:!!T0.balkon || c.t === 'raam',
+    balkonH:T0.balkon ? 3.0 : 0, trein:T0.spoor && c.lm === 'metro' ? {a:W(-7.5, 30), b:W(-7.5, -110)} : null};
+  if (Lc){ if (Lc[1]) S.licht = Lc[1]; if (Lc[2]) S.kleur = Lc[2]; if (Lc[3] && !binnenAlles) S.mist = Lc[3]; }
+  ST.push(S); }
+/* herkenningspunt per ronde: simpele vormen op echte grootte */
+function kPlanLm(B, R, s, x, z, c, rot){ const d = (n, x0, z0, x1, z1, y0, y1, t) => B.doos(n, x + x0, z + z0, x + x1, z + z1, y0, y1, {tint:t}), cil = (n, r, y0, y1, t, dx, dz) => B.cilinder(n, x + (dx || 0), z + (dz || 0), r, y0, y1, {tint:t});
+  if (s === 'fontein'){ cil('beton', 2.6, 0, 0.6, [0.9, 0.88, 0.84]); B.vlakH('kleur', x - 1.8, z - 1.8, x + 1.8, z + 1.8, 0.55, {tint:[0.3, 0.55, 0.7]}); cil('beton', 0.3, 0.6, 2.4, [0.9, 0.88, 0.84]); cil('beton', 1.0, 2.4, 2.6, [0.9, 0.88, 0.84]); }
+  else if (s === 'standbeeld'){ d('beton', -1, -1, 1, 1, 0, 1.8, [0.85, 0.83, 0.8]); cil('kleur', 0.35, 1.8, 3.6, [0.35, 0.42, 0.38]); cil('kleur', 0.22, 3.6, 4.1, [0.35, 0.42, 0.38]); }
+  else if (s === 'put'){ cil('baksteen', 1.0, 0, 0.9); [[-0.9, 0], [0.9, 0]].forEach(([a]) => d('plank', a - 0.08, -0.08, a + 0.08, 0.08, 0.9, 2.4, [0.5, 0.38, 0.26])); d('dak_pannen', -1.2, -0.7, 1.2, 0.7, 2.4, 2.6); }
+  else if (s === 'toren'){ d('baksteen', -2.2, -2.2, 2.2, 2.2, 0, 18); kKegel(B, x, z, 3.1, 18, 25, [0.35, 0.3, 0.3]); }
+  else if (s === 'trap'){ for (let k = 0; k < 8; k++) d('beton', -9, -k*0.6, 9, -k*0.6 - 0.6, 0, 0.25*(k + 1), [0.9, 0.88, 0.84]); d('pleister_wit', -9, -4.8, 9, -9, 0, 9, [0.95, 0.93, 0.88]); [-6, -2, 2, 6].forEach(a => cil('beton', 0.4, 2, 8, [0.95, 0.93, 0.9], a, -4.4)); }
+  else if (s === 'brug'){ d('baksteen', -3.2, -5.6, -2.8, 5.6, 0, 1.0); d('baksteen', 2.8, -5.6, 3.2, 5.6, 0, 1.0); }
+  else if (s === 'kraan'){ [[-2, -2], [2, -2], [-2, 2], [2, 2]].forEach(([a, b]) => d('kleur', a - 0.2, b - 0.2, a + 0.2, b + 0.2, 0, 26, [0.95, 0.75, 0.1])); d('kleur', -2.2, -16, 2.2, 6, 26, 27.2, [0.95, 0.75, 0.1]); d('kleur', -1, -15, 1, -13, 12, 26, [0.2, 0.2, 0.2]); }
+  else if (s === 'schip'){ d('golf_blauw', -6, -30, 6, 30, 0, 9, [0.6, 0.65, 0.75]); d('gevel_wit', -5, 14, 5, 24, 9, 17, [1, 1, 1]); cil('kleur', 1, 17, 22, [0.8, 0.2, 0.15], 0, 19); }
+  else if (s === 'vuurtoren'){ for (let k = 0; k < 6; k++) cil('kleur', 2.2 - k*0.15, k*3, k*3 + 3, k % 2 ? [0.85, 0.15, 0.12] : [0.96, 0.96, 0.94]); cil('kleur', 1.6, 18, 20, [1, 0.95, 0.6]); kKegel(B, x, z, 1.9, 20, 22.5, [0.2, 0.2, 0.22]); }
+  else if (s === 'raket'){ cil('kleur', 1.7, 2, 26, [0.95, 0.95, 0.95]); kKegel(B, x, z, 1.75, 26, 31, [0.85, 0.15, 0.12]); d('beton', -4, -4, 4, 4, 0, 2, [0.6, 0.6, 0.62]); }
+  else if (s === 'vliegtuig'){ d('kleur', -1.6, -14, 1.6, 14, 1, 4, [0.55, 0.58, 0.55]); d('kleur', -15, -2, 15, 2, 2.4, 2.8, [0.55, 0.58, 0.55]); d('kleur', -0.2, 10, 0.2, 14, 4, 8, [0.55, 0.58, 0.55]); }
+  else if (s === 'heli'){ d('kleur', -1.4, -3, 1.4, 3, 0.6, 2.8, [0.25, 0.3, 0.25]); d('kleur', -0.3, 3, 0.3, 9, 1.6, 2.3, [0.25, 0.3, 0.25]); d('kleur', -6, -0.15, 6, 0.15, 3.1, 3.2, [0.15, 0.15, 0.15]); B.vlakH('kleur', x - 7, z - 7, x + 7, z + 7, 0.01, {tint:[0.3, 0.3, 0.32]}); }
+  else if (s === 'radar'){ cil('beton', 0.8, 0, 6, [0.9, 0.9, 0.92]); cil('kleur', 3.4, 6, 9, [0.95, 0.95, 0.95]); kKegel(B, x, z, 3.4, 9, 11.5, [0.95, 0.95, 0.95]); }
+  else if (s === 'tenten'){ kTent(B, x - 4, z, 0, 0.3, [0.6, 0.55, 0.42]); kTent(B, x + 4, z - 2, 0, -0.2, [0.45, 0.5, 0.38]); B.doos('kleur', x - 0.5, z - 0.5, x + 0.5, z + 0.5, 0, 0.25, {tint:[0.9, 0.45, 0.1], geenBots:true}); }
+  else if (s === 'metro'){ d('kleur', -1, -1, 1, 1, 0, 2.6, [0.85, 0.2, 0.2]); }   /* rode zuil met metrobord; de trein zelf rijdt (treinTick) */
+  else if (s === 'bed'){ d('plank', -1, -1.1, 1, 1.1, 0, 0.55, [0.6, 0.45, 0.3]); d('kleur', -0.95, -1.05, 0.95, 1.05, 0.55, 0.7, [0.9, 0.88, 0.84]); }
+  else if (s === 'tafel'){ d('plank', -2.2, -1.2, 2.2, 1.2, 0, 0.95, [0.42, 0.3, 0.2]); }
+  else if (s === 'neon'){ [-1, 1].forEach(sd => d('kleur', sd*5 - 0.2, -2, sd*5 + 0.2, 2, 4, 6, sd < 0 ? [1, 0.2, 0.6] : [0.2, 0.9, 1])); }
+  else if (s === 'boom'){ B.cilinder('plank', x, z, 0.35, 0, 4, {tint:[0.35, 0.28, 0.22]}); kKegel(B, x, z, 3, 3, 9, [0.3, 0.42, 0.26]); }
+  else if (s === 'wrak'){ d('kleur', -2, -4, 2, 4, 0, 2.4, [0.3, 0.28, 0.25]); d('kleur', -1.8, -1, 1.8, 3, 2.4, 3.4, [0.25, 0.23, 0.2]); }
+  else if (s === 'slagboom'){ kSlagboom(B, x - 4, x + 4, z, false); d('beton', 5, -2, 8, 2, 0, 2.8, [0.9, 0.9, 0.88]); }
+  else if (s === 'locomotief'){ d('kleur', -1.6, -9, 1.6, 9, 0.4, 4.2, [0.2, 0.25, 0.3]); d('kleur', -1.6, 5, 1.6, 9, 4.2, 5, [0.2, 0.25, 0.3]); }
+  else if (s === 'container'){ for (let k = 0; k < 3; k++) B.container(kKies(R, ['rood', 'blauw', 'groen', 'oranje']), x - 1.22, z - 6, x + 1.22, z, k*2.6, k*2.6 + 2.6, {kop:1}); }
+  else d('beton', -1, -1, 1, 1, 0, 3, [0.85, 0.83, 0.8]); }
+/* per level de route (zelfde volgorde als het voorstel) */
+const KPLAN = {
+  oud:[{t:'lhoek', naam:'STREET CORNER', lm:'standbeeld', licht:'dag', hoek:30}, {t:'steeg', naam:'LAUNDRY ALLEY', lm:'put', licht:'dag', hoek:0}, {t:'bocht', naam:'MARKET STREET', lm:'boom', licht:'dag', hoek:-15, spul:['kraam', 'kraam', 'kratten', 'vaten']},
+    {t:'hal', naam:'FRONT DOOR & HALL', lm:'tafel', licht:'warm', hoek:0}, {t:'overloop', naam:'LANDING', lm:'tafel', licht:'gedimd', hoek:0}, {t:'slaapkamer', naam:'BEDROOM', lm:'bed', licht:'warm', hoek:0},
+    {t:'balkon', naam:'BALCONY', lm:'standbeeld', licht:'dag', hoek:0}, {t:'galerij', naam:'INN COURTYARD', lm:'put', licht:'avond lantaarns', hoek:0}, {t:'water', naam:'CANAL BRIDGE', lm:'brug', licht:'zonsondergang', hoek:15},
+    {t:'trappen', naam:'TOWN HALL', lm:'trap', licht:'zonsondergang', hoek:0}],
+  stad:[{t:'bocht', naam:'SHOPPING STREET', lm:'neon', licht:'avond', hoek:0}, {t:'kruispunt', naam:'CROSSROADS', lm:'standbeeld', licht:'nacht', hoek:25}, {t:'trappen', naam:'METRO ENTRANCE', lm:'trap', licht:'schemer', hoek:0},
+    {t:'perron', naam:'PLATFORM', lm:'metro', licht:'tl', hoek:0, binnen:true}, {t:'tunnel', naam:'TUNNEL EXIT', lm:'locomotief', licht:'dag', hoek:0}, {t:'garage', naam:'CAR PARK', lm:'trap', licht:'tl donker', hoek:0},
+    {t:'zaal', naam:'OPEN OFFICE', lm:'tafel', licht:'tl', hoek:0}, {t:'raam', naam:'OFFICE WINDOW', lm:'kraan', licht:'dag', hoek:0}, {t:'bouw', naam:'BUILDING SITE', lm:'kraan', licht:'dag', hoek:20}, {t:'laagte', naam:'SUNKEN PLAZA', lm:'standbeeld', licht:'dag', hoek:-10}],
+  kade:[{t:'t', naam:'TERMINAL GATE', lm:'slagboom', licht:'nacht', hoek:0}, {t:'doolhof', naam:'CONTAINER MAZE', lm:'container', licht:'nacht', hoek:-20, spul:['container', 'container', 'kratten']}, {t:'lhoek', naam:'FISHER LANE', lm:'kratten', licht:'mist', hoek:30},
+    {t:'banden', naam:'FISH AUCTION', lm:'tafel', licht:'tl', hoek:0}, {t:'raam', naam:'HARBOUR OFFICE', lm:'schip', licht:'dag', hoek:0}, {t:'kade', naam:'QUAYSIDE', lm:'schip', licht:'dag', hoek:0}, {t:'hangaar', naam:'BOAT SHED', lm:'wrak', licht:'schemer', hoek:0},
+    {t:'laagte', naam:'DRY DOCK', lm:'schip', licht:'dag', hoek:15}, {t:'veld', naam:'ROCKY SHORE', lm:'wrak', licht:'storm', hoek:-18, spul:['kei', 'kei', 'vaten']}, {t:'pier', naam:'LIGHTHOUSE PIER', lm:'vuurtoren', licht:'storm regen', hoek:0}],
+  kloof:[{t:'bocht', naam:'DRY RIVERBED', lm:'boom', licht:'dag', hoek:0}, {t:'splitsing', naam:'CANYON FORK', lm:'standbeeld', licht:'dag', hoek:0}, {t:'steeg', naam:'SLOT CANYON', lm:'kei', licht:'schemer', hoek:0},
+    {t:'tunnel', naam:'OLD MINE', lm:'container', licht:'dag', hoek:0}, {t:'water', naam:'ROPE BRIDGE', lm:'brug', licht:'dag', hoek:-15, water:'afgrond'}, {t:'richel', naam:'CLIFF ROAD', lm:'wrak', licht:'dag', hoek:0},
+    {t:'laagte', naam:'CAMP BELOW', lm:'tenten', licht:'schemer', hoek:0}, {t:'veld', naam:'MESA PLAIN', lm:'wrak', licht:'avondrood', hoek:20}, {t:'galerij', naam:'DESERT OUTPOST', lm:'toren', licht:'dag', hoek:0}, {t:'trappen', naam:'CANYON FORT', lm:'toren', licht:'zonsondergang', hoek:-20}],
+  hotel:[{t:'rotonde', naam:'HOTEL DRIVEWAY', lm:'fontein', licht:'avond', hoek:-20}, {t:'hangaar', naam:'BALLROOM', lm:'trap', licht:'kroonluchter warm', hoek:0}, {t:'zaal', naam:'RESTAURANT', lm:'tafel', licht:'warm', hoek:0},
+    {t:'doolhof', naam:'KITCHEN', lm:'tafel', licht:'tl', hoek:0, binnen:true, spul:['tafel', 'kratten']}, {t:'banden', naam:'LAUNDRY', lm:'tafel', licht:'tl', hoek:0}, {t:'water', naam:'POOL DECK', lm:'boom', licht:'dag', hoek:20, water:'zwembad'},
+    {t:'gang', naam:'LIFT LOBBY', lm:'tafel', licht:'gedimd', hoek:0}, {t:'lhoek', naam:'SUITE CORRIDOR', lm:'tafel', licht:'gedimd', hoek:0, binnen:true}, {t:'raam', naam:'PENTHOUSE', lm:'standbeeld', licht:'nacht', hoek:0}, {t:'dak', naam:'HELIPAD', lm:'heli', licht:'nacht', hoek:0}],
+  winter:[{t:'t', naam:'CHECKPOINT', lm:'slagboom', licht:'sneeuwbui', hoek:0}, {t:'kruispunt', naam:'BASE CROSSING', lm:'toren', licht:'dag', hoek:20}, {t:'galerij', naam:'BARRACKS YARD', lm:'standbeeld', licht:'avond', hoek:0},
+    {t:'garage', naam:'VEHICLE SHED', lm:'wrak', licht:'tl', hoek:0}, {t:'hangaar', naam:'HANGAR', lm:'vliegtuig', licht:'tl', hoek:0}, {t:'tanks', naam:'RADAR POST', lm:'radar', licht:'dag', hoek:-20},
+    {t:'bos', naam:'PINE FOREST', lm:'toren', licht:'schemer', hoek:0}, {t:'veld', naam:'FROZEN LAKE', lm:'wrak', licht:'mist', hoek:15, spul:['kei', 'vaten', 'kratten']}, {t:'richel', naam:'MOUNTAIN RIDGE', lm:'wrak', licht:'stuifsneeuw', hoek:0}, {t:'splitsing', naam:'SKI VALLEY', lm:'radar', licht:'dag', hoek:0}],
+  fabriek:[{t:'hoek45', naam:'FACTORY GATE', lm:'toren', licht:'nacht', hoek:0}, {t:'perron', naam:'LOADING DOCKS', lm:'container', licht:'nacht', hoek:0}, {t:'banden', naam:'PAINT LINE', lm:'tafel', licht:'fel wit', hoek:0},
+    {t:'garage', naam:'ASSEMBLY HALL', lm:'kraan', licht:'tl', hoek:0}, {t:'gang', naam:'BOILER ROOM', lm:'tafel', licht:'rood', hoek:0}, {t:'zaal', naam:'BLAST FURNACE', lm:'tafel', licht:'oranje gloed', hoek:0},
+    {t:'stenen', naam:'SCRAP YARD', lm:'kraan', licht:'ochtendgrauw', hoek:-25}, {t:'bocht', naam:'RAIL YARD', lm:'locomotief', licht:'dageraad', hoek:0}, {t:'tanks', naam:'TANK FARM', lm:'toren', licht:'schemer', hoek:20}, {t:'splitsing', naam:'FACTORY SQUARE', lm:'toren', licht:'dag', hoek:0}],
+  hq:[{t:'richel', naam:'RADAR DUNES', lm:'radar', licht:'zandstorm', hoek:0}, {t:'veld', naam:'AIRFIELD', lm:'vliegtuig', licht:'dag', hoek:20}, {t:'tunnel', naam:'BUNKER DOOR', lm:'container', licht:'dag', hoek:0},
+    {t:'lhoek', naam:'BARRACKS CORRIDOR', lm:'tafel', licht:'rood', hoek:0, binnen:true}, {t:'doolhof', naam:'ARMORY', lm:'tafel', licht:'tl', hoek:0, binnen:true, spul:['kratten', 'kratten', 'vaten']}, {t:'galerij', naam:'LIFT SHAFT', lm:'tafel', licht:'gedimd', hoek:0, binnen:true},
+    {t:'zaal', naam:'WAR ROOM', lm:'tafel', licht:'schermen blauw', hoek:0}, {t:'raam', naam:'CONTROL ROOM', lm:'raket', licht:'schermen blauw', hoek:0}, {t:'tanks', naam:'MISSILE SILOS', lm:'raket', licht:'nacht', hoek:-15}, {t:'rotonde', naam:'LAUNCH PAD', lm:'raket', licht:'nacht', hoek:-10}]};
+function kPlanBouw(B, soort){ const L = KPLAN[soort]; if (!L) return; const R = kRng(9191 + soort.length*977), n0 = B.standen.length;
+  L.forEach((c0, k) => { const c = Object.assign({w:soort, spiegel:k % 2 === 1}, c0), i = 40 + k; try { kPlanSet(B, R, B.standen, i, c); B.standen[B.standen.length - 1].openId = soort + ':p' + k; } catch(e){ console.warn('plan', soort, k, e); (window.PLANFOUT = window.PLANFOUT || []).push(soort + k + ': ' + (e && e.stack || e).toString().slice(0, 300)); } });
+  const lu = (B.extra || []).find(m => m.userData && m.userData.lucht); if (lu) B.standen.slice(n0).forEach(S => { if (!S.lucht) return; const m = lu.clone(); m.position.set(S.x, 0, S.z); B.extra.push(m); }); }
+
 KWERELD.baan = (T, R, seed) => {
   const B = new KBouw(T), A = KATMOS.baan; B.lucht(A.lucht, A.wolk, false);
   const g = (x0, z0, x1, z1, mat, tint, y) => B.vlakH(mat, x0, z0, x1, z1, y ?? 0.004, {stap:4, tint});
@@ -3634,11 +3829,14 @@ function maakLevels(){
       extra:{}, kit:KITS[i]};
     (KOPEN_GOLF[w] || []).forEach((g, k) => { const c = KOPEN[w] && KOPEN[w][k]; if (!c || g < 1 || g > L.plek.length) return;   /* v357: deze golven op een open plek */
       PLEKKEN.push({kaart:{w, seed, s:w + ':' + k}, nieuw:true, uitgangen:[{naam:'x', start:[0, 26]}], muren:[], naam:titel + ' · ' + c.naam, lucht:true, geenWagens:true, open:true}); L.plek[g - 1] = PLEKKEN.length - 1; L.stijl[g - 1] = 'stad'; });
+    if (typeof KPLAN !== 'undefined' && KPLAN[w]) KPLAN[w].forEach((c, k) => { if (k >= L.plek.length) return; const T0 = PLAN_T[c.t], bin = c.binnen ?? PLAN_BINNEN.includes(c.t), half = !bin && !!(T0.binnen && T0.binnen.length);   /* v365: elke golf een eigen plattegrond op de route */
+      PLEKKEN.push({kaart:{w, seed, s:w + ':p' + k}, nieuw:true, uitgangen:[{naam:'x', start:[0, 26]}], muren:[], naam:titel + ' · ' + c.naam, lucht:!bin, geenWagens:true, open:!bin && !half, binnen:bin, plan:c.t});
+      L.plek[k] = PLEKKEN.length - 1; L.stijl[k] = bin ? 'binnen' : 'stad'; });
     if (w === 'dorp' && n >= 3) L.extra[2] = {apache:1};
     if (w === 'kruis' && n >= 4) L.extra[5] = {apache:1};
     if (w === 'kruis') L.extra[6] = {wagens:['jeep']};
     if (w === 'dorp') L.extra[5] = {wagens:[n >= 9 ? 'swat_truck' : 'truck']};
-    { const buiten = kStandLijst(w).map(S => !S.binnen); let k = 0;   /* v188: heli in elke buitengolf vanaf golf 3: deurschutter en fast-rope om de beurt; Apache alleen bij de eindbaas */
+    { const buiten = KPLAN[w] ? KPLAN[w].map(c => !(c.binnen ?? PLAN_BINNEN.includes(c.t)) && !(PLAN_T[c.t].binnen || []).length) : kStandLijst(w).map(S => !S.binnen); let k = 0;   /* v188: heli in elke buitengolf vanaf golf 3: deurschutter en fast-rope om de beurt; Apache alleen bij de eindbaas */
       for (let g = 3; g <= 9; g++){ if (n < 4 || !buiten[Math.min(g - 1, buiten.length - 1)] || (n === 1 && k >= 2)) continue;   /* v358: heli's horen bij de militairen (vanaf lvl 4) */ const s = ['huey', 'touw'][k % 2]; k++; L.extra[g] = Object.assign({}, L.extra[g], {[s]:1}); } }
     L.baas = w === 'fabriek' ? {tekst:'TANK', tank:1, lopers:8, max:7} : w === 'hq' ? {tekst:'FINAL STAND + CHOPPER', apache:1, lopers:9, max:8} : w === 'woestijn' ? {tekst:'GUN TRUCK + CHOPPER', vracht:{mg:true, rijdt:true}, apache:1, lopers:7, max:7} : w === 'winter' ? {tekst:'TRUCK + HEAVY GUNNER', wagens:['truck'], zwaar:1, lopers:8, max:8}
            : w === 'kloof' ? {tekst:'HEAVY GUNNERS + CHOPPER', zwaar:2, vest:1, apache:1, lopers:9, max:8}
@@ -5738,6 +5936,15 @@ AFRAME.registerComponent('zombies', {
       zet({t:t0, geenSoldaat:true, f:() => this.stormStart(duur)}); zet({t:t0 + duur + 0.5, geenSoldaat:true, f:() => {}}); } },
   golfThema(R){ this._thema = null; this.route = null; if (this.modus !== 'lvl' || this.zijpad) return; const W = this.wave; if (!W || W.baas) return;   /* v358: elke golf een eigen soort, nooit twee keer hetzelfde achter elkaar */
     const sd = (R()*4294967296) >>> 0; this._thema = 'wacht'; this.wq.unshift({t:0.3, geenSoldaat:true, f:() => { const o = Math.random, R2 = this.rngVan(sd); Math.random = R2; try { this.golfThemaKies(R2, sd); } finally { Math.random = o; } }}); },   /* v362: pas kiezen als je op de nieuwe plek staat (eerst keek hij naar de vorige plek: 'gang cars' in een collegezaal) */
+  treinTick(s){ const K = this.kaartNu(), S = K && K.S; if (!S || !S.trein){ if (this._trein) this._trein.g.visible = false; return; }   /* v365: metro rijdt beneden langs het perron, de tunnel in en uit */
+    const T = this.T; if (!this._trein){ const g = new T.Group(), M = c => new T.MeshLambertMaterial({color:c}), bx = (w, h, d, x, y, z, c) => { const m = new T.Mesh(new T.BoxGeometry(w, h, d), M(c)); m.position.set(x, y, z); m.raycast = () => {}; g.add(m); };
+        for (let k = 0; k < 3; k++){ const z0 = k*18.6; bx(3, 3.3, 18, 0, 1.85, z0, 0xe6e6e2); bx(3.04, 0.45, 18.02, 0, 1.0, z0, 0xc41e28); bx(3.06, 0.95, 15.6, 0, 2.45, z0, 0x14171b); bx(3.07, 0.18, 18.03, 0, 3.05, z0, 0xc41e28);
+          [-6, 0, 6].forEach(dz => bx(3.08, 2.35, 1.3, 0, 1.45, z0 + dz, 0xa8aeb4)); bx(2.6, 0.35, 16.5, 0, 0.12, z0, 0x2a2c30); }
+        bx(3.06, 1.25, 0.3, 0, 2.45, -9.1, 0x14171b); bx(0.5, 0.25, 0.32, -0.9, 1.0, -9.1, 0xfff4c8); bx(0.5, 0.25, 0.32, 0.9, 1.0, -9.1, 0xfff4c8);
+        this.sc.add(g); this._trein = {g, t:2, v:22}; }
+    const Tr = this._trein, a = [S.trein.a[0] - K.o[0], S.trein.a[1] - K.o[1]], b = [S.trein.b[0] - K.o[0], S.trein.b[1] - K.o[1]], L = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    Tr.t += s; const d = (Tr.t % 24)*Tr.v; if (d > L + 60){ Tr.g.visible = false; return; } const f = Math.min(1, d/L);
+    Tr.g.visible = true; Tr.g.position.set(a[0] + (b[0] - a[0])*f, -1.1, a[1] + (b[1] - a[1])*f); Tr.g.rotation.y = Math.atan2(-(b[0] - a[0]), -(b[1] - a[1])); },
   routeMaak(K, R){ this.route = null; const st = this.el.components.stad, P = st && PLEKKEN[st.i]; if (this.modus !== 'lvl' || this.zijpad || !K || K.binnen || !P || !P.kaart || st.postOff) return;   /* v364: open/diepe map: na een aantal kills schuif jij naar voren */
     const W = K.W, S0 = typeof P.kaart.s === 'string' ? W.standen.find(q => q.openId === P.kaart.s) : W.standen[P.kaart.s]; if (!S0 || !W.boxen) return;
     const ends = (S0.spawns || []).map(q => q.via && q.via.length ? q.via[q.via.length - 1] : q.p), T = this.T;
@@ -5966,6 +6173,7 @@ AFRAME.registerComponent('zombies', {
     this.s3dPoolTick(s); this.deLichtTick(s); this.medicTick(s); this.sfeerTick(s); this.rookTick(s); this.sniperRicht(); this.scopeTick(); try { this.optiekTick(); this.loTick(); this.keuzeTick(); } catch(e){ this.fout && this.fout(e); }
     if (this.modus === 'baan'){ this.baanTick(s); return; }   /* v326: schietbaan: geen golven */
     if (this.zijpad){ this.padTick(s); return; }   /* v247: zijpad bezig; wave 1 wacht */
+    try { this.treinTick(s); } catch(e){}
     this.sniperVeeg(false); this.decorTick && this.decorTick(s); this.focFxTick && this.focFxTick(s); this.dirTick(s); const D = this.modus === 'lvl' && this.dir; const FOC = this.focusTick ? this.focusTick(s) : false;   /* v213 */
     if (this.route && this.route.wacht) this.postTick(s);
     if (!FOC && !this.groepBezig() && !(this.route && this.route.wacht)) this.wt += s*(D ? (D.fase === 'rust' && !this.arcadeAan() ? 0 : D.kalm > 6 ? 1.8 : 1) : 1);
