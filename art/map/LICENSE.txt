@@ -13,3 +13,4 @@ Map textures for Step Forward
   dry_ground_rocks, gravelly_sand, sandstone_cracks) via the Papyszoo/CC0-Public-Domain-Textures mirror, decoded from KTX2 at 512px.
 - metro_tegel (Tiles136B), metro_rood (Tiles037), metro_blauw (Tiles030), metro_vloer (Tiles110): CC0 textures from ambientCG.com
   (via the Papyszoo/CC0-Public-Domain-Textures mirror on GitHub), v366.
+- gras (Grass004), steen_cots (Bricks091), baksteen_nl (Bricks030), baksteen_waag (Bricks052), breuksteen (Bricks096), boogsteen (Bricks043): CC0 textures from ambientCG.com (Papyszoo mirror), v367.
