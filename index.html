@@ -2845,7 +2845,7 @@ KWERELD.basis = (T, R, seed) => {
 </script>
 <script>
 /* ================= REGELKNOPPEN ================= */
-const VERSIE = "v368";
+const VERSIE = "v369";
 const BOOG    = 180;   // hoeveel graden breed een panorama is (links-rechts)
 const OOG     = 1.6;   // ooghoogte waarmee het plaatje is "gefotografeerd" (m)
 const STRAAL  = 30;    // afstand van de gebogen wand (m)
@@ -3597,13 +3597,29 @@ const PLAN_T = {
 const PLAN_BINNEN = ['hal', 'overloop', 'zaal', 'gang', 'garage', 'banden', 'hangaar'];
 const PLAN_LV = {
   oud:{gevels:KGEVELS.oud, grond:'kinderkop', vloer:'plank', muur:'pleister2', plaf:'plafond', spul:['kratten', 'vaten', 'zand', 'muurtje', 'kraam'], H:[7, 11]},
-  stad:{gevels:KGEVELS.stad, grond:'asfalt_foto', vloer:'tegels', muur:'pleister_wit', plaf:'plafond_paneel', spul:['auto', 'muurtje', 'zand', 'kratten'], H:[11, 16]},
-  kade:{gevels:KGEVELS.kade, grond:'beton_platen', vloer:'beton', muur:'golf_grijs', plaf:'golf_grijs', spul:['container', 'kratten', 'vaten', 'pallets'], H:[8, 12]},
+  stad:{gevels:KGEVELS.stad, grond:'asfalt_foto', vloer:'tegels', muur:'pleister_wit', plaf:'plafond_paneel', spul:['auto', 'muurtje', 'zand', 'kratten'], H:[12, 19], dak:'plat', et:3.2, winkel:[[0.72, 0.14, 0.12], [0.14, 0.32, 0.58], [0.18, 0.42, 0.28], [0.85, 0.6, 0.15]]},
+  kade:{gevels:KGEVELS.kade, grond:'beton_platen', vloer:'beton', muur:'golf_grijs', plaf:'golf_grijs', spul:['container', 'kratten', 'vaten', 'pallets'], H:[7, 11], dak:'zadel', dakMat:'golf_grijs', dakTint:[0.7, 0.72, 0.75], hR:2.6, et:3.6, breed:[9, 16]},
   kloof:{rots:true, grond:'grond_droog', vloer:'zand_grind', muur:'rots_wand', plaf:'rots_wand', spul:['kei', 'kei', 'vaten', 'kratten', 'zand'], H:[10, 16]},
-  hotel:{gevels:KGEVELS.hotel, grond:'tegels', vloer:'tapijt', muur:'behang', plaf:'plafond', spul:['tafel', 'bank', 'muurtje', 'kratten'], H:[12, 16]},
-  winter:{gevels:[['beton', [0.9, 0.92, 0.96]], ['golf_grijs', [0.9, 0.92, 0.96]], ['golf_blauw', [1, 1, 1]], ['beton2', [0.9, 0.92, 0.96]]], grond:'sneeuw_foto', vloer:'beton', muur:'golf_grijs', plaf:'golf_grijs', spul:['kratten', 'vaten', 'zand', 'container'], H:[6, 10]},
-  fabriek:{gevels:KGEVELS.fabriek, grond:'beton2', vloer:'beton', muur:'golf_roest', plaf:'golf_roest', spul:['vaten', 'pallets', 'container', 'kratten'], H:[9, 14]},
-  hq:{gevels:KGEVELS.hq, grond:'beton_platen', vloer:'beton', muur:'beton2', plaf:'beton', spul:['kratten', 'vaten', 'zand', 'container'], H:[8, 12]}};
+  hotel:{gevels:KGEVELS.hotel, grond:'tegels', vloer:'tapijt', muur:'behang', plaf:'plafond', spul:['tafel', 'bank', 'muurtje', 'kratten'], H:[14, 22], dak:'plat', et:3.3, breed:[10, 18]},
+  winter:{gevels:[['beton', [0.9, 0.92, 0.96]], ['golf_grijs', [0.9, 0.92, 0.96]], ['golf_blauw', [1, 1, 1]], ['beton2', [0.9, 0.92, 0.96]]], grond:'sneeuw_foto', vloer:'beton', muur:'golf_grijs', plaf:'golf_grijs', spul:['kratten', 'vaten', 'zand', 'container'], H:[4.2, 7], dak:'zadel', dakMat:'golf_grijs', dakTint:[0.95, 0.97, 1], hR:2.4, et:3.0, breed:[8, 14]},
+  fabriek:{gevels:KGEVELS.fabriek, grond:'beton2', vloer:'beton', muur:'golf_roest', plaf:'golf_roest', spul:['vaten', 'pallets', 'container', 'kratten'], H:[8, 13], dak:'zadel', dakMat:'golf_roest', dakTint:[0.75, 0.62, 0.55], hR:2.2, et:4.0, breed:[10, 18]},
+  hq:{gevels:KGEVELS.hq, grond:'beton_platen', vloer:'beton', muur:'beton2', plaf:'beton', spul:['kratten', 'vaten', 'zand', 'container'], H:[5, 9], dak:'plat', et:3.2, breed:[8, 14]}};
+/* v369: echt pand (wereldcoördinaten): voorgevel met ramen/deuren, zij- en achtermuren, zadeldak of plat dak met dakrand en installaties */
+function kHuis(B, R, h){ const [ax, az] = h.A, [bx, bz] = h.B, L = Math.hypot(bx - ax, bz - az), tx = (bx - ax)/L, tz = (bz - az)/L, [nx, nz] = h.n, D = h.D, H = h.H, et = h.et || 3.1, tint = h.tint || [1, 1, 1];
+  const A2 = [ax - nx*D, az - nz*D], B2 = [bx - nx*D, bz - nz*D], dr = h.deuren || [], rm = [];
+  for (let f = 0; f*et + 2.3 < H; f++){ if (f === 0 && h.winkel) continue; for (let a = 1.5; a < L - 1.0; a += h.rs || 2.8) if (!(f === 0 && dr.some(d => Math.abs(d - a) < 1.3)) && R() < (f ? 0.85 : 0.6)) rm.push([a, f*et]); }
+  const g = kGevel(B, R, {x0:ax, z0:az, x1:bx, z1:bz, n:[nx, nz], H, mat:h.mat, tint, deuren:dr, ramen:rm, geenDeco:true});
+  [[h.A, A2], [h.B, B2], [A2, B2]].forEach(([p, q]) => B.wand(h.mat, p[0], p[1], q[0], q[1], 0, H, {dik:0.3, tint}));
+  const P = (a, off) => [ax + tx*a + nx*off, az + tz*a + nz*off], kl = {geenBots:true, geenAo:true};
+  if (h.dak === 'plat'){ const c = P(L/2, -D/2); B.doosR('beton', c[0], c[1], tx, tz, L/2 + 0.05, D/2 + 0.05, H - 0.05, H + 0.2, {tint:[0.62, 0.62, 0.64]});
+    [[0, 0.15], [0, D - 0.15]].forEach(([, off]) => { const q = P(L/2, -off); B.doosR('beton', q[0], q[1], tx, tz, L/2, 0.15, H, H + 0.85, {tint:[0.8, 0.79, 0.76]}); });
+    [0.15, L - 0.15].forEach(a => { const q = P(a, -D/2); B.doosR('beton', q[0], q[1], tx, tz, 0.15, D/2, H, H + 0.85, {tint:[0.8, 0.79, 0.76]}); });
+    for (let k = 0; k < 1 + (R()*2|0); k++){ const q = P(1.5 + R()*(L - 3), -1.5 - R()*(D - 3)); B.doosR('kleur', q[0], q[1], tx, tz, 0.6 + R()*0.6, 0.5 + R()*0.4, H + 0.2, H + 1.2 + R()*0.6, {tint:[0.55, 0.56, 0.58], geenBots:true}); } }
+  else { const hR = h.hR || Math.min(4.5, D*0.38), zad = (p, q, mx, mz, d) => { if ((q[0] - p[0])*mz - (q[1] - p[1])*mx < 0) [p, q] = [q, p]; B.zadel(h.dakMat || 'dak_pannen', p, q, mx, mz, H - 0.05, d, hR, h.mat, tint, h.dakTint); };
+    if (h.dak === 'topgevel') zad(h.A, A2, -tx, -tz, L); else zad(h.A, h.B, nx, nz, D); }
+  if (h.winkel){ for (let a = 0.8; a < L - 1.6; a += 3.6){ const q = P(a + 1.4, 0.8); B.doosR('kleur', q[0], q[1], tx, tz, 1.4, 0.8, 2.75, 2.82, {tint:h.winkel, ...kl}); const v = P(a + 1.4, 1.58); B.doosR('kleur', v[0], v[1], tx, tz, 1.4, 0.03, 2.45, 2.82, {tint:h.winkel.map(x => x*0.8), ...kl}); } }
+  if (h.band) [et - 0.12, H - 0.1].forEach(y => { const q = P(L/2, 0.08); B.doosR('kleur', q[0], q[1], tx, tz, L/2 + 0.1, 0.06, y - 0.12, y + 0.12, {tint:h.band, ...kl}); });
+  return g; }
 /* licht per ronde: [ambient, zon], [kleur ambient, kleur zon], mist [kleur, begin, eind] */
 const PLAN_LICHT = [
   [/nacht/, [0.42, 0.32], [0x6a7cb0, 0x8fa4d8], [0x0e1422, 22, 140]], [/zonsondergang|avondrood|avond/, [0.78, 0.85], [0xffc49a, 0xff9a5a], [0xc88a62, 40, 230]],
@@ -3654,10 +3670,18 @@ function kPlanSet(B, R, ST, i, c){
         if (R() < 0.45){ const am = (a0 + a1)/2, kp = W(r.A[0] + t[0]*am + r.n[0]*0.9, r.A[1] + t[1]*am + r.n[1]*0.9); kKei(B, kp[0], kp[1], 0, 0.8 + R()*0.6, 0.7 + R()*0.5, 0.8 + R()*0.9, R()*3, R, 'rots_blok', [0.92, 0.86, 0.78]); } }
       d.forEach(a => vrijSp.push([r.A[0] + t[0]*a + r.n[0]*0.8, r.A[1] + t[1]*a + r.n[1]*0.8])); return; }
     if (r.binnen){ const g = kGevel(B, R, {x0:A[0], z0:A[1], x1:Bq[0], z1:Bq[1], n, H:Hb, mat:LV.muur, tint:[1, 1, 1], deuren:d, ramen:[], binnen:true, plaf:Hb, geenDeco:true}); deuren.push(...g.deuren); return; }
-    const H = c.H ? c.H : LV.H[0] + R()*(LV.H[1] - LV.H[0]), gv = R() < 0.6 ? gv0 : kKies(R, LV.gevels), rm = [];
-    for (let y = 3.3; y + 2.3 < H; y += 3.2) for (let a = 1.8; a < len - 1.6; a += 3.1 + R()*0.8) if (R() < 0.7) rm.push([a, y]);
-    const g = kGevel(B, R, {x0:A[0], z0:A[1], x1:Bq[0], z1:Bq[1], n, H, mat:gv[0], tint:gv[1], deuren:d, ramen:rm, geenDeco:!c.deco}); deuren.push(...g.deuren); ramen.push(...g.ramen);
-    if (len >= 5) [A, Bq].forEach(p => B.doos(LV.hoekMat || 'beton', p[0] - 0.4, p[1] - 0.4, p[0] + 0.4, p[1] + 0.4, 0, H + 0.2, {tint:[0.85, 0.83, 0.8]})); });   /* geen palen om de paar meter in een bocht */
+    /* v369: de rand wordt een rij echte panden (6-18 m breed) met diepte en dak; nooit dieper dan de ruimte erachter toelaat */
+    const vrijD = (a, max) => { const p = [r.A[0] + t[0]*a, r.A[1] + t[1]*a]; for (let s = 0.6; s <= max; s += 0.6){ const q = [p[0] - r.n[0]*s, p[1] - r.n[1]*s], qw = W(q[0], q[1]); if (inA(q, open) || inA(q, T0.water) || inA(q, T0.afgrond) || qw[1] < oz - 150 || qw[1] > oz + 45 || Math.abs(qw[0]) > 60) return s - 0.8; } return max; };   /* binnen de eigen ruimte van deze ronde blijven */
+    const br = LV.breed || [6, 11]; let a0 = 0;
+    while (a0 < len - 0.5){ let w = br[0] + R()*(br[1] - br[0]); if (len - a0 - w < br[0]*0.6) w = len - a0; const a1 = Math.min(len, a0 + w), Dmax = 7 + R()*5, D = Math.min(vrijD(a0 + 0.3, Dmax), vrijD((a0 + a1)/2, Dmax), vrijD(a1 - 0.3, Dmax));
+      const H = c.H ? c.H : LV.H[0] + R()*(LV.H[1] - LV.H[0]), gv = R() < 0.55 ? gv0 : kKies(R, LV.gevels), dd = d.filter(x => x > a0 + 0.9 && x < a1 - 0.9).map(x => x - a0);
+      const pA = W(r.A[0] + t[0]*a0, r.A[1] + t[1]*a0), pB = W(r.A[0] + t[0]*a1, r.A[1] + t[1]*a1);
+      if (D < 2.2 || a1 - a0 < 3){ const rm = []; for (let y = 3.3; y + 2.3 < H; y += 3.2) for (let a = 1.6; a < a1 - a0 - 1.4; a += 3.1) if (R() < 0.7) rm.push([a, y]);
+        const g = kGevel(B, R, {x0:pA[0], z0:pA[1], x1:pB[0], z1:pB[1], n, H, mat:gv[0], tint:gv[1], deuren:dd, ramen:rm, geenDeco:true}); deuren.push(...g.deuren); ramen.push(...g.ramen); }
+      else { const dk = LV.dak === 'plat' ? 'plat' : (R() < 0.25 && a1 - a0 < 11 ? 'topgevel' : 'zadel');
+        const g = kHuis(B, R, {A:pA, B:pB, n, D, H, et:LV.et, mat:gv[0], tint:gv[1], deuren:dd, dak:dk, dakMat:LV.dakMat, dakTint:LV.dakTint, hR:LV.hR, winkel:LV.winkel && R() < 0.7 ? kKies(R, LV.winkel) : null, band:LV.dak === 'plat' && R() < 0.5 ? [0.86, 0.84, 0.8] : null});
+        deuren.push(...g.deuren); ramen.push(...g.ramen); }
+      a0 = a1; } });
   (T0.wanden || []).forEach(([x0, z0, x1, z1, gaten]) => { const A = W(x0, z0), Bq = W(x1, z1); B.wand(LV.muur, A[0], A[1], Bq[0], Bq[1], 0, Hb, {dik:0.18, gaten:(gaten || []).map(([a0, a1, b0, b1]) => ({a0, a1, b0, b1})), plaf:Hb}); });
   (T0.blok || []).forEach(P => { for (let e = 0; e < P.length; e++){ const a = P[e], b = P[(e + 1) % P.length], A = W(a[0], a[1]), Bq = W(b[0], b[1]), mid = [(a[0] + b[0])/2, (a[1] + b[1])/2], n0 = [-(b[1] - a[1]), b[0] - a[0]], l = Math.hypot(n0[0], n0[1]), n = [n0[0]/l, n0[1]/l],
     nn = pIn([mid[0] + n[0]*0.3, mid[1] + n[1]*0.3], P) ? [-n[0], -n[1]] : n, H = LV.H[1] + 4, gv = kKies(R, LV.gevels || [['beton', [1, 1, 1]]]), rm = [];
@@ -3923,7 +3947,7 @@ const KPLAN = {
     {t:'lhoek', naam:'BARRACKS CORRIDOR', lm:'tafel', licht:'rood', hoek:0, binnen:true}, {t:'doolhof', naam:'ARMORY', lm:'tafel', licht:'tl', hoek:0, binnen:true, spul:['kratten', 'kratten', 'vaten']}, {t:'galerij', naam:'LIFT SHAFT', lm:'tafel', licht:'gedimd', hoek:0, binnen:true},
     {t:'zaal', naam:'WAR ROOM', lm:'tafel', licht:'schermen blauw', hoek:0}, {t:'raam', naam:'CONTROL ROOM', lm:'raket', licht:'schermen blauw', hoek:0}, {t:'tanks', naam:'MISSILE SILOS', lm:'raket', licht:'nacht', hoek:-15}, {t:'rotonde', naam:'LAUNCH PAD', lm:'raket', licht:'nacht', hoek:-10}]};
 function kPlanBouw(B, soort){ const L = KPLAN[soort]; if (!L) return; const R = kRng(9191 + soort.length*977), n0 = B.standen.length;
-  L.forEach((c0, k) => { const c = Object.assign({w:soort, spiegel:k % 2 === 1}, c0), i = 40 + k; try { kPlanSet(B, R, B.standen, i, c); B.standen[B.standen.length - 1].openId = soort + ':p' + k; } catch(e){ console.warn('plan', soort, k, e); (window.PLANFOUT = window.PLANFOUT || []).push(soort + k + ': ' + (e && e.stack || e).toString().slice(0, 300)); } });
+  L.forEach((c0, k) => { const c = Object.assign({w:soort, spiegel:k % 2 === 1}, c0), i = 40 + k*2;   /* v369: 200 m tussen de rondes: panden en kamers steken nooit in de volgende ronde */ try { kPlanSet(B, R, B.standen, i, c); B.standen[B.standen.length - 1].openId = soort + ':p' + k; } catch(e){ console.warn('plan', soort, k, e); (window.PLANFOUT = window.PLANFOUT || []).push(soort + k + ': ' + (e && e.stack || e).toString().slice(0, 300)); } });
   const lu = (B.extra || []).find(m => m.userData && m.userData.lucht); if (lu) B.standen.slice(n0).forEach(S => { if (!S.lucht) return; const m = lu.clone(); m.position.set(S.x, 0, S.z); B.extra.push(m); }); }
 
 KWERELD.baan = (T, R, seed) => {
