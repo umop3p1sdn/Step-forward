@@ -2818,7 +2818,7 @@ KWERELD.basis = (T, R, seed) => {
 </script>
 <script>
 /* ================= REGELKNOPPEN ================= */
-const VERSIE = "v381";
+const VERSIE = "v382";
 const BOOG    = 180;   // hoeveel graden breed een panorama is (links-rechts)
 const OOG     = 1.6;   // ooghoogte waarmee het plaatje is "gefotografeerd" (m)
 const STRAAL  = 30;    // afstand van de gebogen wand (m)
@@ -10455,8 +10455,8 @@ AFRAME.registerComponent('zombies', {
     doos(0.12, 0.12, 0.2, mD, 0.68, 0.62, 0, schild);
     const mg = new T.Group(); mg.position.set(0.35, 0.72, 0); koepel.add(mg); doos(0.45, 0.16, 0.16, mD, 0, 0, 0, mg); const loop = new T.Mesh(new T.CylinderGeometry(0.035, 0.035, 1.2, 6), mD); loop.rotation.z = Math.PI/2; loop.position.x = 0.8; mg.add(loop);
     doos(0.2, 0.18, 0.12, mD, -0.05, -0.12, 0.14, mg);   // patroonkist
-    if (opt.rebel){ romp.children.forEach(o => { if (o !== koepel) o.traverse(q => { if (q.isMesh) q.visible = false; }); }); schild.visible = false; const fn = ['defender', 'raptor', 'ram'][Math.random()*3|0], cg = new T.Group(); cg.userData.auto = {i:0, fn, langs:true, om:false, dof:0.85, kapot:false, scheef:0}; romp.add(cg); kAutoLaad(T, cg); this._pvFn = fn;
-      if (fn === 'defender') koepel.position.set(-0.4, 2.12, 0); else koepel.position.set(-1.75, 1.2, 0); }   /* v358: bende-auto = echte auto (CC0) met mitrailleur door het dak; dozen blijven als raakvlak */
+    if (opt.rebel){ romp.children.forEach(o => { if (o !== koepel) o.traverse(q => { if (q.isMesh) q.visible = false; }); }); schild.visible = false; opt._bus = !opt.boss && Math.random() < 0.75; const fn = opt._bus ? 'bus' : ['silverado_rood', 'silverado_blauw'][Math.random()*2|0], cg = new T.Group(); cg.userData.auto = {i:0, mn:fn, langs:true, om:false, dof:0.85, kapot:false, scheef:0}; romp.add(cg); kAutoLaad(T, cg); this._pvFn = fn;   /* v382: rebellen komen met de bus (soms een pick-up met MG) */
+      if (opt._bus){ koepel.traverse(q => { if (q.isMesh) q.visible = false; }); lading = Math.max(lading ?? 3, 5); } else koepel.position.set(-1.75, 1.2, 0); }   /* v358: bende-auto = echte auto (CC0) met mitrailleur door het dak; dozen blijven als raakvlak */
     const mvK = opt.rebel ? [] : ['trail', 'scout', 'desertsent'].filter(k => this._mv && this._mv[k]);
     if (mvK.length && Math.random() < 0.8){ const mk = mvK[Math.random()*mvK.length|0], MG = this.mvModel(mk); koepel.position.set(MG.kx, MG.ky, 0); romp.children.forEach(o => { if (o !== koepel) o.traverse(q => { if (q.isMesh) q.visible = false; }); }); romp.add(MG.g); opt._mv = true;
       if (mk === 'scout' && this._tri){ koepel.traverse(q => { if (q.isMesh) q.visible = false; }); const TM = this.tripodModel(); koepel.add(TM.g); opt._triKop = TM.kop; }
@@ -10471,15 +10471,15 @@ AFRAME.registerComponent('zombies', {
     let naar = null; if (opt.aanrij){ const [A, Bq] = KW.S.rijPad, o = KW.o; g.position.set(A[0] - o[0], 0, A[1] - o[1]); naar = new T.Vector3(Bq[0] - o[0], 0, Bq[1] - o[1]); g.rotation.y = Math.atan2(-(naar.z - g.position.z), naar.x - g.position.x); }   /* v358: rijdt recht op je af */
     g.traverse(o => { if (o.isMesh){ o.castShadow = false; } });
     const v = {soort:'pv', g, romp, koepel, schild, mg, deuren, wielen, bak, kap, ruit, hp:110, x1, v:7.5, staat:'rijden', t:0, lading:lading ?? 3, lossen:0, neus, kapot:false, brand:0, puin:[], delen:{}, lek:{}, gunner:null, breed:L, hoog:2.5, team:opt.team ? this.nieuwTeam(!!opt.schildTeam, false) : null};
-    if (naar && opt.rebel && this._pvFn === 'ram') naar.lerp(g.position, 0.3);   /* v359: minder scherpe pick-ups stoppen verder weg */
+    if (naar && opt.bus0) naar.lerp(g.position, 0.3);   /* v359: minder scherpe pick-ups stoppen verder weg */
     { const cap = this.afstCap(); if (naar && cap){ const ik = this.el.camera ? this.el.camera.getWorldPosition(new T.Vector3()).setY(0) : new T.Vector3(), d = naar.distanceTo(ik); if (d > cap) naar.lerp(ik, Math.min(0.9, (d - cap)/d)); } }   /* v362 */
     if (opt._triKop) v.triKop = opt._triKop;
     if (naar){ v.naar = naar; v.neus = 1; } v.rebel = !!opt.rebel; v.mil = !opt.rebel && !!opt.aanrij;
     if (v.team) v.team.wacht = true;
     g.userData.ding = v; this.propWortel.add(g); (this.pvs = this.pvs || []).push(v);
-    const q = this.soldaat(koepel.localToWorld(new T.Vector3(-0.1, 0, 0)).setY(0), {soort:'dekking', soorten:[2, 3, 4], rebel:!!opt.rebel, militair:!opt.rebel && (this.lvlNr || 1) > 3});
-    if (q && q.ai){ q.ai.staat = 'pvGun'; q.ai.pv = v; q.ai.vast = true; q.ai.arcade = false; q.ai.stil = true; q.ai.y0 = opt.rebel ? (this._pvFn === 'defender' ? 1.05 : 0.95) : 1.22; q.ai.t = 1.5; q.vestHard = !q.rebel; v.gunner = q; }
-    this.motor && this.motor(0.6); this.logboek && this.logboek('pantserwagen ' + (tan ? 'tan' : 'groen') + ' z ' + z.toFixed(1)); this.melding && this.melding(opt.rebel ? 'GANG TECHNICAL!' : 'ARMORED VEHICLE!', '#ffb040');
+    const q = opt._bus ? null : this.soldaat(koepel.localToWorld(new T.Vector3(-0.1, 0, 0)).setY(0), {soort:'dekking', soorten:[2, 3, 4], rebel:!!opt.rebel, militair:!opt.rebel && (this.lvlNr || 1) > 3});
+    if (q && q.ai){ q.ai.staat = 'pvGun'; q.ai.pv = v; q.ai.vast = true; q.ai.arcade = false; q.ai.stil = true; q.ai.y0 = opt.rebel ? 0.95 : 1.22; q.ai.t = 1.5; q.vestHard = !q.rebel; v.gunner = q; }
+    this.motor && this.motor(0.6); this.logboek && this.logboek('pantserwagen ' + (tan ? 'tan' : 'groen') + ' z ' + z.toFixed(1)); this.melding && this.melding(opt.rebel ? (opt._bus ? 'GANG BUS!' : 'GANG TECHNICAL!') : 'ARMORED VEHICLE!', '#ffb040');
     return v; },
   pvLos(v, o, sterk){ if (!o || o.userData.los) return; o.userData.los = true; const T = this.T, wp = o.getWorldPosition(new T.Vector3()), wq = o.getWorldQuaternion(new T.Quaternion()); this.sc.add(o); o.position.copy(wp); o.quaternion.copy(wq);
     o.traverse(m => { if (m.isMesh) m.raycast = () => {}; }); v.puin.push({o, v:new T.Vector3((Math.random() - 0.5)*4*(sterk || 1), (3 + Math.random()*3)*(sterk || 1), (Math.random() - 0.5)*4*(sterk || 1) + 1.5), w:new T.Vector3(Math.random()*6 - 3, Math.random()*6 - 3, Math.random()*6 - 3), t:0}); },
