@@ -2845,7 +2845,7 @@ KWERELD.basis = (T, R, seed) => {
 </script>
 <script>
 /* ================= REGELKNOPPEN ================= */
-const VERSIE = "v367";
+const VERSIE = "v368";
 const BOOG    = 180;   // hoeveel graden breed een panorama is (links-rechts)
 const OOG     = 1.6;   // ooghoogte waarmee het plaatje is "gefotografeerd" (m)
 const STRAAL  = 30;    // afstand van de gebogen wand (m)
@@ -2950,7 +2950,7 @@ AFRAME.registerComponent('stad', {
     cam.hasLoaded ? hang() : cam.addEventListener('loaded', hang);
 
     // toestand op de spelklok (geen setTimeout)
-    this.i = -1; this.doel = BASIS_PLEK[basisVolgende()][0]; /* menu: het legerkamp, elke keer een andere variant */ this.fase = 'zwart'; this.dek = 1; this.naamT = 0;
+    this.i = -1; this.doel = menuVolgende(); /* v368: menu: elke keer een andere map als achtergrond */ this.fase = 'zwart'; this.dek = 1; this.naamT = 0;
     this.oogMeet = 0;
     this.el.addEventListener('enter-vr', () => { this.oogMeet = 1.0; });
     { const sc = this.el, Z = () => sc.components.zombies, log = t => { const z = Z(); if (z && z.logboek) z.logboek(t); };   /* v191: diagnose VR-uitval */
@@ -3982,6 +3982,12 @@ KWERELD.baan = (T, R, seed) => {
 const BAAN_PLEK = PLEKKEN.push({kaart:{w:'baan', seed:1, s:0}, nieuw:true, uitgangen:[{naam:'x', start:[0, 26]}], muren:[], naam:'SHOOTING RANGE', geenWagens:true, geenMuur:true}) - 1;
 const BASIS_PLEK = [0, 1, 2].map(v => [0, 1].map(s => { PLEKKEN.push({kaart:{w:'basis', seed:v, s}, nieuw:true, uitgangen:[{naam:'x', start:[0, 26]}], muren:[], naam:s ? 'FIRING RANGE' : 'ARMY BASE', geenWagens:true, geenMuur:true}); return PLEKKEN.length - 1; }));
 let BASIS_VAR_NU = 0;
+/* v368: menu-achtergrond = elke keer een andere map uit het spel (buiten-rondes + metro), in een springende volgorde */
+let MENU_PLEK = null, MENU_NU = -1;
+function menuVolgende(){ if (!MENU_PLEK) MENU_PLEK = PLEKKEN.map((p, i) => i).filter(i => { const p = PLEKKEN[i]; return p.kaart && typeof p.kaart.s === 'string' && p.kaart.s.includes(':p') && (!p.binnen || p.plan === 'metro'); });
+  const L = MENU_PLEK; if (!L.length) return BASIS_PLEK[basisVolgende()][0]; const gcd = (a, b) => b ? gcd(b, a % b) : a, stap = [7, 11, 13, 17, 19].find(k => gcd(k, L.length) === 1) || 1;
+  let n = 0; try { const o = localStorage.getItem('sf_menubg'); n = o == null ? (Math.random()*L.length|0) : (+o + stap) % L.length; localStorage.setItem('sf_menubg', String(n)); } catch(_){ n = Math.random()*L.length|0; }
+  MENU_NU = L[n]; return MENU_NU; }
 function basisVolgende(){ let n = 0; try { n = (+(localStorage.getItem('sf_basis') || 0) + 1) % 3; localStorage.setItem('sf_basis', String(n)); } catch(_){ n = (BASIS_VAR_NU + 1) % 3; } BASIS_VAR_NU = n; return n; }
 /* soldaten per level: camo-print + kleuren, hoofddeksels, hoes (kap) over het gezicht, lichaamsvorm. Zie LEVELS.md */
 const SOLDAAT_KITS = {
@@ -9258,7 +9264,7 @@ AFRAME.registerComponent('zombies', {
     if (this.upBord) this.upBord.visible = false; this.upVast = false; if (this.vlieger) this.vlieger.visible = false; if (this.mbord) this.mbord.visible = false;
     this.overleden = false; this.auto = null; this.gestart = false; this.vuurt = {}; this.rood = 0; if (this.vignet) this.vignet.material.opacity = 0;
     try { this.sniperVeeg(true); this.opruimen(); this.leeg(); } catch(e){ console.warn('menu-opruim', e); }   /* v215: naar het menu: geen lichaamsdelen, bloed of wrakken mee */
-    const st = this.el.components.stad; if (st){ st.kaartWeg(); st.i = -1; st.gaNaar(BASIS_PLEK[basisVolgende()][0]); }   // zwart, dan het menubeeld; nieuw spel bouwt de wereld opnieuw
+    const st = this.el.components.stad; if (st){ st.kaartWeg(); st.i = -1; st.gaNaar(menuVolgende()); }   // zwart, dan het menubeeld; nieuw spel bouwt de wereld opnieuw
     if (this.menu){ this.menu.removeFromParent(); this.menu = null; } this.maakMenu();
     ['handL', 'handR'].forEach(id => { const h = document.getElementById(id); h && h.setAttribute('raycaster', 'showLine', true); }); },
   kopieerLog(){
@@ -13703,7 +13709,7 @@ AFRAME.registerComponent('zombies', {
     if (!this.fx) this.maakEffecten();
     if (!this.gestart){ this.maakMenu(); this.effectTick(s); if (this.hud) this.hud.visible = false; if (this.hudZ) this.hudZ.L.m.visible = this.hudZ.R.m.visible = false;
       { const st = this.el.components.stad; if (st){ if (this.menu) this.menu.position.y = st.extraY || 0;                       // menu hangt voor je op het platform
-          if (!BASIS_PLEK.some(b => b[0] === st.i || b[0] === st.doel) && st.fase === 'open') st.gaNaar(BASIS_PLEK[BASIS_VAR_NU][0]); } }
+          if (st.i !== MENU_NU && st.doel !== MENU_NU && st.fase === 'open') st.gaNaar(MENU_NU >= 0 ? MENU_NU : menuVolgende()); st.naamT = 0; } }   /* geen plaatsnaam door het menu heen */
       this.levenTick && this.levenTick(s); return; }   // eerst je hand kiezen
     this.wakeTick();   /* v351: scherm niet in slaap tijdens demo/spel */
     if (this.gepauzeerd){ if (this.loAan) try { this.loTick(); } catch(e){} this.boogZie && this.boogZie(false); return; }                // pauze: alles staat stil
