@@ -2853,7 +2853,7 @@ KWERELD.basis = (T, R, seed) => {
 </script>
 <script>
 /* ================= REGELKNOPPEN ================= */
-const VERSIE = "v373";
+const VERSIE = "v374";
 const BOOG    = 180;   // hoeveel graden breed een panorama is (links-rechts)
 const OOG     = 1.6;   // ooghoogte waarmee het plaatje is "gefotografeerd" (m)
 const STRAAL  = 30;    // afstand van de gebogen wand (m)
@@ -4309,7 +4309,7 @@ AFRAME.registerComponent('zombies', {
     this.rc = new T.Raycaster(); this.rc.far = this._ver || 180;   /* v358: kogels halen het einde van de open plekken (80 m+) */
     this.el.renderer.localClippingEnabled = true;                 // niets van een zombie onder de straat
     this.klip = [new T.Plane(new T.Vector3(0,1,0), 0)];
-    this.laad().then(() => { this.klaar = true; this.viperLaad && this.viperLaad(); this.bhLaad && this.bhLaad(); });
+    this.laad().then(() => { this.klaar = true; this.viperLaad && this.viperLaad(); this.bhLaad && this.bhLaad(); this.mvLaad && this.mvLaad(); });
     // bloed
     const bg = new T.BufferGeometry();
     this.bPos = new Float32Array(BLOED_N*3); this.bVel = new Float32Array(BLOED_N*3); this.bLeef = new Float32Array(BLOED_N);
@@ -9658,6 +9658,13 @@ AFRAME.registerComponent('zombies', {
     this.heliGeluid(M.h, s); },
   menuKanonSnd(p){ if (!this.ac) return; const T = this.T, ik = this.el.camera.getWorldPosition(new T.Vector3()), v = Math.min(0.9, 9/Math.max(6, p.distanceTo(ik)));
     this.geluid((A, n) => { this.speel(A, this.ruisBuf(A, 0.06, 6), 'bandpass', 900 + Math.random()*300, 0.9*v); this.speel(A, this.ruisBuf(A, 0.25, 3), 'lowpass', 380, 0.7*v, 0.01); }); },
+  mvLaad(){ if (this._mvP || !this.T.GLTFLoader) return; this._mvP = true; this._mv = {}; const T = this.T;   /* v374: Meshy-legervoertuigen */
+    [['trail', 4.8], ['scout', 4.1], ['desertsent', 7.0]].forEach(([k, L]) => new T.GLTFLoader().load('art/meshy/' + k + '.glb', r => { try { const sc0 = r.scene; sc0.updateMatrixWorld(true); const b = new T.Box3().setFromObject(sc0), sc = L/(b.max.x - b.min.x);   /* alle delen van het model */
+      sc0.traverse(o => { if (o.isMesh){ const m0 = o.material; o.material = new T.MeshLambertMaterial({map:m0.map, color:m0.map ? 0xffffff : (m0.color || new T.Color(0x888888)), side:T.DoubleSide}); if (o.material.map) o.material.map.colorSpace = T.SRGBColorSpace; o.raycast = () => {}; o.frustumCulled = false; } });
+      const wrap = new T.Group(), binnen = new T.Group(); binnen.add(sc0); sc0.position.set(-(b.min.x + b.max.x)/2, -b.min.y, -(b.min.z + b.max.z)/2); binnen.scale.setScalar(sc); wrap.add(binnen); wrap.rotation.y = Math.PI;   /* neus naar +x zoals de pv's */
+      this._mv[k] = {tpl:wrap, H:(b.max.y - b.min.y)*sc, L}; } catch(e){ this.fout(e); } }, undefined, () => {})); },
+  mvModel(k){ const T = this.T, M = this._mv[k], g = new T.Group(); g.add(M.tpl.clone());
+    const kp = {trail:[-0.35, 1.0], scout:[-1.05, 0.6], desertsent:[-0.6, 0.74]}[k]; return {g, kx:kp[0], ky:M.H*kp[1]}; },
   bhLaad(){ if (this._bhP || !this.T.GLTFLoader) return this._bhP;   /* v373: Black Hawk (Meshy) voor de deurschutter- en touw-heli */
     this._bhP = new Promise(ok => new this.T.GLTFLoader().load('art/meshy/zonder.glb', r => { try { this._bh = this.bhDelen(r.scene); } catch(e){ this.fout(e); } ok(this._bh); }, undefined, () => ok(null))); return this._bhP; },
   bhDelen(src){ const T = this.T; let mesh = null; src.traverse(o => { if (o.isMesh && !mesh) mesh = o; });
@@ -10223,7 +10230,9 @@ AFRAME.registerComponent('zombies', {
     doos(0.2, 0.18, 0.12, mD, -0.05, -0.12, 0.14, mg);   // patroonkist
     if (opt.rebel){ romp.children.forEach(o => { if (o !== koepel) o.traverse(q => { if (q.isMesh) q.visible = false; }); }); schild.visible = false; const fn = ['defender', 'raptor', 'ram'][Math.random()*3|0], cg = new T.Group(); cg.userData.auto = {i:0, fn, langs:true, om:false, dof:0.85, kapot:false, scheef:0}; romp.add(cg); kAutoLaad(T, cg); this._pvFn = fn;
       if (fn === 'defender') koepel.position.set(-0.4, 2.12, 0); else koepel.position.set(-1.75, 1.2, 0); }   /* v358: bende-auto = echte auto (CC0) met mitrailleur door het dak; dozen blijven als raakvlak */
-    if (!opt.rebel){ const srt = ['humvee', 'matv', 'mrap'][Math.random()*3|0], MM = this.milModel(srt, srt === 'humvee' ? kleur : undefined), sk = srt === 'humvee' ? 1.08 : Math.min(1.08, 5.4/MM.D.L); MM.koepel.removeFromParent(); MM.g.rotation.y = -Math.PI/2; MM.g.scale.setScalar(sk); koepel.position.y += Math.max(0, MM.D.cab[2]*sk - 1.95*1.08);   /* v352: ook M-ATV en MRAP */ romp.children.forEach(o => { if (o !== koepel) o.traverse(q => { if (q.isMesh) q.visible = false; }); }); romp.add(MM.g); }   /* v339: nieuw pantsermodel, oude dozen blijven als raakvlak */
+    const mvK = opt.rebel ? [] : ['trail', 'scout', 'desertsent'].filter(k => this._mv && this._mv[k]);
+    if (mvK.length && Math.random() < 0.8){ const MG = this.mvModel(mvK[Math.random()*mvK.length|0]); koepel.position.set(MG.kx, MG.ky, 0); romp.children.forEach(o => { if (o !== koepel) o.traverse(q => { if (q.isMesh) q.visible = false; }); }); romp.add(MG.g); opt._mv = true; }   /* v374: Sjoerds Meshy-voertuigen; oude dozen blijven als raakvlak */
+    if (!opt.rebel && !opt._mv){ const srt = ['humvee', 'matv', 'mrap'][Math.random()*3|0], MM = this.milModel(srt, srt === 'humvee' ? kleur : undefined), sk = srt === 'humvee' ? 1.08 : Math.min(1.08, 5.4/MM.D.L); MM.koepel.removeFromParent(); MM.g.rotation.y = -Math.PI/2; MM.g.scale.setScalar(sk); koepel.position.y += Math.max(0, MM.D.cab[2]*sk - 1.95*1.08);   /* v352: ook M-ATV en MRAP */ romp.children.forEach(o => { if (o !== koepel) o.traverse(q => { if (q.isMesh) q.visible = false; }); }); romp.add(MM.g); }   /* v339: nieuw pantsermodel, oude dozen blijven als raakvlak */
     /* plek in de straat, net als de trucks */
     const st = this.el.components.stad, pk = st && PLEKKEN[st.i], kant = Math.random() < 0.5 ? -1 : 1, L = 5.2;
     let z = -(13 + Math.random()*8); if (KW && KW.wagZ) z = KW.wagZ[0] + (KW.wagZ[1] - KW.wagZ[0])*Math.random();
