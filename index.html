@@ -2853,7 +2853,7 @@ KWERELD.basis = (T, R, seed) => {
 </script>
 <script>
 /* ================= REGELKNOPPEN ================= */
-const VERSIE = "v372";
+const VERSIE = "v373";
 const BOOG    = 180;   // hoeveel graden breed een panorama is (links-rechts)
 const OOG     = 1.6;   // ooghoogte waarmee het plaatje is "gefotografeerd" (m)
 const STRAAL  = 30;    // afstand van de gebogen wand (m)
@@ -4309,7 +4309,7 @@ AFRAME.registerComponent('zombies', {
     this.rc = new T.Raycaster(); this.rc.far = this._ver || 180;   /* v358: kogels halen het einde van de open plekken (80 m+) */
     this.el.renderer.localClippingEnabled = true;                 // niets van een zombie onder de straat
     this.klip = [new T.Plane(new T.Vector3(0,1,0), 0)];
-    this.laad().then(() => { this.klaar = true; this.viperLaad && this.viperLaad(); });
+    this.laad().then(() => { this.klaar = true; this.viperLaad && this.viperLaad(); this.bhLaad && this.bhLaad(); });
     // bloed
     const bg = new T.BufferGeometry();
     this.bPos = new Float32Array(BLOED_N*3); this.bVel = new Float32Array(BLOED_N*3); this.bLeef = new Float32Array(BLOED_N);
@@ -5293,7 +5293,7 @@ AFRAME.registerComponent('zombies', {
         break;
       case 'deur': {                                                    // deurschutter in de Huey
         const h = ai.heli; if (!h || h.kapot){ break; } if (h.weg || !h.g.parent){ z.dood = true; z.weg = true; z.grp.removeFromParent(); this.darmWeg && this.darmWeg(z); break; }   /* v336: heli weg = schutter weg */
-        const d = this.propPunt(h.naam, [(h.deur[0] + h.deur[2])/2 + (ai.deurX || 0), h.deur[3]], 1); h.romp.localToWorld(d);   // romp is al gespiegeld
+        const d = h.viper && h.viper.D ? this.bhDeurPunt(h, (ai.deurX || 0)/((h.deur[2] - h.deur[0]) || 1)) : h.romp.localToWorld(this.propPunt(h.naam, [(h.deur[0] + h.deur[2])/2 + (ai.deurX || 0), h.deur[3]], 1));   // romp is al gespiegeld
         const weg = d.clone().sub(ik).setY(0).normalize();
         g.position.set(d.x - weg.x*0.45, 0, d.z - weg.z*0.45); ai.y0 = d.y - 0.62;   /* v337: op de deurdrempel/ski voor de romp, goed zichtbaar */
         ai.stil = true; ai.mik = true; ai.zakDoel = 0;
@@ -5968,7 +5968,7 @@ AFRAME.registerComponent('zombies', {
     const sH = naam === 'apache' ? 'apache' : opt && opt.touw ? 'touw' : 'huey', plek = K0 ? this.heliPlek(sH, R) : null; if (K0 && !plek) return null;
     opt = opt || {}; const T = this.T, P = this.props[naam]; if (!P) return;
     const g = new T.Group(), apache = naam === 'apache'; g.userData.heli = true;
-    const V = apache && this._viper ? this.viperModel(Math.PI/2) : null, kantel = V ? new T.Group() : null;   /* v371: Desert Viper (3D, Meshy) i.p.v. het platte Apache-plaatje */
+    const V = apache && this._viper ? this.viperModel(Math.PI/2) : (!apache && this._bh ? this.bhModel(((P && P.w) || 15)/1.89) : null), kantel = V && apache ? new T.Group() : null;   /* v373: Black Hawk met open zijdeuren */   /* v371: Desert Viper (3D, Meshy) i.p.v. het platte Apache-plaatje */
     const romp = V ? V.body : this.propMesh(naam, {mat:P.mat.clone()}); if (kantel){ kantel.add(romp); g.add(kantel); } else g.add(romp);
     const links = R() < 0.5;
     const h = {soort:'heli', naam, g, romp, hp:apache ? 140 : 80, staat:'komt', t:0, apache, spiegel:false, rotors:[], viper:V, kantel};
@@ -5984,12 +5984,13 @@ AFRAME.registerComponent('zombies', {
         if (h.route.length > 2 && !this.heliVrijBreed(h.route[h.route.length - 1], h.route[0])) h.route.pop(); h.ri = 0; h.wpT = 6; }   /* v195: rondje dat nergens door een gebouw gaat */
       { const kies = [[links ? -1 : 1, 0], [links ? 1 : -1, 0], [0, 1]].map(([sx, ach]) => ach ? new T.Vector3(plek.x, plek.y + 12, plek.z - 22) : new T.Vector3(sx*26, Math.max(plek.y + 2, 9), plek.z));   /* binnenkomen langs een vrije baan */
         const st0 = kies.find(v => this.heliVrijBreed(v, plek)) || new T.Vector3(plek.x, 34, plek.z - 6); g.position.copy(st0); } }   /* vaste route langs 2-3 plekken */
-    if (h.spiegel) romp.scale.x = -1;
+    if (h.spiegel){ if (V && !apache) romp.rotation.y = Math.PI; else romp.scale.x = -1; }
     const sx = h.spiegel ? -1 : 1;
     // draaiende rotor: een vage schijf die knippert
     if (!V){ const hoofd = new T.Mesh(new T.PlaneGeometry(14.6, 0.42), new T.MeshBasicMaterial({map:this.rotorTex(false)[0], transparent:true, depthWrite:false, side:T.DoubleSide}));
     const np = this.propPunt(naam, P.i.naaf); np.x *= sx; hoofd.position.copy(np).add(new T.Vector3(0, 0.05, 0.02)); g.add(hoofd); h.rotors.push({m:hoofd, rond:false}); }
-    if (!apache){ const st = new T.Mesh(new T.PlaneGeometry(2.6, 2.6), new T.MeshBasicMaterial({map:this.rotorTex(true)[0], transparent:true, depthWrite:false, side:T.DoubleSide}));
+    if (!apache && V){ h.deur = P.i.deur; if (opt.touw) h.geenTouw = true; }
+    if (!apache && !V){ const st = new T.Mesh(new T.PlaneGeometry(2.6, 2.6), new T.MeshBasicMaterial({map:this.rotorTex(true)[0], transparent:true, depthWrite:false, side:T.DoubleSide}));
       const sp = this.propPunt(naam, P.i.staart); sp.x *= sx; st.position.copy(sp).add(new T.Vector3(0, 0, 0.03)); g.add(st); h.rotors.push({m:st, rond:true});
       // open deur: donker binnenin, MG op de deurrand, schutter erachter
       { h.deur = P.i.deur; if (opt.touw) h.geenTouw = true;
@@ -6012,7 +6013,7 @@ AFRAME.registerComponent('zombies', {
       h.t += s; const g = h.g;
       h.rotors.forEach(r => { r.i = ((r.i || 0) + 1) % 3; r.m.material.map = this.rotorTex(r.rond)[r.i]; r.m.material.opacity = 0.75 + Math.random()*0.25; });
       if (h.viper){ h.viper.rotor.rotation.y += s*(h.staat === 'neer' ? 12 : 26); h.viper.staart.rotation.z += s*40;
-        if (h.staat !== 'neer' && h.staat !== 'wrak'){ const dy = ik.y - g.position.y, hor = Math.hypot(ik.x - g.position.x, ik.z - g.position.z); h.kantel.rotation.x += (Math.min(0.5, Math.max(-0.2, -Math.atan2(dy, hor)*0.8)) - h.kantel.rotation.x)*Math.min(1, s*3); } }   /* neus op jou gericht */
+        if (h.kantel && h.staat !== 'neer' && h.staat !== 'wrak'){ const dy = ik.y - g.position.y, hor = Math.hypot(ik.x - g.position.x, ik.z - g.position.z); h.kantel.rotation.x += (Math.min(0.5, Math.max(-0.2, -Math.atan2(dy, hor)*0.8)) - h.kantel.rotation.x)*Math.min(1, s*3); } }   /* neus op jou gericht */
       this.heliGeluid(h, s);
       if (h.staat === 'komt' || h.staat === 'hangt'){
         if (h.touw || h.weggaan || (h.t < 2.5 && !h.apache)){                // touw-heli hangt stil; wegvliegen: rechtdoor
@@ -6741,7 +6742,7 @@ AFRAME.registerComponent('zombies', {
   },
   /* ================= ABSEILEN UIT DE HELI ================= */
   touwAnker(h, i){
-    const P = this.props[h.naam], d = h.deur, f = i ? 0.75 : 0.25;
+    const P = this.props[h.naam], d = h.deur, f = i ? 0.75 : 0.25; if (h.viper && h.viper.D) return this.bhDeurPunt(h, f, true);
     const p = this.propPunt(h.naam, [d[0] + (d[2] - d[0])*f, d[3]]); h.romp.localToWorld(p); return p;
   },
   touwTick(s){
@@ -9657,6 +9658,27 @@ AFRAME.registerComponent('zombies', {
     this.heliGeluid(M.h, s); },
   menuKanonSnd(p){ if (!this.ac) return; const T = this.T, ik = this.el.camera.getWorldPosition(new T.Vector3()), v = Math.min(0.9, 9/Math.max(6, p.distanceTo(ik)));
     this.geluid((A, n) => { this.speel(A, this.ruisBuf(A, 0.06, 6), 'bandpass', 900 + Math.random()*300, 0.9*v); this.speel(A, this.ruisBuf(A, 0.25, 3), 'lowpass', 380, 0.7*v, 0.01); }); },
+  bhLaad(){ if (this._bhP || !this.T.GLTFLoader) return this._bhP;   /* v373: Black Hawk (Meshy) voor de deurschutter- en touw-heli */
+    this._bhP = new Promise(ok => new this.T.GLTFLoader().load('art/meshy/zonder.glb', r => { try { this._bh = this.bhDelen(r.scene); } catch(e){ this.fout(e); } ok(this._bh); }, undefined, () => ok(null))); return this._bhP; },
+  bhDelen(src){ const T = this.T; let mesh = null; src.traverse(o => { if (o.isMesh && !mesh) mesh = o; });
+    const geo = mesh.geometry, P = geo.attributes.position, I = geo.index.array, hub = [-0.345, 0.015], tc = [0.79, 0.13], D = {x0:-0.36, x1:-0.1, y0:-0.15, y1:0.085}, romp = [], rotor = [], staart = [];
+    for (let t = 0; t < I.length; t += 3){ let r = true, st = true, mx = 0, my = 0, mz = 0;
+      for (let q = 0; q < 3; q++){ const i = I[t + q], x = P.getX(i), y = P.getY(i), z = P.getZ(i); mx += x/3; my += y/3; mz += z/3;
+        if (y < 0.185 || Math.hypot(x - hub[0], z - hub[1]) > 0.74) r = false; if (x < 0.66 || Math.hypot(x - tc[0], y - tc[1]) > 0.17 || z > -0.025) st = false; }
+      if (!r && !st && mx > D.x0 && mx < D.x1 && my > D.y0 && my < D.y1 && Math.abs(mz) > 0.1) continue;   /* zijdeuren open: de huid in het deurvak weg */
+      (r ? rotor : st ? staart : romp).push(I[t], I[t + 1], I[t + 2]); }
+    let stz = -0.04; if (staart.length){ let s0 = 0; for (const i of staart) s0 += P.getZ(i); stz = s0/staart.length; }
+    const mat = new T.MeshLambertMaterial({map:mesh.material.map, side:T.DoubleSide}); if (mat.map) mat.map.colorSpace = T.SRGBColorSpace;
+    const deel = (idx, d) => { const g = geo.clone(); g.setIndex(idx); g.translate(-d[0], -d[1], -d[2]); g.computeBoundingSphere(); return {g, d}; };
+    return {mat, D, romp:deel(romp, [0, 0, 0]), rotor:deel(rotor, [hub[0], 0, hub[1]]), staart:deel(staart, [tc[0], tc[1], stz])}; },
+  bhModel(schaal){ const T = this.T, V = this._bh, body = new T.Group(); body.scale.setScalar(schaal);
+    const mk = Dd => { const m = new T.Mesh(Dd.g, V.mat); m.position.set(...Dd.d); m.raycast = () => {}; m.frustumCulled = false; body.add(m); return m; };
+    mk(V.romp); const rotor = mk(V.rotor), staart = mk(V.staart), D = V.D;
+    const cab = new T.Mesh(new T.BoxGeometry(D.x1 - D.x0 + 0.06, D.y1 - D.y0 + 0.03, 0.3), new T.MeshLambertMaterial({color:0x2a2c27, side:T.BackSide})); cab.position.set((D.x0 + D.x1)/2, (D.y0 + D.y1)/2, 0); cab.raycast = () => {}; body.add(cab);   /* donkere cabine achter de open deuren */
+    const hit = new T.MeshBasicMaterial({visible:false}); [[-0.95, -0.22, -0.17, 0.2, 0.16, 0.17], [0.2, -0.05, -0.06, 0.95, 0.25, 0.06]].forEach(([x0, y0, z0, x1, y1, z1]) => { const b = new T.Mesh(new T.BoxGeometry(x1 - x0, y1 - y0, z1 - z0), hit); b.position.set((x0 + x1)/2, (y0 + y1)/2, (z0 + z1)/2); b.userData.vol = true; body.add(b); });
+    return {body, rotor, staart, D}; },
+  bhDeurPunt(h, f, vanRand){ const T = this.T, D = h.viper.D, zs = h.spiegel ? -1 : 1, x = vanRand ? D.x0 + f*(D.x1 - D.x0) : (D.x0 + D.x1)/2 + f*(D.x1 - D.x0);   /* drempel van de deur aan jouw kant */
+    h.g.updateMatrixWorld(true); return h.romp.localToWorld(new T.Vector3(x, D.y0, zs*0.15)); },
   viperLaad(){ if (this._viperP || !this.T.GLTFLoader) return this._viperP;   /* v371: Desert Viper één keer laden, gedeeld door menu en spel */
     this._viperP = new Promise(ok => new this.T.GLTFLoader().load('art/heli/viper.glb', r => { try { this._viper = this.viperDelen(r.scene); } catch(e){ this.fout(e); } ok(this._viper); }, undefined, () => ok(null))); return this._viperP; },
   viperDelen(src){ const T = this.T; let mesh = null; src.traverse(o => { if (o.isMesh && !mesh) mesh = o; });
