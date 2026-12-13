@@ -2839,7 +2839,7 @@ KWERELD.basis = (T, R, seed) => {
 </script>
 <script>
 /* ================= REGELKNOPPEN ================= */
-const VERSIE = "v384";
+const VERSIE = "v385";
 const BOOG    = 180;   // hoeveel graden breed een panorama is (links-rechts)
 const OOG     = 1.6;   // ooghoogte waarmee het plaatje is "gefotografeerd" (m)
 const STRAAL  = 30;    // afstand van de gebogen wand (m)
@@ -9758,10 +9758,10 @@ AFRAME.registerComponent('zombies', {
     else { const a = k*(-1.15 + 2.3*u/M.man.dur); doel = [42*Math.sin(a), yW + 2*Math.sin(u), -42*Math.cos(a) - 6]; }
     const D = new T.Vector3(ik.x + doel[0], gy + doel[1], ik.z + doel[2]), acc = D.sub(M.pos).multiplyScalar(1.5).addScaledVector(M.vel, -2.1);
     M.vel.addScaledVector(acc, s); if (M.vel.length() > 42) M.vel.setLength(42); M.pos.addScaledVector(M.vel, s); M.g.position.copy(M.pos);
-    const naar = ik.clone().sub(M.pos), hor = Math.hypot(naar.x, naar.z), dv = richt ? naar : (Math.hypot(M.vel.x, M.vel.z) > 2 ? M.vel : naar), yawD = Math.atan2(-dv.x, -dv.z);
+    const naar = ik.clone().sub(M.pos), hor = Math.hypot(naar.x, naar.z), bz = M.isBh && (richt || hor < 70), dv = richt ? naar : (Math.hypot(M.vel.x, M.vel.z) > 2 ? M.vel : naar), yawD = bz ? Math.atan2(naar.z, -naar.x) : Math.atan2(-dv.x, -dv.z);   /* v385: Black Hawk draait zijn zijkant (open deur + schutter) naar je toe */
     let dy = yawD - M.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); M.yaw += dy*Math.min(1, s*2.6);
     const fx = -Math.sin(M.yaw), fz = -Math.cos(M.yaw), rx = -fz, rz = fx, vf = M.vel.x*fx + M.vel.z*fz, af = acc.x*fx + acc.z*fz, ar = acc.x*rx + acc.z*rz;
-    const pD = richt ? Math.max(-0.5, Math.min(0.15, Math.atan2(naar.y, hor)*0.85)) - vf*0.004 : Math.max(-0.38, Math.min(0.3, -vf*0.011 - af*0.02)), rD = Math.max(-0.65, Math.min(0.65, -ar*0.05 - dy*0.5));
+    const pD = bz ? Math.max(-0.2, Math.min(0.2, -vf*0.008)) : richt ? Math.max(-0.5, Math.min(0.15, Math.atan2(naar.y, hor)*0.85)) - vf*0.004 : Math.max(-0.38, Math.min(0.3, -vf*0.011 - af*0.02)), rD = Math.max(-0.65, Math.min(0.65, -ar*0.05 - dy*0.5));
     M.pitch += (pD - M.pitch)*Math.min(1, s*3); M.roll += (rD - M.roll)*Math.min(1, s*3); M.g.rotation.set(M.pitch, M.yaw, M.roll, 'YXZ');
     M.rotor.rotation.y += s*26; M.staart.rotation.z += s*40; if (M.bh){ M.bh.rotor.rotation.y += s*26; M.bh.staart.rotation.z += s*40; }
     if (M.bh && M.bh.gunner) M.bh.gunner.z.grp.visible = !!M.isBh && M.g.visible;
@@ -9861,7 +9861,9 @@ AFRAME.registerComponent('zombies', {
     const geo = mesh.geometry, P = geo.attributes.position, I = geo.index.array, hub = [-0.345, 0.015], tc = [0.79, 0.13], D = {x0:-0.36, x1:-0.1, y0:-0.15, y1:0.085}, romp = [], rotor = [], staart = [];
     for (let t = 0; t < I.length; t += 3){ let r = true, st = true, mx = 0, my = 0, mz = 0;
       for (let q = 0; q < 3; q++){ const i = I[t + q], x = P.getX(i), y = P.getY(i), z = P.getZ(i); mx += x/3; my += y/3; mz += z/3;
-        if (y < 0.185 || Math.hypot(x - hub[0], z - hub[1]) > 0.74) r = false; if (x < 0.66 || Math.hypot(x - tc[0], y - tc[1]) > 0.17 || z > -0.025) st = false; }
+        { const rr = Math.hypot(x - hub[0], z - hub[1]); if (rr > 0.78 || y < 0.125 || (y < 0.185 && !(Math.abs(z) > 0.14 || (rr > 0.22 && y >= 0.165)))) r = false; }   /* v385: ook de hangende bladpunten (lager dan de naaf) horen bij de rotor */ st = false;   /* v385: hele staartrotor (ook de bovenste bladen) */ }
+      { const rr = Math.hypot(mx - tc[0], my - tc[1]), an = Math.atan2(my - tc[1], mx - tc[0])*180/Math.PI, bij = [-140, -45, 40, 125].some(b => Math.abs(((an - b + 540) % 360) - 180) < 11);   /* v385: staartrotor = naaf + 4 bladen (X), los van de staartvin */
+        st = mx >= 0.6 && mz > -0.08 && mz < 0.12 && ((rr < 0.05 && mz < -0.02) || (rr >= 0.05 && rr < 0.25 && bij)); }
       if (!r && !st && mx > D.x0 && mx < D.x1 && my > D.y0 && my < D.y1 && Math.abs(mz) > 0.1) continue;   /* zijdeuren open: de huid in het deurvak weg */
       (r ? rotor : st ? staart : romp).push(I[t], I[t + 1], I[t + 2]); }
     let stz = -0.04; if (staart.length){ let s0 = 0; for (const i of staart) s0 += P.getZ(i); stz = s0/staart.length; }
