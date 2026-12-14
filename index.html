@@ -2843,7 +2843,7 @@ KWERELD.basis = (T, R, seed) => {
 </script>
 <script>
 /* ================= REGELKNOPPEN ================= */
-const VERSIE = "v390";
+const VERSIE = "v391";
 const BOOG    = 180;   // hoeveel graden breed een panorama is (links-rechts)
 const OOG     = 1.6;   // ooghoogte waarmee het plaatje is "gefotografeerd" (m)
 const STRAAL  = 30;    // afstand van de gebogen wand (m)
@@ -10588,7 +10588,7 @@ AFRAME.registerComponent('zombies', {
     if (opt.rebel){ romp.children.forEach(o => { if (o !== koepel) o.traverse(q => { if (q.isMesh) q.visible = false; }); }); schild.visible = false; opt._bus = !opt.boss && Math.random() < 0.75; const fn = opt._bus ? 'bus' : ['silverado_rood', 'silverado_blauw'][Math.random()*2|0], cg = new T.Group(); cg.userData.auto = {i:0, mn:fn, langs:true, om:false, dof:0.85, kapot:false, scheef:0}; romp.add(cg); kAutoLaad(T, cg); this._pvFn = fn;   /* v382: rebellen komen met de bus (soms een pick-up met MG) */
       if (opt._bus){ koepel.traverse(q => { if (q.isMesh) q.visible = false; }); lading = Math.max(lading ?? 3, 5); } else koepel.position.set(-1.75, 1.2, 0); }   /* v358: bende-auto = echte auto (CC0) met mitrailleur door het dak; dozen blijven als raakvlak */
     const mvK = opt.rebel ? [] : ['trail', 'scout', 'desertsent'].filter(k => this._mv && this._mv[k]);
-    if (mvK.length && Math.random() < 0.8){ const mk = mvK[Math.random()*mvK.length|0], MG = this.mvModel(mk); koepel.position.set(MG.kx, MG.ky, 0); romp.children.forEach(o => { if (o !== koepel) o.traverse(q => { if (q.isMesh) q.visible = false; }); }); romp.add(MG.g); opt._mv = true;
+    if (mvK.length){ const mk = mvK[Math.random()*mvK.length|0], MG = this.mvModel(mk); koepel.position.set(MG.kx, MG.ky, 0); romp.children.forEach(o => { if (o !== koepel) o.traverse(q => { if (q.isMesh) q.visible = false; }); }); romp.add(MG.g); opt._mv = true;
       if (mk === 'scout' && this._tri){ koepel.traverse(q => { if (q.isMesh) q.visible = false; }); const TM = this.tripodModel(); koepel.add(TM.g); opt._triKop = TM.kop; }
       if (mk === 'desertsent') koepel.traverse(q => { if (q.isMesh) q.visible = false; }); }   /* v377: nieuwe Desert Sentinel heeft een eigen koepel: alleen de schutter in het luik */   /* v376: open jeep: tripod-MG achterop */   /* v374: Sjoerds Meshy-voertuigen; oude dozen blijven als raakvlak */
     if (!opt.rebel && !opt._mv){ const srt = ['humvee', 'matv', 'mrap'][Math.random()*3|0], MM = this.milModel(srt, srt === 'humvee' ? kleur : undefined), sk = srt === 'humvee' ? 1.08 : Math.min(1.08, 5.4/MM.D.L); MM.koepel.removeFromParent(); MM.g.rotation.y = -Math.PI/2; MM.g.scale.setScalar(sk); koepel.position.y += Math.max(0, MM.D.cab[2]*sk - 1.95*1.08);   /* v352: ook M-ATV en MRAP */ romp.children.forEach(o => { if (o !== koepel) o.traverse(q => { if (q.isMesh) q.visible = false; }); }); romp.add(MM.g); }   /* v339: nieuw pantsermodel, oude dozen blijven als raakvlak */
@@ -10907,7 +10907,7 @@ AFRAME.registerComponent('zombies', {
     return {g, toren, loop, mond, tw}; },
   tankMeshy(K){ const T = this.T, ik = this.el.camera.getWorldPosition(new T.Vector3()), voor = this.el.camera.getWorldDirection(new T.Vector3()).setY(0).normalize(), V = (x, z) => new T.Vector3(x, 0, z);   /* v390: baas-tank rijdt rustig rondjes in een open stuk, koepel draait los */
     if (voor.lengthSq() < 0.5) voor.set(0, 0, -1); let best = null;
-    for (let k = 0; k < 220 && !best; k++){ const r = k < 160 ? 7.5 - (k/40|0)*1.2 : 0, a = (Math.random()*2 - 1)*0.75, dist = 15 + Math.random()*18, c = ik.clone().addScaledVector(voor.clone().applyAxisAngle(new T.Vector3(0, 1, 0), a), dist).setY(0);
+    for (let k = 0; k < 160 && !best; k++){ const r = 7.5 - (k/40|0)*1.2,   /* v391: alleen waar hij echt rondjes kan rijden, nooit draaien op de plek in een steeg */ a = (Math.random()*2 - 1)*0.75, dist = 15 + Math.random()*18, c = ik.clone().addScaledVector(voor.clone().applyAxisAngle(new T.Vector3(0, 1, 0), a), dist).setY(0);
       if (this.kaartSegZ(ik, c.clone().setY(1.6))) continue;
       let ok = this.kaartVrij(c, r > 0 ? 2 : 4.6); for (let j = 0; ok && r > 0 && j < 16; j++){ const q = j/16*Math.PI*2; ok = this.kaartVrij(V(c.x + Math.cos(q)*r, c.z + Math.sin(q)*r), 2.7); }
       if (ok) best = {c, r}; }
