@@ -59,6 +59,16 @@ function kLuchtFoto(x, img, LF){ const W = 2048, H = 1024, tw = LF.tw || 512, th
   if (LF.tint){ x.globalCompositeOperation = 'multiply'; x.fillStyle = LF.tint; x.fillRect(0, 0, W, H); x.globalCompositeOperation = 'source-over'; } }
 const K_DECO = {oud:{winkel:0.5, poster:0.3, graf:0.08}, stad:{winkel:0.35, poster:0.4, graf:0.45}, kade:{poster:0.15, graf:0.5}, fabriek:{poster:0.1, graf:0.35}, woestijn:{winkel:0.45, poster:0.3}, hotel:{winkel:0.3, poster:0.2}};   /* v202: kans per huis */
 /* v383: Sjoerds Meshy-bomen (4 soorten), dichtbij gedetailleerd, verweg lichter (LOD) */
+/* v397: Sjoerds Meshy-gebouwen als achtergrond: flats die boven de gevels uitsteken, zodat het een echte stad wordt */
+const MESHY_GEB = {flat_baksteen:{s:17}, flat_verweerd:{s:15.5}};
+function kMeshyGebLaad(T, n){ const C = MESHY_GEB[n]; if (C.L || C.bezig) return C; C.bezig = true; C.wacht = C.wacht || [];
+  new T.GLTFLoader().load('art/meshy/' + n + '.glb', r => { let m = null; r.scene.traverse(o => { if (o.isMesh && !m) m = o; }); const g = m.geometry; g.computeBoundingBox(); const mat = new T.MeshLambertMaterial({map:m.material.map}); if (mat.map) mat.map.colorSpace = T.SRGBColorSpace;
+    C.L = {g, mat, b:g.boundingBox}; C.wacht.forEach(f => f()); C.wacht = []; }, undefined, () => {}); return C; }
+function kMeshyGebouw(B, x, z, rot, n){ const T = B.T; if (!T || !T.GLTFLoader || !MESHY_GEB[n]) return false; const g = new T.Group(); g.position.set(x, 0, z); g.rotation.y = rot; B.extra.push(g);
+  const zet = () => { const C = MESHY_GEB[n], b = C.L.b, k = C.s, m = new T.Mesh(C.L.g, C.L.mat); m.raycast = () => {}; m.scale.setScalar(k); m.position.set(-(b.min.x + b.max.x)/2*k, -b.min.y*k - 0.05, -(b.min.z + b.max.z)/2*k);
+    const lod = new T.LOD(); lod.addLevel(m, 0); lod.addLevel(new T.Object3D(), 115); g.add(lod); };
+  const C = kMeshyGebLaad(T, n); if (C.L) zet(); else C.wacht.push(zet); return true; }
+function kGebMaat(n){ const M = {flat_baksteen:[1.9, 0.88, 1.06], flat_verweerd:[1.9, 1.36, 0.96]}[n], k = MESHY_GEB[n].s; return {L:M[0]*k, H:M[1]*k, D:M[2]*k}; }
 const MESHY_BOOM = {}; function kMeshyBoomLaad(T, n){ const C = MESHY_BOOM[n] || (MESHY_BOOM[n] = {wacht:[]}); if (C.L || C.bezig) return C; C.bezig = true; const L = new T.GLTFLoader(), uit = {};
   const prep = sc => { let m = null; sc.traverse(o => { if (o.isMesh && !m) m = o; }); const g = m.geometry; g.computeBoundingBox(); const b = g.boundingBox, mat = new T.MeshLambertMaterial({map:m.material.map, side:T.DoubleSide}); if (mat.map) mat.map.colorSpace = T.SRGBColorSpace; return {g, mat, b}; };
   const klaar = () => { if (!uit.dicht || !uit.ver) return; C.L = uit; C.wacht.forEach(f => f()); C.wacht = []; };
@@ -2845,7 +2855,7 @@ KWERELD.basis = (T, R, seed) => {
 </script>
 <script>
 /* ================= REGELKNOPPEN ================= */
-const VERSIE = "v396";
+const VERSIE = "v397";
 const BOOG    = 180;   // hoeveel graden breed een panorama is (links-rechts)
 const OOG     = 1.6;   // ooghoogte waarmee het plaatje is "gefotografeerd" (m)
 const STRAAL  = 30;    // afstand van de gebogen wand (m)
@@ -3744,6 +3754,11 @@ function kPlanSet(B, R, ST, i, c){
   if (T0.balkon){ const a = W(-4, -2.9), b = W(4, -2.9), x0 = Math.min(a[0], b[0]), x1 = Math.max(a[0], b[0]), zz = a[1], kl = {tint:[0.16, 0.16, 0.18], geenBots:true, geenAo:true};   /* smeedijzeren reling: bovenregel + spijlen */
     B.doos('kleur', x0, zz - 0.05, x1, zz + 0.05, 3.95, 4.02, kl); B.doos('kleur', x0, zz - 0.04, x1, zz + 0.04, 3.05, 3.1, kl); for (let x = x0 + 0.1; x < x1; x += 0.16) B.doos('kleur', x - 0.015, zz - 0.015, x + 0.015, zz + 0.015, 3.0, 3.95, kl); }
   kPlanLm(B, R, c.lm, ...W(T0.lm[0], T0.lm[1]), c, rot);
+  if (!binnenAlles && !LV.rots && ['oud', 'stad', 'kade', 'hotel', 'fabriek', 'hq', 'winter'].includes(c.w) && !c.geenFlats){   /* v397: flats links en rechts naast het speelveld, buiten bereik, boven de gevels uit */
+    const soorten = Object.keys(MESHY_GEB), Rg = kRng(7331 + i*97 + (c.t || '').length*13), kies = () => soorten[(Rg()*soorten.length)|0];   /* eigen dobbelsteen: de rest van de map blijft precies gelijk */
+    { let x = X0 - 22 - Rg()*10; const zr = Z0 - 16 - Rg()*8; while (x < X1 + 22){ const n = kies(), M = kGebMaat(n); kMeshyGebouw(B, x + M.L/2, zr - M.D/2 - Rg()*10, Rg() < 0.5 ? 0 : Math.PI, n); x += M.L + 6 + Rg()*12; } }   /* achter het eind van de straat: de skyline (rondes liggen 200 m uit elkaar) */
+    [-1, 1].forEach(kant => { let z = Z1 - 8 - Rg()*8; while (z > Z0 + 6){ const n = kies(), M = kGebMaat(n), x = kant < 0 ? X0 - 12 - M.D/2 - Rg()*6 : X1 + 12 + M.D/2 + Rg()*6;   /* zijkanten: steken uit boven lage gevels */
+        kMeshyGebouw(B, x, z - M.L/2, kant < 0 ? Math.PI/2 : -Math.PI/2, n); z -= M.L + 4 + Rg()*10; } }); }
   /* ---- stand ---- */
   const inFront = p => { const q = L(p[0], p[1]); return q[1] < -2.5 && Math.abs(Math.atan2(q[0], -q[1])) < 1.05; };
   const naarMij = p => { const l = Math.hypot(p[0], p[1]) || 1; return [p[0] - p[0]/l*1.6, p[1] - p[1]/l*1.6]; };
