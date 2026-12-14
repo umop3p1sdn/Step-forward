@@ -912,9 +912,10 @@ function kMeshyAuto(T, A){ const ns = Object.keys(MESHY_AUTO).filter(k => !MESHY
   const sch = new T.Mesh(new T.PlaneGeometry(I.L*1.04, W*1.05), new T.MeshBasicMaterial({color:0x000000, transparent:true, opacity:0.32, depthWrite:false})); sch.rotation.x = -Math.PI/2; sch.position.y = 0.02; sch.raycast = () => {}; h.add(sch);
   const dof = A.kapot ? 0.4 : Math.min(1, 0.6 + (A.dof || 0.8)*0.45);
   const zet = sc => { const m = sc.clone(true); m.scale.setScalar(s); m.rotation.y = Math.PI; const bb = new T.Box3().setFromObject(m); m.position.y = -bb.min.y;   /* neus naar +x zoals de foto-auto's */
-    m.traverse(o => { if (!o.isMesh) return; o.raycast = () => {}; o.material = new T.MeshLambertMaterial({map:o.material.map, color:new T.Color(dof, dof, dof), side:T.DoubleSide}); if (o.material.map) o.material.map.colorSpace = T.SRGBColorSpace; }); h.add(m); };
+    m.traverse(o => { if (!o.isMesh) return; o.raycast = () => {}; o.material = new T.MeshLambertMaterial({map:o.material.map, color:new T.Color(dof, dof, dof), side:T.DoubleSide}); if (o.material.map) o.material.map.colorSpace = T.SRGBColorSpace; }); h.add(m); h.userData.model = m; (h.userData.wacht || []).forEach(f => f(m)); h.userData.wacht = []; };   /* v393: wie wacht op het model (wielen, ramen, bestuurder) */
   const C = MESHY_AUTO_SC[n] || (MESHY_AUTO_SC[n] = {wacht:[]}); if (C.sc) zet(C.sc); else { C.wacht.push(zet); if (C.wacht.length === 1) new T.GLTFLoader().load('art/autos/meshy/' + n + '.glb', r => { C.sc = r.scene; C.wacht.forEach(f => f(r.scene)); C.wacht = []; }, undefined, () => {}); }
-  h.userData.fotoAuto = n; h.userData.maat = [I.L, H, W]; return h; }
+  h.userData.fotoAuto = n; h.userData.maat = [I.L, H, W]; h.userData.mn = n; return h; }
+function kNaModel(h, f){ if (h.userData.model) f(h.userData.model); else (h.userData.wacht = h.userData.wacht || []).push(f); }
 function kAutoLaad(T, g){ const A = g.userData.auto, naam = K_AUTOS[A.i];
   if (!A.glb && T.GLTFLoader){ const h = kMeshyAuto(T, A); h.rotation.y = (A.langs ? 0 : Math.PI/2) + (A.om ? Math.PI : 0) + (A.scheef || 0); if (A.kapot) h.rotation.z = 0.03; g.add(h); g.userData.fotoAuto = h.userData.fotoAuto; return; }   /* v379 */
   const zet = sc => { const m = sc.clone(true), bb = new T.Box3().setFromObject(m), sz = bb.getSize(new T.Vector3()), c = bb.getCenter(new T.Vector3());
@@ -2843,7 +2844,7 @@ KWERELD.basis = (T, R, seed) => {
 </script>
 <script>
 /* ================= REGELKNOPPEN ================= */
-const VERSIE = "v392";
+const VERSIE = "v393";
 const BOOG    = 180;   // hoeveel graden breed een panorama is (links-rechts)
 const OOG     = 1.6;   // ooghoogte waarmee het plaatje is "gefotografeerd" (m)
 const STRAAL  = 30;    // afstand van de gebogen wand (m)
@@ -5194,6 +5195,7 @@ AFRAME.registerComponent('zombies', {
         break; }
       case 'rijder': {                                                  // zit achter het stuur / raam; schieten doet de wagen zelf
         const w = ai.wagen, r = ai.raam; ai.stil = true; ai.zakDoel = 0; ai.houding = null;
+        if (ai.zit){ if (!w || w.weg || !w.g.parent){ this.rijderWeg(z); break; } if (w.kapot){ this.omver(z, new T.Vector3((Math.random() - 0.5), 1.4, (Math.random() - 0.5)), {wapen:'explosie', dicht:0.35}); break; } this.vRijderZet(z, s); ai.mik = false; break; }   /* v393: bestuurder zit vast in de Meshy-wagen */
         if (!w || w.kapot || w.weg || !w.g.parent || !r || r.dood){ this.rijderWeg(z); break; }
         { const cl = w.g.worldToLocal(this.el.camera.getWorldPosition(new T.Vector3())), zs = cl.z >= 0 ? 1 : -1; ai.rc.z = -0.35*zs; if (r.bg) r.bg.position.z = -0.7*zs; }   /* altijd aan de achterkant van de plaat, gezien vanaf jou */
         const p = w.g.localToWorld(ai.rc.clone()); g.position.set(p.x, 0, p.z); ai.y0 = p.y - 1.5; ai.mik = !!(r.kapot || r.open); break; }
@@ -9840,7 +9842,7 @@ AFRAME.registerComponent('zombies', {
     try { q = this.soldaat(p.clone(), rebel ? {soort:'leven', rebel:true} : {soort:'leven', militair:true}); } catch(e){ q = null; } finally { this.modus = m0; this.lvlNr = l0; }
     if (!q){ this.lijst.slice(n0).forEach(e => e.grp && e.grp.removeFromParent()); this.lijst.length = Math.min(this.lijst.length, n0); return null; } this.lijst = this.lijst.filter(e => e !== q); if (q.team && this.uitTeam) this.uitTeam(q); if (!q.s3d){ q.grp.removeFromParent(); return null; }
     q.ai.staat = 'leven'; q.ai.mik = false; q.ai.mikLopen = false; if (q.ring) q.ring.visible = false; q.s3d.vorige.copy(q.grp.position); q.s3d.testYaw = 0; return {z:q, pad:null, v:3.2}; },
-  menuDemoStop(){ const D = this._md; if (!D) return; this._md = null; (D.wagens || []).forEach(w => { w.g.removeFromParent(); if (w.gun) w.gun.z.grp.removeFromParent(); }); (D.pop || []).forEach(a => a.z.grp.removeFromParent()); (D.fx || []).forEach(f => f.o.removeFromParent()); if (D.drone) D.drone.g.removeFromParent(); if (D.tank) D.tank.g.removeFromParent(); },
+  menuDemoStop(){ const D = this._md; if (!D) return; this._md = null; (D.wagens || []).forEach(w => { w.g.removeFromParent(); if (w.gun) w.gun.z.grp.removeFromParent(); if (w.rijder) w.rijder.z.grp.removeFromParent(); }); (D.pop || []).forEach(a => a.z.grp.removeFromParent()); (D.fx || []).forEach(f => f.o.removeFromParent()); if (D.drone) D.drone.g.removeFromParent(); if (D.tank) D.tank.g.removeFromParent(); },
   menuDemoBegin(K, i){ const T = this.T, ik = this.el.camera.getWorldPosition(new T.Vector3()), oog = ik.clone(), V = (x, z) => new T.Vector3(x, 0, z), D = {i, t:0, volg:2.5, wagens:[], pop:[], fx:[], lane:null, n:0};
     for (const zc of [-18, -21, -16, -24, -27, -14, -31, -35, -40]){ const vrij = x => this.kaartVrij(V(ik.x + x, ik.z + zc), 1.5); if (!vrij(0)) continue;   /* v380: rijstrook: vrij stuk dwars voor je; de uiteinden buiten beeld (om een hoek) of ver weg */
       let xa = 0, xb = 0; while (xa > -48 && vrij(xa - 2)) xa -= 2; while (xb < 48 && vrij(xb + 2)) xb += 2; if (xa > -12 || xb < 12) continue;
@@ -9850,13 +9852,88 @@ AFRAME.registerComponent('zombies', {
     if (!D.lane && (this._mdZoek = (this._mdZoek || 0) + 1) <= 6){ const st = this.el.components.stad; if (st && st.fase === 'open'){ st.gaNaar(menuVolgende()); D.zoekt = true; } }   /* geen straat voor de demo: andere achtergrond */
     if (D.lane) this._mdZoek = 0;
     return D; },
+  vPrep(root, naam, mil){ const T = this.T; root.updateMatrixWorld(true); const vp = {wielen:[], glas:{v:[], z:[], a:[]}, alle:[], romp:null, seat:null, mil:!!mil, naam, decals:0};   /* v393: Meshy-wagen in delen: draaiende wielen, doorzichtige ramen, plek voor de bestuurder */
+    const ms = []; root.traverse(o => { if (o.isMesh) ms.push(o); });
+    for (const m of ms){ const nm = m.name || (m.parent && m.parent.name) || '';
+      if (/^romp/.test(nm)) vp.romp = m;
+      else if (/^wiel\d/.test(nm) && m.userData.wc){ const wc = m.userData.wc, piv = new T.Object3D(); m.parent.add(piv); piv.position.set(wc[0], wc[1], wc[2]); piv.add(m); m.position.set(-wc[0], -wc[1], -wc[2]); vp.wielen.push({piv, m, R:m.userData.wr*m.getWorldScale(new T.Vector3()).x || 0.35, wr:m.userData.wr}); }
+      else if (/^glas_/.test(nm)){ const z = nm[5], mat = new T.MeshLambertMaterial({map:m.material.map, color:0x9fb0b8, transparent:true, opacity:0.42, side:T.DoubleSide, depthWrite:false});
+        if (z === 'z'){ for (const st of this.glasStukken(m.geometry)){ const k = new T.Mesh(st, mat.clone()); k.raycast = () => {}; k.renderOrder = 2; m.parent.add(k); vp.glas.z.push(k); vp.alle.push(k); } m.removeFromParent(); }
+        else { m.material = mat; m.renderOrder = 2; vp.glas[z].push(m); vp.alle.push(m); } } }
+    const SEAT = {roadster:[0.16, 0.02, 0.13], scout:[0.0, 0.08, 0.12]}, gv = vp.glas.v[0], gz = vp.glas.z;
+    if (vp.romp){ let sp = null; if (SEAT[naam]) sp = new T.Vector3(...SEAT[naam]);
+      else if (gv && gz.length){ const bv = this.idxBox(gv.geometry), bz = new T.Box3(); gz.forEach(k => bz.union(this.idxBox(k.geometry))); sp = new T.Vector3(bv.max.x + (naam === 'bus' ? 0.05 : 0.13), bz.min.y, bz.max.z*0.4); }
+      if (sp) vp.seat = {obj:vp.romp, p:sp}; }
+    return vp; },
+  idxBox(geo){ const T = this.T, b = new T.Box3(), I = geo.index.array, P = geo.attributes.position, v = new T.Vector3(); for (let i = 0; i < I.length; i++) b.expandByPoint(v.fromBufferAttribute(P, I[i])); return b; },   /* bbox van alleen de gebruikte hoekpunten (gedeelde buffer) */
+  glasStukken(geo){ const C = this._glasC || (this._glasC = new Map()); if (C.has(geo.uuid)) return C.get(geo.uuid); const T = this.T, I = geo.index.array, P = geo.attributes.position, groep = [[], [], [], []], xs = [];   /* zijramen: links/rechts × voor/achter, elk apart kapot */
+    for (let t = 0; t < I.length; t += 3) xs.push((P.getX(I[t]) + P.getX(I[t+1]) + P.getX(I[t+2]))/3); const xm = xs.slice().sort((a, b) => a - b)[xs.length >> 1] || 0;
+    for (let t = 0, k = 0; t < I.length; t += 3, k++){ const zc = (P.getZ(I[t]) + P.getZ(I[t+1]) + P.getZ(I[t+2]))/3; groep[(zc > 0 ? 2 : 0) + (xs[k] > xm ? 1 : 0)].push(I[t], I[t+1], I[t+2]); }
+    const uit = groep.filter(g => g.length).map(g => { const n = new T.BufferGeometry(); for (const k in geo.attributes) n.setAttribute(k, geo.attributes[k]); n.setIndex(g); return n; }); C.set(geo.uuid, uit); return uit; },
+  vWielTick(vp, afst){ if (!vp) return; for (const W of vp.wielen){ if (W.weg) continue; W.piv.rotation.z += afst/Math.max(0.15, W.R)*(W.lek ? 0.8 : 1); } },
+  vRijderZet(z, s){ const T = this.T, ai = z.ai, st = ai.zit, P = st.obj.localToWorld(st.p.clone()), g = z.grp, w = ai.wagen; const fw = new T.Vector3(1, 0, 0).applyQuaternion(w.g.getWorldQuaternion(new T.Quaternion()));
+    g.position.set(P.x - fw.x*0.05, 0, P.z - fw.z*0.05); ai.y0 = P.y - 0.48 - (ai.pelvH || 1.0) + (w.g.position.y || 0)*0; g.rotation.y = Math.atan2(fw.x, fw.z); if (z.s3d) z.s3d.vorige.copy(g.position); },
+  vZonderBenen(z){ const S = z.s3d; if (!S) return; for (const b of ['thigh_l', 'thigh_r']) if (S.bot[b]) S.bot[b].scale.setScalar(0.001); if (S.bot.hand_r) S.bot.hand_r.children.forEach(c => { if (!c.isBone) c.visible = false; }); const pv = S.bot.pelvis && S.bot.pelvis.getWorldPosition(new this.T.Vector3()); z.ai.pelvH = pv ? pv.y - z.grp.position.y : 1.0; },   /* bestuurder: alleen wat je ziet, geen benen */
+  rijderMaak(v, vp, opt){ if (!vp || !vp.seat) return null; const T = this.T, P = vp.seat.obj.localToWorld(vp.seat.p.clone());
+    const z = this.soldaat(P.clone().setY(0), {soort:'rijder', wagen:v, raam:{dood:false}, rebel:!!opt.rebel, militair:!!opt.militair}); if (!z || !z.ai) return null;
+    z.ai.zit = vp.seat; z.ai.stil = true; z.ai.mik = false; this.vZonderBenen(z); if (z.ring) z.ring.visible = false; this.vRijderZet(z, 0); v.rijder = z; return z; },
+  vGlasSnd(p){ if (!this.ac) return; const ik = this.el.camera.getWorldPosition(new this.T.Vector3()), v = Math.min(0.9, 6/Math.max(3, p.distanceTo(ik)));
+    this.geluid((A, n) => { this.speel(A, this.ruisBuf(A, 0.05, 2), 'highpass', 3800, 0.9*v); this.speel(A, this.ruisBuf(A, 0.35, 5), 'bandpass', 5200 + Math.random()*1500, 0.55*v, 0.02); }); },
+  vScherven(m){ const T = this.T; const c = this.idxBox(m.geometry).getCenter(new T.Vector3()); m.localToWorld(c); const L = this._scherf = this._scherf || [];
+    for (let k = 0; k < 22; k++){ const q = new T.Mesh(this._scherfG || (this._scherfG = new T.PlaneGeometry(0.06, 0.05)), this._scherfM || (this._scherfM = new T.MeshBasicMaterial({color:0xcfe6ee, transparent:true, opacity:0.8, side:T.DoubleSide})));
+      q.position.copy(c).add(new T.Vector3((Math.random() - 0.5)*0.6, (Math.random() - 0.5)*0.3, (Math.random() - 0.5)*0.6)); q.rotation.set(Math.random()*6, Math.random()*6, 0); this.sc.add(q); L.push({o:q, v:new T.Vector3((Math.random() - 0.5)*2.5, Math.random()*1.8, (Math.random() - 0.5)*2.5), t:0}); }
+    this.vGlasSnd(c); },
+  vScherfTick(s){ const L = this._scherf; if (!L || !L.length) return; for (const d of L){ d.t += s; d.v.y -= 9.8*s; d.o.position.addScaledVector(d.v, s); d.o.rotation.x += s*8; if (d.o.position.y < 0.02){ d.o.position.y = 0.02; d.v.set(0, 0, 0); } if (d.t > 6){ d.o.removeFromParent(); d.weg = true; } } this._scherf = L.filter(d => !d.weg); },
+  vBarstTex(){ if (this._barstT) return this._barstT; const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d'), T = this.T;   /* ster + barsten in de voorruit (getekend effect, geen modeltextuur) */
+    x.translate(128, 128); x.strokeStyle = 'rgba(235,245,250,0.95)'; x.lineCap = 'round';
+    for (let k = 0; k < 13; k++){ let a = k/13*Math.PI*2 + Math.random()*0.3, r = 4, px = 0, py = 0; x.lineWidth = 2.2; x.beginPath(); x.moveTo(0, 0); while (r < 118){ r += 8 + Math.random()*14; a += (Math.random() - 0.5)*0.35; const nx = Math.cos(a)*r, ny = Math.sin(a)*r; x.lineTo(nx, ny); px = nx; py = ny; x.lineWidth = Math.max(0.6, x.lineWidth*0.86); } x.stroke(); }
+    for (const r of [14, 30, 52]){ x.lineWidth = 1.1; x.beginPath(); for (let k = 0; k <= 13; k++){ const a = k/13*Math.PI*2, rr = r*(0.8 + Math.random()*0.4); k ? x.lineTo(Math.cos(a)*rr, Math.sin(a)*rr) : x.moveTo(Math.cos(a)*rr, Math.sin(a)*rr); } x.stroke(); }
+    const g = x.createRadialGradient(0, 0, 0, 0, 0, 12); g.addColorStop(0, 'rgba(255,255,255,0.95)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.beginPath(); x.arc(0, 0, 12, 0, 7); x.fill();
+    const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return (this._barstT = t); },
+  vBarst(vp, h){ if (vp.decals > 14) return; vp.decals++; const T = this.T, n = h.face ? h.face.normal.clone().transformDirection(h.object.matrixWorld) : new T.Vector3(0, 0, 1), sz = 0.35 + Math.random()*0.3;
+    const d = new T.Mesh(new T.PlaneGeometry(sz, sz), new T.MeshBasicMaterial({map:this.vBarstTex(), transparent:true, depthWrite:false, side:T.DoubleSide, opacity:0.95})); d.raycast = () => {}; d.renderOrder = 3;
+    d.position.copy(h.point).addScaledVector(n, 0.012); d.lookAt(h.point.clone().add(n)); d.rotateZ(Math.random()*6.28); h.object.parent.attach ? h.object.parent.attach(d) : this.sc.add(d); this.tik && this.tik(); },
+  vRaakDelen(vp, rc, p, glasAlleen){ if (!vp) return null; const hits = [], T = this.T, kand = glasAlleen ? vp.alle : vp.alle.filter(m => m.visible).concat(vp.wielen.filter(W => !W.lek).map(W => W.m));   /* waar raakte de kogel echt: ruit, band of carrosserie? */
+    for (const m of kand){ m.updateMatrixWorld(); T.Mesh.prototype.raycast.call(m, rc, hits); } hits.sort((a, b) => a.distance - b.distance); const h = hits[0];
+    if (!h || (p && h.point.distanceTo(p) > 2.2)) return null; return h; },
+  vSchot(v, vp, h, wapen){ const T = this.T; if (!h) return false; const m = h.object, W = vp.wielen.find(q => q.m === m);
+    if (W){ const zwaar = wapen === 'kanon' || wapen === 'shotgun' || wapen === 'raket' || wapen === 'granaat' || (wapen === 'pistool' && this.tierVan && this.tierVan('pistool') >= 3); if (vp.mil && !zwaar){ this.ketst && this.ketst(h.point.clone(), null, 3, true); return true; }
+      W.lek = true; W.piv.scale.set(1, 1, 1); W.m.scale.y = 0.86; W.piv.position.y -= W.wr*0.12; this.knal && this.knal(0.25); v.lekN = (v.lekN || 0) + 1; this.vGlasSnd && 0; return true; }   /* v393: lekke band: zakt in, wagen helt over */
+    if (vp.glas.v.includes(m) || vp.mil){ this.vBarst(vp, h); return true; }   /* voorruit (en pantserglas) blijft heel: ster + barsten */
+    if (vp.glas.z.includes(m) || vp.glas.a.includes(m)){ m.visible = false; this.vScherven(m); return true; }   /* zij- en achterruiten springen helemaal */
+    return false; },
+  vRompRaak(vp, rc){ const hits = []; vp.romp.updateMatrixWorld(); this.T.Mesh.prototype.raycast.call(vp.romp, rc, hits); hits.sort((a, b) => a.distance - b.distance); return hits[0] || null; },
+  vZwakRaak(v){ const R = this.rc.ray; for (const zw of v.zwak || []){ if (zw.weg) continue; const c = zw.o.getWorldPosition(new this.T.Vector3()); if (R.distanceSqToPoint(c) < 0.42*0.42) return zw; } return null; },
+  vZwakMaak(v){ const T = this.T, vp = v.vp; if (!vp || !vp.romp || !vp.mil) return; v.g.updateMatrixWorld(true); const b = new T.Box3().setFromObject(vp.romp), L0 = v.g.worldToLocal(b.min.clone()), L1 = v.g.worldToLocal(b.max.clone());   /* v393: 2 zwakke plekken per legerwagen: motor en tank, rood gloeiend */
+    const mn = L0.clone().min(L1), mx = L0.clone().max(L1), Lx = mx.x - mn.x, H = mx.y - mn.y, ik = v.g.worldToLocal(this.el.camera.getWorldPosition(new T.Vector3())), zk = ik.z >= 0 ? 1 : -1;
+    const tex = this._gloeiT || (this._gloeiT = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,200,170,1)'); g.addColorStop(0.3, 'rgba(255,30,10,0.95)'); g.addColorStop(1, 'rgba(255,0,0,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); const t = new T.CanvasTexture(c); return t; })());
+    v.zwak = [[mx.x - Lx*0.17, mn.y + H*0.62, 0, 'motor'], [mn.x + Lx*0.38, mn.y + H*0.36, zk*(mx.z - 0.04), 'tank']].map(([x, y, z, nm]) => { const o = new T.Sprite(new T.SpriteMaterial({map:tex, color:0xffffff, transparent:true, blending:T.AdditiveBlending, depthWrite:false})); o.scale.setScalar(0.75); o.position.set(x, y, z); o.raycast = () => {}; v.g.add(o); return {o, nm, flits:0}; });
+    vp.motorL = new T.Vector3(mx.x - Lx*0.17, mn.y + H*0.7, 0); },
+  vGatTex(){ if (this._gatT) return this._gatT; const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), T = this.T; const g = x.createRadialGradient(32, 32, 2, 32, 32, 30); g.addColorStop(0, 'rgba(10,8,6,1)'); g.addColorStop(0.32, 'rgba(25,20,16,0.95)'); g.addColorStop(0.42, 'rgba(190,185,175,0.9)'); g.addColorStop(0.55, 'rgba(90,80,70,0.5)'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return (this._gatT = t); },
+  vGat(vp, h){ if ((vp.gaten = (vp.gaten || 0) + 1) > 40) return; const T = this.T, n = h.face ? h.face.normal.clone().transformDirection(h.object.matrixWorld) : new T.Vector3(0, 1, 0), d = new T.Mesh(this._gatG || (this._gatG = new T.PlaneGeometry(0.09, 0.09)), this._gatM || (this._gatM = new T.MeshBasicMaterial({map:this.vGatTex(), transparent:true, depthWrite:false, polygonOffset:true, polygonOffsetFactor:-4})));
+    d.raycast = () => {}; d.position.copy(h.point).addScaledVector(n, 0.006); d.lookAt(h.point.clone().add(n)); h.object.parent.attach(d); },   /* kogelgat in burgerauto's */
+  vStuk(v, pW, r){ const T = this.T, vp = v.vp, m = vp && vp.romp; if (!m) return; m.updateMatrixWorld(); const sc = m.getWorldScale(new T.Vector3()).x || 1, rl = r/sc, pl = pW.clone().applyMatrix4(m.matrixWorld.clone().invert());   /* stuk eruit rond de inslag + zwartgeblakerd */
+    if (!m.userData.eigen){ m.geometry = m.geometry.clone(); const n = m.geometry.attributes.position.count, C = new Float32Array(n*3).fill(1); m.geometry.setAttribute('color', new T.BufferAttribute(C, 3)); m.material = m.material.clone(); m.material.vertexColors = true; m.userData.eigen = true; }
+    const g = m.geometry, P = g.attributes.position, C = g.attributes.color, q = new T.Vector3(); for (let i = 0; i < P.count; i++){ q.fromBufferAttribute(P, i); const d = q.distanceTo(pl); if (d < rl*2.6){ const f = 0.12 + 0.88*Math.min(1, Math.max(0, (d - rl*0.8)/(rl*1.8))); C.setXYZ(i, Math.min(C.getX(i), f), Math.min(C.getY(i), f*0.95), Math.min(C.getZ(i), f*0.9)); } } C.needsUpdate = true;
+    const I = g.index.array, keep = [], cut = [], a = new T.Vector3(), b = new T.Vector3(), c = new T.Vector3(); for (let t = 0; t < I.length; t += 3){ a.fromBufferAttribute(P, I[t]); b.fromBufferAttribute(P, I[t+1]); c.fromBufferAttribute(P, I[t+2]); const d = a.add(b).add(c).multiplyScalar(1/3).distanceTo(pl); (d < rl ? cut : keep).push(I[t], I[t+1], I[t+2]); }
+    if (!cut.length || cut.length > keep.length*0.25) return; g.setIndex(keep); const pg = new T.BufferGeometry(); for (const k in g.attributes) pg.setAttribute(k, g.attributes[k]); pg.setIndex(cut); const pm = new T.Mesh(pg, m.material); pm.raycast = () => {};
+    m.matrixWorld.decompose(pm.position, pm.quaternion, pm.scale); this.sc.add(pm); const uit = pW.clone().sub(v.g.position).setY(0).normalize();
+    v.puin.push({o:pm, v:new T.Vector3(uit.x*3 + (Math.random() - 0.5)*2, 2.5 + Math.random()*3, uit.z*3 + (Math.random() - 0.5)*2), w:new T.Vector3(Math.random()*6 - 3, Math.random()*6 - 3, Math.random()*6 - 3), t:0, laag:true}); },
+  vRijderRaak(v, wapen){ const z = v.rijder; if (!z || z.dood || !z.s3d) return false; const T = this.T, R = this.rc.ray, S = z.s3d;   /* kogel door de ruit: raakt hij de bestuurder? */
+    const D = [['Head', 'hoofd', 0.14], ['spine_03', 'borst', 0.22], ['spine_02', 'buik', 0.2], ['upperarm_r', 'bovenarmL', 0.09], ['upperarm_l', 'bovenarmR', 0.09], ['lowerarm_r', 'onderarmL', 0.08], ['lowerarm_l', 'onderarmR', 0.08]]; let best = null;
+    for (const [bn, deel, r] of D){ const b = S.bot[bn]; if (!b) continue; const c = b.getWorldPosition(new T.Vector3()), d = R.distanceSqToPoint(c); if (d < r*r){ const t = c.clone().sub(R.origin).dot(R.direction); if (!best || t < best.t) best = {deel, t, p:R.at(t, new T.Vector3())}; } }
+    if (!best) return false; this.raak(z, best.deel, best.p, R.direction.clone(), {wapen}); return true; },
   menuWagen(soort, dir, o){ const T = this.T, D = this._md, L = D.lane, g = new T.Group(); o = o || {}; let gun = null, kop = null;
     if (soort === 'mil'){ const ks = ['trail', 'scout', 'desertsent'].filter(k => this._mv && this._mv[k]); if (!ks.length) return null; const k = ks[Math.random()*ks.length|0], MG = this.mvModel(k); g.add(MG.g);
       if (k === 'scout' && this._tri){ const TM = this.tripodModel(); TM.g.position.set(MG.kx, MG.ky, 0); g.add(TM.g); kop = TM.kop; }
       gun = this.menuPop(new T.Vector3(), false); if (gun){ gun.z.grp.removeFromParent(); const gy = MG.ky - (kop ? 0.05 : 0.71); gun.z.grp.position.set(MG.kx - (kop ? 0.7 : 0.15), gy, 0); gun.z.ai.y0 = gy; gun.z.s3d.vorige.copy(gun.z.grp.position); gun.z.grp.rotation.y = Math.PI/2; g.add(gun.z.grp); gun.z.ai.mik = true; } }   /* v384: y0 = hoogte in de wagen (anders zet de animatie hem op de grond) */
     else { const h = kMeshyAuto(T, {mn:o.mn, i:Math.random()*99|0, dof:0.8}); g.add(h); }
     const x = L.x0 + (dir > 0 ? L.xa : L.xb); g.position.set(x, 0, L.z + (dir > 0 ? 1.0 : -1.0)); g.rotation.y = dir > 0 ? 0 : Math.PI; this.sc.add(g);
-    const w = {g, gun, kop, dir, x, v:soort === 'mil' ? 7 : 9 + Math.random()*4, soort, stopX:o.stopX, lossen:o.lossen, fase:'rijden', vNu:soort === 'mil' ? 7 : 10}; D.wagens.push(w); return w; },
+    const w = {g, gun, kop, dir, x, v:soort === 'mil' ? 7 : 9 + Math.random()*4, soort, stopX:o.stopX, lossen:o.lossen, fase:'rijden', vNu:soort === 'mil' ? 7 : 10}; D.wagens.push(w);
+    { const zet = (root, naam, mil) => { if (w.weg || !this._md) return; w.vp = this.vPrep(root, naam, mil); const vp = w.vp; if (!vp.seat) return; const a = this.menuPop(new T.Vector3(), !mil && naam !== 'bus' ? Math.random() < 0.5 : !mil); if (!a) return;   /* v393: elke auto een bestuurder */
+        a.z.ai.zit = vp.seat; a.z.ai.wagen = w; a.z.ai.mik = false; this.vZonderBenen(a.z); w.rijder = a; this.vRijderZet(a.z, 0); };
+      if (soort === 'mil'){ const MG0 = g.children[0]; zet(MG0, MG0.userData.mn, true); } else { const h = g.children[0]; kNaModel(h, () => zet(h, h.userData.mn, false)); } }
+    return w; },
   menuGevecht(){ const T = this.T, D = this._md, L = D.lane; D.gevecht = {t:0, klaar:false};
     const w = this.menuWagen('auto', 1, {mn:'bus', stopX:L.x0 - 12, lossen:'rebel'}); if (w) w.v = w.vNu = 7;   /* v381: minibus brengt de rebellen */
     for (let k = 0; k < 4; k++){ const a = this.menuPop(new T.Vector3(L.x0 + L.xb - k*1.3, 0, L.z - 2.5 - (k % 2)*1.6), false); if (!a) continue; a.kant = 1; a.pad = [new T.Vector3(L.x0 + 7 + k*1.5, 0, L.z - 2.4 - (k % 2)*2.2)]; a.wacht = 3 + k*0.6; a.v = 4.2; D.pop.push(a); } },
@@ -9911,12 +9988,12 @@ AFRAME.registerComponent('zombies', {
     try { this.menuDroneTick(s); } catch(e){ this.fout && this.fout(e); if (D.drone){ D.drone.g.removeFromParent(); D.drone = null; } }
     try { this.menuTankTick(s); } catch(e){ this.fout && this.fout(e); if (D.tank){ D.tank.g.removeFromParent(); D.tank = null; } }
     for (const w of D.wagens){ if (w.fase === 'rijden'){ let v = w.v; if (w.stopX != null){ const rest = (w.stopX - w.g.position.x)*w.dir; v = Math.max(0, Math.min(v, rest*0.9)); if (rest < 0.15){ w.fase = 'staan'; w.wT = 9; w.stopX = null; if (w.lossen) this.menuLos(w); } }
-        w.g.position.x += w.dir*v*s; if (w.g.position.x - D.lane.x0 > D.lane.xb + 0.5 || w.g.position.x - D.lane.x0 < D.lane.xa - 0.5) w.weg = true; }
+        w.g.position.x += w.dir*v*s; this.vWielTick(w.vp, v*s); if (w.g.position.x - D.lane.x0 > D.lane.xb + 0.5 || w.g.position.x - D.lane.x0 < D.lane.xa - 0.5) w.weg = true; }
       else if ((w.wT -= s) <= 0) w.fase = 'rijden';
-      if (w.kop) this.tripodRicht(w.kop, s); if (w.gun) this.s3dLeef(w.gun.z, s);
+      if (w.kop) this.tripodRicht(w.kop, s); if (w.gun) this.s3dLeef(w.gun.z, s); if (w.rijder){ try { this.vRijderZet(w.rijder.z, s); this.s3dLeef(w.rijder.z, s); } catch(e){ this.fout && this.fout(e); w.rijder.z.grp.removeFromParent(); w.rijder = null; } }
       if (w.fase === 'rijden' && w.v > 2) for (const a of D.pop){ if (a.z.dood) continue; const q = a.z.grp.position, dx = q.x - w.g.position.x, dz = q.z - w.g.position.z; if (Math.abs(dx) < 2.9 && Math.abs(dz) < 1.25){   /* v387: overreden = dood */
           this.menuGore(a.z, 'bekken', q.clone().setY(0.9), new T.Vector3(w.dir, 0.35, Math.sign(dz) || 1).normalize(), 'kanon', {omver:{wapen:'explosie', dicht:0.55, p:q.clone().setY(0.9)}}); this.geluid((A) => this.speel(A, this.ruisBuf(A, 0.2, 3), 'lowpass', 300, 0.8)); } } }
-    D.wagens.filter(w => w.weg).forEach(w => w.g.removeFromParent()); D.wagens = D.wagens.filter(w => !w.weg);
+    D.wagens.filter(w => w.weg).forEach(w => { w.g.removeFromParent(); if (w.rijder) w.rijder.z.grp.removeFromParent(); }); D.wagens = D.wagens.filter(w => !w.weg); this.vScherfTick(s);
     const G = D.gevecht; if (G) G.t += s;
     for (const a of D.pop){ const g = a.z.grp;
       if (a.z.dood){ a.doodT = (a.doodT || 0) + s; try { a.z.val = (a.z.val || 0) + s; if (a.z.s3d) this.s3dDood(a.z, s); } catch(e){} if (a.doodT > 9) a.klaar = true; continue; }   /* v387: echte ragdoll + gore */
@@ -9956,7 +10033,7 @@ AFRAME.registerComponent('zombies', {
   tripodModel(){ const T = this.T, D = this._tri, g = new T.Group(), m = new T.Mesh(D.tri, D.mat), kop = new T.Group(), gm = new T.Mesh(D.gun, D.mat); m.raycast = gm.raycast = () => {}; g.add(m); kop.position.y = D.kopY; kop.add(gm); g.add(kop); kop.rotation.order = 'YZX'; return {g, kop}; },
   tripodRicht(kop, s){ if (!kop || !kop.parent) return; const T = this.T, lp = kop.parent.worldToLocal(this.el.camera.getWorldPosition(new T.Vector3())).sub(kop.position);   /* loop op jou */
     const yaw = Math.atan2(-lp.z, lp.x), pit = Math.atan2(lp.y, Math.hypot(lp.x, lp.z)), k = Math.min(1, s*4); let dy = yaw - kop.rotation.y; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); kop.rotation.y += dy*k; kop.rotation.z += (pit - kop.rotation.z)*k; },
-  mvModel(k){ const T = this.T, M = this._mv[k], g = new T.Group(); g.add(M.tpl.clone());
+  mvModel(k){ const T = this.T, M = this._mv[k], g = new T.Group(); g.add(M.tpl.clone()); g.userData.mn = k;
     const kp = {trail:[-0.35, 1.0], scout:[-1.05, 0.6], desertsent:[-0.25, 0.76]}[k]; return {g, kx:kp[0], ky:M.H*kp[1]}; },
   bhLaad(){ if (this._bhP || !this.T.GLTFLoader) return this._bhP;   /* v373: Black Hawk (Meshy) voor de deurschutter- en touw-heli */
     this._bhP = new Promise(ok => new this.T.GLTFLoader().load('art/meshy/zonder.glb', r => { try { this._bh = this.bhDelen(r.scene); } catch(e){ this.fout(e); } ok(this._bh); }, undefined, () => ok(null))); return this._bhP; },
@@ -10611,14 +10688,26 @@ AFRAME.registerComponent('zombies', {
     if (naar){ v.naar = naar; v.neus = 1; } v.rebel = !!opt.rebel; v.mil = !opt.rebel && !!opt.aanrij;
     if (v.team) v.team.wacht = true;
     g.userData.ding = v; this.propWortel.add(g); (this.pvs = this.pvs || []).push(v);
+    try { if (opt.rebel){ const cg0 = romp.children.find(c => c.userData && c.userData.auto), h = cg0 && cg0.children.find(c => c.userData && c.userData.mn); if (h) kNaModel(h, () => { if (v.weg) return; v.vp = this.vPrep(h, h.userData.mn, false); if (!v.kapot) this.rijderMaak(v, v.vp, {rebel:true}); }); }
+      else { const MG0 = romp.children.find(c => c.userData && c.userData.mn); if (MG0){ v.vp = this.vPrep(MG0, MG0.userData.mn, true); this.rijderMaak(v, v.vp, {militair:(this.lvlNr || 1) > 3, rebel:(this.lvlNr || 1) <= 3}); this.vZwakMaak(v); } } } catch(e){ this.fout && this.fout(e); }   /* v393: draaiende wielen, ramen, bestuurder */
     const q = opt._bus ? null : this.soldaat(koepel.localToWorld(new T.Vector3(-0.1, 0, 0)).setY(0), {soort:'dekking', soorten:[2, 3, 4], rebel:!!opt.rebel, militair:!opt.rebel && (this.lvlNr || 1) > 3});
     if (q && q.ai){ q.ai.staat = 'pvGun'; q.ai.pv = v; q.ai.vast = true; q.ai.arcade = false; q.ai.stil = true; q.ai.y0 = opt.rebel ? 0.95 : 1.22; q.ai.t = 1.5; q.vestHard = !q.rebel; v.gunner = q; }
     this.motor && this.motor(0.6); this.logboek && this.logboek('pantserwagen ' + (tan ? 'tan' : 'groen') + ' z ' + z.toFixed(1)); this.melding && this.melding(opt.rebel ? (opt._bus ? 'GANG BUS!' : 'GANG TECHNICAL!') : 'ARMORED VEHICLE!', '#ffb040');
     return v; },
-  pvLos(v, o, sterk){ if (!o || o.userData.los) return; o.userData.los = true; const T = this.T, wp = o.getWorldPosition(new T.Vector3()), wq = o.getWorldQuaternion(new T.Quaternion()); this.sc.add(o); o.position.copy(wp); o.quaternion.copy(wq);
+  pvLos(v, o, sterk){ if (!o || o.userData.los) return; o.userData.los = true; const T = this.T, wp = o.getWorldPosition(new T.Vector3()), wq = o.getWorldQuaternion(new T.Quaternion()), ws = o.getWorldScale(new T.Vector3()); this.sc.add(o); o.position.copy(wp); o.quaternion.copy(wq); o.scale.copy(ws);
     o.traverse(m => { if (m.isMesh) m.raycast = () => {}; }); v.puin.push({o, v:new T.Vector3((Math.random() - 0.5)*4*(sterk || 1), (3 + Math.random()*3)*(sterk || 1), (Math.random() - 0.5)*4*(sterk || 1) + 1.5), w:new T.Vector3(Math.random()*6 - 3, Math.random()*6 - 3, Math.random()*6 - 3), t:0}); },
   pvRaak(v, p, wapen, dir, obj){ if (v.kapot) return; const T = this.T, deagle = wapen === 'pistool' && this.tierVan && this.tierVan('pistool') >= 3;
-    dir && this.ketst && this.ketst(p.clone(), dir, 3, true); this.tik && this.tik();
+    if (v.vp && dir && wapen !== 'raket' && wapen !== 'granaat'){ const vp = v.vp, h = this.vRaakDelen(vp, this.rc, p);   /* v393: ruit, band of bestuurder */
+      if (h && vp.wielen.some(W => W.m === h.object)){ this.vSchot(v, vp, h, wapen); v.hp -= 0.3; return; }
+      const doorRuit = !vp.alle.length || !!this.vRaakDelen(vp, this.rc, null, true); if (h) this.vSchot(v, vp, h, wapen);
+      if (doorRuit && (!vp.mil || wapen === 'kanon' || !vp.alle.length) && this.vRijderRaak(v, wapen)) return;
+      if (h){ v.hp -= 0.3; return; } }
+    if (v.vp && v.vp.romp){ const vp = v.vp, hb = dir ? this.vRompRaak(vp, this.rc) : null, pp = hb ? hb.point : p, zwaar = wapen === 'kanon' || wapen === 'raket' || wapen === 'granaat';   /* v393: carrosserie: kogelgat, ketsen op pantser, zwakke plekken, stukken eruit */
+      if (vp.mil){ const zw = dir && this.vZwakRaak(v); if (zw){ v.hp -= wapen === 'kanon' ? 40 : 14; zw.flits = 0.25; this.ketst && this.ketst(pp.clone(), dir, 6, true); this.vuurbal(pp.clone(), 0.5); this.knal && this.knal(0.35); }
+        else if (dir){ this.ketst && this.ketst(pp.clone(), dir, 4, false); if (!zwaar){ v.hp -= 0.12; return; } } }
+      else { if (hb && !zwaar) this.vGat(vp, hb); this.tik && this.tik(); }
+      if (zwaar) this.vStuk(v, pp, wapen === 'kanon' ? 0.32 : wapen === 'granaat' ? 0.6 : 0.9); }
+    else { dir && this.ketst && this.ketst(p.clone(), dir, 3, true); this.tik && this.tik(); }
     if (obj && (obj.name === 'ruit' || obj.name === 'raam')){ v.ruitHit = (v.ruitHit || 0) + 1; if (obj.material && !obj.userData.barst){ obj.userData.barst = true; obj.material = obj.material.clone(); obj.material.color.setHex(0x8fa7ad); obj.material.roughness = 0.9; } }   /* kogelwerend glas: barst, geen gat */
     if (obj && obj.name === 'wiel' && !obj.userData.lek && (deagle || wapen === 'shotgun' || wapen === 'kanon')){ obj.userData.lek = true; obj.scale.y *= 0.8; obj.position.y -= 0.08; this.knal && this.knal(0.3); }
     const sch = {raket:999, granaat:45, kanon:7, laser:6, shotgun:0.6, auto:0.35}[wapen] ?? (deagle ? 2.5 : 0.5); v.hp -= sch;
@@ -10626,19 +10715,22 @@ AFRAME.registerComponent('zombies', {
     if (v.hp <= 0) this.pvKapot(v, wapen === 'raket' || wapen === 'granaat'); },
   pvKapot(v, hard){ if (v.kapot) return; v.kapot = true; v.brand = 14; const T = this.T, c = v.g.position.clone().setY(1.2); this.boem && this.boem(1); this.vuurbal(c, 3);
     this.pvLos(v, v.schild, 1.3); if (!v.delen.kap) this.pvLos(v, v.kap, 1.2); v.deuren.forEach(d => { if (Math.random() < (hard ? 0.7 : 0.35)) this.pvLos(v, d, 1); });
+    if (v.vp){ const vp = v.vp; vp.alle.forEach(m => { if (m.visible){ m.visible = false; if (Math.random() < 0.5) this.vScherven(m); } }); const W = vp.wielen.slice().sort(() => Math.random() - 0.5).slice(0, hard ? 2 : 1); W.forEach(w => { w.weg = true; this.pvLos(v, w.piv, 1.3); }); (v.zwak || []).forEach(zw => zw.o.removeFromParent()); v.zwak = []; v.brand = 26; this.vStuk(v, c.clone().add(new T.Vector3((Math.random() - 0.5)*2, 0, 0)), hard ? 0.8 : 0.5); }   /* v393: wielen eraf, ruiten weg, uitgebrand wrak */
     v.vy = hard ? 3.2 : 1.5; v.romp.traverse(o => { if (o.isMesh && o.material && o.material.color && !o.userData.zw){ o.userData.zw = true; o.material = o.material.clone(); o.material.color.multiplyScalar(0.3); } });
     const q = v.gunner; if (q && !q.dood) this.omver(q, new T.Vector3((Math.random() - 0.5), 1.2, 0.8), {wapen:'explosie', dicht:0.4});
     if (this.pt) this.pt.score += 500; this.melding && this.melding('VEHICLE DESTROYED!', '#ffb040'); this.logboek && this.logboek('pantserwagen kapot'); },
-  pvTick(s){ const T = this.T; for (const v of this.pvs || []){ if (v.weg) continue; v.t += s; const g = v.g;
+  pvTick(s){ const T = this.T; this.vScherfTick(s); for (const v of this.pvs || []){ if (v.weg) continue; v.t += s; const g = v.g;
+      if (!v.kapot && v.rijder && v.rijder.dood && v.staat === 'rijden'){ v.staat = 'staat'; v.lossen = 0.6; v.romp.rotation.z = 0.02; }   /* v393: bestuurder dood = wagen staat stil, de rest springt eruit */
+      if (v.lekN && !v.lekZet){ v.lekZet = true; v.v *= 0.6; }
       v.puin.forEach(d => { d.t += s; if (d.o.position.y > 0.1 || d.v.y > 0){ d.v.y -= 9.8*s; d.o.position.addScaledVector(d.v, s); d.o.rotation.x += d.w.x*s; d.o.rotation.z += d.w.z*s; if (d.o.position.y < 0.1){ d.o.position.y = 0.1; d.v.set(0, 0, 0); } } if (d.t > 40){ d.o.removeFromParent(); d.weg = true; } }); v.puin = v.puin.filter(d => !d.weg);
       if (v.kapot){ if (v.vy !== undefined){ v.vy -= 9.8*s; g.position.y = Math.max(0, g.position.y + v.vy*s); g.rotation.z = Math.max(-0.12, g.rotation.z - s*0.1); if (g.position.y === 0 && v.vy < 0) v.vy = undefined; }
         v.brand -= s; if (v.brand > 0 && Math.random() < s*9) this.fxStart('vuur', g.position.clone().add(new T.Vector3((Math.random() - 0.5)*3.5, 0.6 + Math.random()*1.2, (Math.random() - 0.5)*1.6)), 0.9, 0.5);
         if (Math.random() < s*(v.brand > 0 ? 4 : 1)) this.rookPluim(g.position.clone().setY(2.4), 1.6, 3); continue; }
       if (v.staat === 'rijden' && v.naar){ const dx = v.naar.x - g.position.x, dz = v.naar.z - g.position.z, L = Math.hypot(dx, dz), sp = Math.min(v.v, L*1.2 + 0.3);   /* v358: recht op je af */
-        if (L > 0.05){ g.position.x += dx/L*sp*s; g.position.z += dz/L*sp*s; } v.romp.position.y = Math.abs(Math.sin(v.t*11))*0.025; v.wielen.forEach(w => w.rotation.y -= sp*s/0.56);
+        if (L > 0.05){ g.position.x += dx/L*sp*s; g.position.z += dz/L*sp*s; this.vWielTick(v.vp, sp*s); } v.romp.position.y = Math.abs(Math.sin(v.t*11))*0.025; v.wielen.forEach(w => w.rotation.y -= sp*s/0.56);
         { const K = this.kaartNu(); if (K && K.S && K.S.grondH) g.position.y = K.S.grondH(g.position.x + K.o[0], g.position.z + K.o[1]); }
         if (L < 0.3){ v.staat = 'staat'; v.lossen = 0.6; v.romp.rotation.z = 0.02; } }
-      else if (v.staat === 'rijden'){ const d = v.x1 - g.position.x, sp = Math.min(v.v, Math.abs(d)*1.2 + 0.3); g.position.x += Math.sign(d)*sp*s; v.romp.position.y = Math.abs(Math.sin(v.t*11))*0.025; v.wielen.forEach(w => w.rotation.y -= sp*s/0.56*v.neus);
+      else if (v.staat === 'rijden'){ const d = v.x1 - g.position.x, sp = Math.min(v.v, Math.abs(d)*1.2 + 0.3); g.position.x += Math.sign(d)*sp*s; this.vWielTick(v.vp, sp*s); v.romp.position.y = Math.abs(Math.sin(v.t*11))*0.025; v.wielen.forEach(w => w.rotation.y -= sp*s/0.56*v.neus);
         if (Math.abs(d) < 0.05){ v.staat = 'staat'; v.lossen = 0.6; v.romp.rotation.z = 0.02; } }
       else if (v.staat === 'staat'){ v.romp.rotation.z *= 0.9;
         if (v.lading > 0 && (v.lossen -= s) <= 0 && this.levend() < this.maxNu() + 3){ v.lossen = 0.45 + Math.random()*0.3; v.lading--;   /* uit de achterdeuren, naar buiten springen */
@@ -10649,7 +10741,11 @@ AFRAME.registerComponent('zombies', {
       /* koepel draait naar je toe (zolang de schutter leeft) */
       const q = v.gunner; if (q && !q.dood){ const cam = this.el.camera.getWorldPosition(new T.Vector3()), kp = v.koepel.getWorldPosition(new T.Vector3()), gy = Math.atan2(-(cam.z - kp.z), cam.x - kp.x) - g.rotation.y;
         let dy = gy - v.koepel.rotation.y; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); v.koepel.rotation.y += Math.sign(dy)*Math.min(Math.abs(dy), s*1.6); if (v.triKop) this.tripodRicht(v.triKop, s); }
-      if (v.hp < 45 && Math.random() < s*3) this.rookPluim(g.localToWorld(new T.Vector3(1.8, 1.3, 0)), 0.8, 2);
+      { const f = v.hp/110, mp = g.localToWorld((v.vp && v.vp.motorL ? v.vp.motorL : new T.Vector3(1.8, 1.3, 0)).clone()), j = () => mp.clone().add(new T.Vector3((Math.random() - 0.5)*0.8, Math.random()*0.3, (Math.random() - 0.5)*0.8));   /* v393: schade in stappen: rook → vlammen → grote brand → ontploffing */
+        if (f < 0.75 && Math.random() < s*(f < 0.25 ? 6 : f < 0.5 ? 5 : 3)) this.rookPluim(j().setY(mp.y + 0.3), f < 0.25 ? 2.4 : f < 0.5 ? 1.5 : 0.9, f < 0.5 ? 4 : 2.5);
+        if (f < 0.5 && Math.random() < s*(f < 0.25 ? 20 : 5)) this.fxStart('vuur', j(), f < 0.25 ? 1.9 : 0.7, f < 0.25 ? 0.9 : 0.45);
+        if (f < 0.25){ v.hp -= s*3.5; if (v.hp <= 0) this.pvKapot(v, false); } }   /* grote brand: hij brandt vanzelf verder tot hij ontploft */
+      for (const zw of v.zwak || []){ zw.flits = Math.max(0, zw.flits - s); zw.o.material.opacity = 0.55 + 0.35*Math.sin(v.t*5) + zw.flits*2; zw.o.scale.setScalar(0.7 + 0.12*Math.sin(v.t*5) + zw.flits); }
     }
     this.pvs = (this.pvs || []).filter(v => !v.weg); },
   LO: {na:{pistool:[0, 1, 4], shotgun:[2, 5, 7], auto:[3, 6, 8, 8]}, vrij:{pistool:[0, 0, 0], shotgun:[0, 0, 0], auto:[0, 0, 0, 0]}, att:{geen:0, reddot:600, laser:1200, holo:1800, acog:2400, scope:3000},   /* v377: wapens per uitgespeeld level, richtmiddel elke 600 kills */
@@ -10917,7 +11013,7 @@ AFRAME.registerComponent('zombies', {
       if (ok) best = {c, r}; }
     if (!best){ if (!show) this.spawnBij(null, {soort:'zwaar'}); return null; }
     const B = this.tankBouw(), g = B.g, dir = Math.random() < 0.5 ? 1 : -1, a0 = Math.atan2(ik.z - best.c.z, ik.x - best.c.x) + Math.PI;   /* begint aan de verre kant van de cirkel */
-    const t = {soort:'tank', naam:'tank', meshy:true, g, toren:B.toren, loop:B.loop, mond:B.mond, hp:TANK.hp*1.4, show:!!show, staat:'rond', rond:{c:best.c, r:best.r, a:a0, dir, w:best.r ? 2.3/best.r : 0}, v:2.3, vNu:2.3, t:0, schiet:5, lading:1, breed:0.74*this._tankM.S, kapot:false};
+    const t = {soort:'tank', naam:'tank', meshy:true, g, toren:B.toren, loop:B.loop, mond:B.mond, hp:TANK.hp*((this.lvlNr || 1) >= 8 ? 2.6 : 1.4), show:!!show, staat:'rond', rond:{c:best.c, r:best.r, a:a0, dir, w:best.r ? 2.3/best.r : 0}, v:2.3, vNu:2.3, t:0, schiet:5, lading:1, breed:0.74*this._tankM.S, kapot:false};
     g.userData.ding = t; this.propWortel.add(g); (this.tanks = this.tanks || []).push(t); this.tankRond(t, 0);
     g.traverse(o => { if (o.isMesh) o.frustumCulled = false; }); this.motorStart(t); this.melding(show ? 'ENEMY TANK!' : 'TANK!', '#ff3a3a'); this.boem(0.5); if (show){ t.schiet = 1e9; t.redT = 13 + Math.random()*5; } this.stinger && this.stinger('tank', g.position); return t; },
   tankShow(){ const K = this.kaartNu(); if (!K || !this._tankM || (this.tanks || []).some(t => !t.kapot && !t.weg)) return null; return this.tankMeshy(K, true); },
