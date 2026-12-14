@@ -60,15 +60,15 @@ function kLuchtFoto(x, img, LF){ const W = 2048, H = 1024, tw = LF.tw || 512, th
 const K_DECO = {oud:{winkel:0.5, poster:0.3, graf:0.08}, stad:{winkel:0.35, poster:0.4, graf:0.45}, kade:{poster:0.15, graf:0.5}, fabriek:{poster:0.1, graf:0.35}, woestijn:{winkel:0.45, poster:0.3}, hotel:{winkel:0.3, poster:0.2}};   /* v202: kans per huis */
 /* v383: Sjoerds Meshy-bomen (4 soorten), dichtbij gedetailleerd, verweg lichter (LOD) */
 /* v397: Sjoerds Meshy-gebouwen als achtergrond: flats die boven de gevels uitsteken, zodat het een echte stad wordt */
-const MESHY_GEB = {flat_baksteen:{s:17}, flat_verweerd:{s:15.5}};
+const MESHY_GEB = {flat_baksteen:{s:17}, flat_verweerd:{s:15.5}, block17:{s:15}};
 function kMeshyGebLaad(T, n){ const C = MESHY_GEB[n]; if (C.L || C.bezig) return C; C.bezig = true; C.wacht = C.wacht || [];
-  new T.GLTFLoader().load('art/meshy/' + n + '.glb', r => { let m = null; r.scene.traverse(o => { if (o.isMesh && !m) m = o; }); const g = m.geometry; g.computeBoundingBox(); const mat = new T.MeshLambertMaterial({map:m.material.map}); if (mat.map) mat.map.colorSpace = T.SRGBColorSpace;
+  new T.GLTFLoader().load('art/meshy/' + n + '.glb', r => { let m = null; r.scene.traverse(o => { if (o.isMesh && !m) m = o; }); const g = m.geometry; g.computeBoundingBox(); const mat = new T.MeshLambertMaterial({map:m.material.map, side:T.DoubleSide}); if (mat.map) mat.map.colorSpace = T.SRGBColorSpace;   /* v398: dubbelzijdig: geen gaatjes in de vereenvoudigde mesh */
     C.L = {g, mat, b:g.boundingBox}; C.wacht.forEach(f => f()); C.wacht = []; }, undefined, () => {}); return C; }
-function kMeshyGebouw(B, x, z, rot, n){ const T = B.T; if (!T || !T.GLTFLoader || !MESHY_GEB[n]) return false; const g = new T.Group(); g.position.set(x, 0, z); g.rotation.y = rot; B.extra.push(g);
+function kMeshyGebouw(B, x, z, rot, n, ouder){ const T = B.T; if (!T || !T.GLTFLoader || !MESHY_GEB[n]) return false; const g = new T.Group(); g.position.set(x, 0, z); g.rotation.y = rot; if (ouder) ouder.add(g); else B.extra.push(g);
   const zet = () => { const C = MESHY_GEB[n], b = C.L.b, k = C.s, m = new T.Mesh(C.L.g, C.L.mat); m.raycast = () => {}; m.scale.setScalar(k); m.position.set(-(b.min.x + b.max.x)/2*k, -b.min.y*k - 0.05, -(b.min.z + b.max.z)/2*k);
     const lod = new T.LOD(); lod.addLevel(m, 0); lod.addLevel(new T.Object3D(), 115); g.add(lod); };
   const C = kMeshyGebLaad(T, n); if (C.L) zet(); else C.wacht.push(zet); return true; }
-function kGebMaat(n){ const M = {flat_baksteen:[1.9, 0.88, 1.06], flat_verweerd:[1.9, 1.36, 0.96]}[n], k = MESHY_GEB[n].s; return {L:M[0]*k, H:M[1]*k, D:M[2]*k}; }
+function kGebMaat(n){ const M = {flat_baksteen:[1.9, 0.88, 1.06], flat_verweerd:[1.9, 1.36, 0.96], block17:[1.89, 1.85, 1.14]}[n], k = MESHY_GEB[n].s; return {L:M[0]*k, H:M[1]*k, D:M[2]*k}; }
 const MESHY_BOOM = {}; function kMeshyBoomLaad(T, n){ const C = MESHY_BOOM[n] || (MESHY_BOOM[n] = {wacht:[]}); if (C.L || C.bezig) return C; C.bezig = true; const L = new T.GLTFLoader(), uit = {};
   const prep = sc => { let m = null; sc.traverse(o => { if (o.isMesh && !m) m = o; }); const g = m.geometry; g.computeBoundingBox(); const b = g.boundingBox, mat = new T.MeshLambertMaterial({map:m.material.map, side:T.DoubleSide}); if (mat.map) mat.map.colorSpace = T.SRGBColorSpace; return {g, mat, b}; };
   const klaar = () => { if (!uit.dicht || !uit.ver) return; C.L = uit; C.wacht.forEach(f => f()); C.wacht = []; };
@@ -241,6 +241,7 @@ const KAART = {
     kCentreer(T, W);
     kSpawnCheck(T, W);
     kDichtbij(W); try { kAanvul(T, W); } catch(e){ console.warn('aanvul', e); }
+    try { kRandAf(T, W); } catch(e){ console.warn('randaf', e); }
     return this.werelden[k] = W; }
 };
 
@@ -440,7 +441,7 @@ KBouw.prototype = {
     { const STER = {oud:['FOUNTAIN SQUARE', 4.6, 'balkon'], stad:['MARKET', 6.4, 'dak'], kade:['CRANE YARD', 7.6, 'staal'], woestijn:['OASIS', 5.2, 'dak'], winter:['WATCHTOWERS', 6.8, 'toren']}, st = this._soort && STER[this._soort], S = st && this.standen.find(s => s.naam === st[0]);
       if (false && S && !S.hoog){ S.hoog = st[1]; S.geenMuur = true; kUitkijk(this, S.x, S.z, st[1], st[2]); } }   /* v358: geen uitkijkposten meer: jij staat altijd op de grond */   /* v303: elke uitkijk anders */   /* v183: sterplek */
     if (this._atmos && this._soort && !this._aangekleed) try { kAankleden(this, this._soort); } catch(e){ console.warn('aankleden', e); }
-    const T = this.T; this._vloer = this.vl.filter(a => !(a[6] && a[6].plafond) && Math.abs(a[5]) < 0.25).map(a => [Math.min(a[1], a[3]), Math.min(a[2], a[4]), Math.max(a[1], a[3]), Math.max(a[2], a[4]), a[0]]); this.vl.forEach(a => this._vlakH(...a)); this.vl = [];
+    const T = this.T; this._vloer = this.vl.filter(a => !(a[6] && (a[6].plafond || a[6].geenVloer)) && Math.abs(a[5]) < 0.25).map(a => [Math.min(a[1], a[3]), Math.min(a[2], a[4]), Math.max(a[1], a[3]), Math.max(a[2], a[4]), a[0]]); this.vl.forEach(a => this._vlakH(...a)); this.vl = [];
     const g = new T.Group(); let tris = 0;
     { const bm = new T.Mesh(new T.PlaneGeometry(700, 2600), new T.MeshLambertMaterial({color:0x2a2724})); bm.rotation.x = -Math.PI/2; bm.position.set(0, -1.6, -600); bm.raycast = () => {}; g.add(bm); }   /* v252: donkere bodem onder alles: door een spleet zie je nooit de lucht */
     Object.entries(this.e).forEach(([n, e]) => { if (!e.i.length) return;
@@ -480,6 +481,24 @@ function kBoxNet(boxen){ if (boxen._net && boxen._net.n === boxen.length) return
       return best ? {b:best, d:bd, p:bp} : null; } };
   return boxen._net = N; }
 // sta altijd midden in de gang, deuropening of het raam: zoek vlak voor je de smalste opening en zet de stand daar in het midden
+/* v398: randen afwerken: waar je vanaf je plek door een gat het niets in kijkt (achter je, zijstraten, open pleinen), komt een gebouw van Sjoerd te staan, buiten de looproutes */
+function kRandAf(T, W){ const STAD = ['oud', 'dorp', 'stad', 'kade', 'haven', 'hotel', 'fabriek', 'hq', 'winter', 'markt', 'kruis', 'loods', 'basis', 'bunker', 'huis', 'galerij']; if (!STAD.includes(W.soort) || !W.g) return;
+  const NET = kBoxNet(W.boxen || []), hoog = b => !b.uit && b.max.y - b.min.y > 3, wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), B0 = {T}, typen = Object.keys(MESHY_GEB); let tel = 0;
+  (W.standen || []).forEach((S, si) => { if (!S.lucht || S.binnen) return; const o = new T.Vector3(S.x, 1.6, S.z), rng = kRng(4242 + si*131 + (W.seed || 0)), pt = q => q ? (Array.isArray(q) ? q : [q.x, q.z]) : null;
+    const sp = []; (S.spawns || []).forEach(q => { const p = pt(q.p); if (p) sp.push(p); (q.via || []).forEach(v => { const pv = pt(v); if (pv) sp.push(pv); }); });
+    const bezet = []; let n = 0;
+    for (let k = 0; k < 24 && n < 9; k++){ const a = k*Math.PI/12 + (rng() - 0.5)*0.12; if (bezet.some(([c, h]) => Math.abs(wrap(a - c)) < h)) continue;
+      const d = new T.Vector3(Math.sin(a), 0, -Math.cos(a)), hit = NET.ray(o, d, 80, hoog); if (hit && hit.d < 55) continue;   /* daar staat al iets: dicht */
+      let R = 22; for (const p of sp){ const vx = p[0] - o.x, vz = p[1] - o.z, dist = Math.hypot(vx, vz); if (Math.abs(wrap(Math.atan2(vx, -vz) - a)) < 0.7) R = Math.max(R, dist + 9); }
+      const nm = typen[(rng()*typen.length)|0], M = kGebMaat(nm), rot = Math.atan2(d.x, d.z), side = new T.Vector3(d.z, 0, -d.x);
+      let ok = false, c = null; for (let t = 0; t < 7 && !ok; t++, R += 6){ c = o.clone().addScaledVector(d, R + M.D/2); ok = true;
+        for (let u = -M.L/2; u <= M.L/2 + 0.1 && ok; u += 4){ const q = c.clone().addScaledVector(side, u), r = M.D/2 + 1.5;
+          if (NET.some(q.x, q.z, r, b => !b.uit && b.max.y - b.min.y > 0.4 && b.min.x < q.x + r && b.max.x > q.x - r && b.min.z < q.z + r && b.max.z > q.z - r)) ok = false;
+          if (sp.some(p => Math.hypot(p[0] - q.x, p[1] - q.z) < r + 3)) ok = false;
+          for (const P of (S.nat || [])){ for (const [ex, ez] of [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]]) if (pIn([q.x + ex, q.z + ez], P)) ok = false; } } }
+      if (ok && S.ringR){ const r = S.ringR; for (const [u, v] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]){ const q = c.clone().addScaledVector(side, u*M.L/2).addScaledVector(d, v*M.D/2); if (q.x < r[0] || q.x > r[2] || q.z < r[1] || q.z > r[3]) ok = false; } }
+      if (!ok) continue; kMeshyGebouw(B0, c.x, c.z, rot, nm, W.g); n++; tel++; const dd = c.distanceTo(o); bezet.push([a, Math.atan((M.L/2 + 2)/dd)]); } });
+  W.randAf = tel; }
 function kCentreer(T, W){
   const ray = new T.Ray(), tmp = new T.Vector3(), muren = (W.boxen || []).filter(b => !b.uit && b.max.y - b.min.y > 1.7);
   const NET = kBoxNet(W.boxen || []), afst = (o, d) => { const h = NET.ray(o, d, 1e4, b => !b.uit && b.max.y - b.min.y > 1.7 && !b.containsPoint(o)); return h ? h.d : 1e9; };
@@ -2855,7 +2874,7 @@ KWERELD.basis = (T, R, seed) => {
 </script>
 <script>
 /* ================= REGELKNOPPEN ================= */
-const VERSIE = "v397";
+const VERSIE = "v398";
 const BOOG    = 180;   // hoeveel graden breed een panorama is (links-rechts)
 const OOG     = 1.6;   // ooghoogte waarmee het plaatje is "gefotografeerd" (m)
 const STRAAL  = 30;    // afstand van de gebogen wand (m)
@@ -3669,14 +3688,21 @@ function kPlanSet(B, R, ST, i, c){
   const ext = open.flat(), xs = ext.map(p => W(p[0], p[1])[0]), zs = ext.map(p => W(p[0], p[1])[1]);
   const X0 = Math.floor(Math.min(...xs)) - 1, X1 = Math.ceil(Math.max(...xs)) + 1, Z0 = Math.floor(Math.min(...zs)) - 1, Z1 = Math.ceil(Math.max(...zs)) + 1;
   const soortVan = (X, Z) => { const p = L(X, Z); if (inA(p, T0.balkon)) return 'balkon'; if (inA(p, T0.brug)) return 'brug'; if (inA(p, T0.water)) return 'water'; if (inA(p, T0.afgrond)) return 'afgrond'; if (inA(p, T0.spoor)) return 'spoor';
-    if (!inA(p, open)) return T0.geenRand ? 'grond' : null; if (T0.vide && pIn(p, T0.vide)) return 'vide'; if (inA(p, binnenP)) return 'binnen'; if (inA(p, T0.laag)) return 'laag'; return 'grond'; };
-  const MAT = {grond:[LV.grond, 0, null], binnen:[LV.vloer, 0.004, null], vide:[LV.vloer, 0.004, null], laag:[LV.rots ? 'zand_grind' : 'grind', 0.003, [0.8, 0.78, 0.74]], brug:['plank', 0.02, [0.8, 0.7, 0.6]], balkon:[LV.vloer, 3.0, null],
+    if (!inA(p, open)) return T0.geenRand ? 'grond' : !binnenAlles ? 'buiten' : null;   /* v398: buiten ook grond achter de gevels: geen gat in het niets door een steeg of poort */ if (T0.vide && pIn(p, T0.vide)) return 'vide'; if (inA(p, binnenP)) return 'binnen'; if (inA(p, T0.laag)) return 'laag'; return 'grond'; };
+  const MAT = {grond:[LV.grond, 0, null], buiten:[LV.grond, 0, null], binnen:[LV.vloer, 0.004, null], vide:[LV.vloer, 0.004, null], laag:[LV.rots ? 'zand_grind' : 'grind', 0.003, [0.8, 0.78, 0.74]], brug:['plank', 0.02, [0.8, 0.7, 0.6]], balkon:[LV.vloer, 3.0, null],
     water:['kleur', -0.55, c.water === 'zwembad' ? [0.25, 0.6, 0.85] : c.water === 'ijs' ? [0.78, 0.86, 0.94] : [0.14, 0.26, 0.3]], afgrond:['kleur', -9, [0.16, 0.13, 0.1]], spoor:['grind', -1.1, [0.55, 0.52, 0.5]]};
-  const vlak = (s0, x0, z0, x1, z1) => { const [mt, y, tint] = MAT[s0]; B.vlakH(mt, x0, z0, x1, z1, s0 === 'water' && c.water === 'ijs' ? 0.002 : y, {stap:2.2, tint}); if (s0 === 'binnen' || (s0 === 'spoor' && binnenAlles)) B.vlakH(LV.plaf, x0, z0, x1, z1, Hb, {plafond:true}); if (s0 === 'balkon') B.doos('beton', x0, z0, x1, z1, 2.8, 3.0, {geenAo:true}); };
+  const vlak = (s0, x0, z0, x1, z1) => { const [mt, y, tint] = MAT[s0]; B.vlakH(mt, x0, z0, x1, z1, s0 === 'water' && c.water === 'ijs' ? 0.002 : y, {stap:2.2, tint, geenVloer:s0 === 'buiten'}); if (s0 === 'binnen' || (s0 === 'spoor' && binnenAlles)) B.vlakH(LV.plaf, x0, z0, x1, z1, Hb, {plafond:true}); if (s0 === 'balkon') B.doos('beton', x0, z0, x1, z1, 2.8, 3.0, {geenAo:true}); };
   let act = new Map();   /* rijen van 1 m samenvoegen tot rechthoeken: grote vlakken = geen strepen in vloer en plafond */
   for (let Z = Z0; Z <= Z1; Z++){ const nu = new Map(); if (Z < Z1){ let k0 = null, s0 = null; for (let X = X0; X <= X1; X++){ const s = X < X1 ? soortVan(X + 0.5, Z + 0.5) : null;
       if (s !== s0){ if (s0){ const key = k0 + '|' + X + '|' + s0, o = act.get(key); nu.set(key, o ? o : {x0:k0, x1:X, s:s0, z0:Z}); } k0 = X; s0 = s; } } }
     act.forEach((o, key) => { if (!nu.has(key)) vlak(o.s, o.x0, o.z0, o.x1, Z); }); act = nu; }
+  /* v398: verzonken vlakken (afgrond, water, spoor) krijgen wanden tot de rand: je kijkt een kloof of kade in, nooit het niets in */
+  [['afgrond', LV.rots ? 'rots_wand' : 'beton', LV.rots ? [0.9, 0.82, 0.72] : [0.7, 0.68, 0.64]], ['water', LV.rots ? 'rots_wand' : 'beton', [0.62, 0.6, 0.56]], ['spoor', 'beton', [0.7, 0.68, 0.64]]].forEach(([sz, wm, tint]) => {
+    if (!(T0[sz] || []).length || (sz === 'water' && c.water === 'ijs')) return; const y0 = MAT[sz][1]; if (y0 > -0.2) return; const isA = (X, Z) => soortVan(X + 0.5, Z + 0.5) === sz, wo = {dik:0.2, tint};
+    for (let Z = Z0; Z < Z1; Z++){ let r0 = null, r1 = null; for (let X = X0; X <= X1; X++){ const a = X < X1 && isA(X, Z); if (a && !isA(X, Z - 1)){ if (r0 === null) r0 = X; } else if (r0 !== null){ B.wand(wm, r0, Z, X, Z, y0, 0, wo); r0 = null; }
+      if (a && !isA(X, Z + 1)){ if (r1 === null) r1 = X; } else if (r1 !== null){ B.wand(wm, r1, Z + 1, X, Z + 1, y0, 0, wo); r1 = null; } } }
+    for (let X = X0; X < X1; X++){ let r0 = null, r1 = null; for (let Z = Z0; Z <= Z1; Z++){ const a = Z < Z1 && isA(X, Z); if (a && !isA(X - 1, Z)){ if (r0 === null) r0 = Z; } else if (r0 !== null){ B.wand(wm, X, r0, X, Z, y0, 0, wo); r0 = null; }
+      if (a && !isA(X + 1, Z)){ if (r1 === null) r1 = Z; } else if (r1 !== null){ B.wand(wm, X + 1, r1, X + 1, Z, y0, 0, wo); r1 = null; } } } });
   if (binnenP.length){ binnenP.forEach((P, bk) => { const q = P.map(p => W(p[0], p[1])), qx = q.map(p => p[0]), qz = q.map(p => p[1]), r = B.ruimte(Math.min(...qx), Math.min(...qz), Math.max(...qx), Math.max(...qz), Hb + 0.1, 0.32); if ((T0.leeg || []).includes(bIdx[bk])) r.leeg = true;
     for (let x = Math.min(...qx) + 2.5; x < Math.max(...qx); x += 5) for (let z = Math.min(...qz) + 2.5; z < Math.max(...qz); z += 5) B.lamp(r, x, Hb - 0.02, z, 0.85); }); }
   /* ---- randen van de open ruimte: gevels (buiten), binnenmuren (binnen) of rotswand (kloof); deuren waar vijanden vandaan komen ---- */
@@ -3754,15 +3780,21 @@ function kPlanSet(B, R, ST, i, c){
   if (T0.balkon){ const a = W(-4, -2.9), b = W(4, -2.9), x0 = Math.min(a[0], b[0]), x1 = Math.max(a[0], b[0]), zz = a[1], kl = {tint:[0.16, 0.16, 0.18], geenBots:true, geenAo:true};   /* smeedijzeren reling: bovenregel + spijlen */
     B.doos('kleur', x0, zz - 0.05, x1, zz + 0.05, 3.95, 4.02, kl); B.doos('kleur', x0, zz - 0.04, x1, zz + 0.04, 3.05, 3.1, kl); for (let x = x0 + 0.1; x < x1; x += 0.16) B.doos('kleur', x - 0.015, zz - 0.015, x + 0.015, zz + 0.015, 3.0, 3.95, kl); }
   kPlanLm(B, R, c.lm, ...W(T0.lm[0], T0.lm[1]), c, rot);
-  if (!binnenAlles && !LV.rots && ['oud', 'stad', 'kade', 'hotel', 'fabriek', 'hq', 'winter'].includes(c.w) && !c.geenFlats){   /* v397: flats links en rechts naast het speelveld, buiten bereik, boven de gevels uit */
-    const soorten = Object.keys(MESHY_GEB), Rg = kRng(7331 + i*97 + (c.t || '').length*13), kies = () => soorten[(Rg()*soorten.length)|0];   /* eigen dobbelsteen: de rest van de map blijft precies gelijk */
-    { let x = X0 - 22 - Rg()*10; const zr = Z0 - 16 - Rg()*8; while (x < X1 + 22){ const n = kies(), M = kGebMaat(n); kMeshyGebouw(B, x + M.L/2, zr - M.D/2 - Rg()*10, Rg() < 0.5 ? 0 : Math.PI, n); x += M.L + 6 + Rg()*12; } }   /* achter het eind van de straat: de skyline (rondes liggen 200 m uit elkaar) */
-    [-1, 1].forEach(kant => { let z = Z1 - 8 - Rg()*8; while (z > Z0 + 6){ const n = kies(), M = kGebMaat(n), x = kant < 0 ? X0 - 12 - M.D/2 - Rg()*6 : X1 + 12 + M.D/2 + Rg()*6;   /* zijkanten: steken uit boven lage gevels */
-        kMeshyGebouw(B, x, z - M.L/2, kant < 0 ? Math.PI/2 : -Math.PI/2, n); z -= M.L + 4 + Rg()*10; } }); }
   /* ---- stand ---- */
   const inFront = p => { const q = L(p[0], p[1]); return q[1] < -2.5 && Math.abs(Math.atan2(q[0], -q[1])) < 1.05; };
   const naarMij = p => { const l = Math.hypot(p[0], p[1]) || 1; return [p[0] - p[0]/l*1.6, p[1] - p[1]/l*1.6]; };
   const sp = kDeurSpawns(deuren, {x:0, z:oz}, inFront).concat(spL.map(s => s.p).concat(vrijSp).filter(p => inA(p, open) && !inA(p, T0.water) && !inA(p, T0.spoor)).map(p => ({p:W(p[0], p[1]), via:[W(...naarMij(p))], vast:true})));   /* deuren én de open punten uit de plattegrond */
+  { /* v398: vaste punten die in een (rots)wand of kei vallen schuiven naar binnen; wie in het open zou opduiken krijgt een kei/kratten als dekking en stapt daar zijwaarts achter vandaan */
+    const bx = B.boxen, vrij = (x, z, m) => !bx.some(b => !b.uit && b.max.y > 0.3 && b.min.y < 1.8 && x > b.min.x - m && x < b.max.x + m && z > b.min.z - m && z < b.max.z + m);
+    const dekking = (x, z) => bx.some(b => !b.uit && b.max.y > 1.0 && b.max.y - b.min.y > 0.8 && Math.hypot(Math.max(b.min.x - x, 0, x - b.max.x), Math.max(b.min.z - z, 0, z - b.max.z)) < 2.0);
+    for (let k = sp.length - 1; k >= 0; k--){ const q = sp[k]; if (q.deur) continue; let [x, z] = q.p; const l = Math.hypot(x, z - oz) || 1, ux = -x/l, uz = (oz - z)/l;
+      let ok = vrij(x, z, 0.5); for (let st = 0.5; !ok && st <= 6; st += 0.5) if (vrij(x + ux*st, z + uz*st, 0.5)){ x += ux*st; z += uz*st; ok = true; }
+      if (!ok || Math.hypot(x, z - oz) < 9){ if (sp.length > 3){ sp.splice(k, 1); continue; } }
+      q.p = [x, z]; q.via = [[x + ux*1.6, z + uz*1.6]];
+      if (!binnenAlles && !dekking(x, z)){ const zx = -uz, zz = ux, cx = x + ux*1.2, cz = z + uz*1.2, kant = R() < 0.5 ? -1 : 1;
+        if (LV.rots){ kKei(B, cx, cz, 0, 1.1, 0.75, 1.5 + R()*0.35, Math.atan2(uz, ux), R, 'rots_blok', [0.92, 0.86, 0.78]); B.box(cx - 0.8, 0, cz - 0.8, cx + 0.8, 1.5, cz + 0.8); }
+        else { const pr = kProp(B, R, 'kratten', cx, cz, {as:Math.abs(ux) > Math.abs(uz) ? 'z' : 'x', hoog:true}); if (pr) props.push(pr); }
+        q.via = [[x + zx*kant*1.5, z + zz*kant*1.5], [x + zx*kant*1.5 + ux*1.8, z + zz*kant*1.5 + uz*1.8]]; q.dekking = true; } } }
   if (T0.wanden){ const WS = T0.wanden.map(([x0, z0, x1, z1, g]) => ({A:W(x0, z0), B:W(x1, z1), L:Math.hypot(x1 - x0, z1 - z0), g:(g || []).map(q => [q[0], q[1]])}));   /* v370: route door de deur van een binnenmuur */
     const snij = (P, Q, w) => { const r = [Q[0] - P[0], Q[1] - P[1]], sV = [w.B[0] - w.A[0], w.B[1] - w.A[1]], den = r[0]*sV[1] - r[1]*sV[0]; if (Math.abs(den) < 1e-9) return null; const qp = [w.A[0] - P[0], w.A[1] - P[1]], t = (qp[0]*sV[1] - qp[1]*sV[0])/den, u = (qp[0]*r[1] - qp[1]*r[0])/den; return t > 0.01 && t < 0.99 && u >= 0 && u <= 1 ? u*w.L : null; };
     sp.forEach(q => { const pts = [q.p].concat(q.via || []); let tot = pts.concat([[0, oz]]), uitV = [];
@@ -3901,7 +3933,8 @@ function kDorpSet(B, R, ST, i, c){
     [[0, -42, 0, 1], [-4.2, -16.6, 1, 0.3], [4.4, -18.6, -1, 0.3], [-4.6, -27.4, 1, 0.3], [-11, -43, 0.3, 1], [11, -43, -0.3, 1]].forEach(s => spawn(...s)); }
   else if (t === 'cots'){   /* Cotswolds: gebogen straat tussen honingkleurige stenen huizen met leien daken */
     const cc = z => z < 2 ? -0.0055*(z - 2)*(z - 2) : 0, HW = 3.3, PV = 1.3;
-    for (let z = 8; z > -64; z -= 1){ const m = cc(z - 0.5); vlak('asfalt', m - HW, z, m + HW, z - 1, 0.012, [0.86, 0.86, 0.86]); vlak('beton_platen', m - HW - PV, z, m - HW, z - 1, 0.1, [0.95, 0.9, 0.8]); vlak('beton_platen', m + HW, z, m + HW + PV, z - 1, 0.1, [0.95, 0.9, 0.8]); }
+    for (let z = 8; z > -64; z -= 1){ const m = cc(z - 0.5); vlak('asfalt', m - HW, z, m + HW, z - 1, 0.012, [0.86, 0.86, 0.86]); vlak('beton_platen', m - HW - PV, z, m - HW, z - 1, 0.1, [0.95, 0.9, 0.8]); vlak('beton_platen', m + HW, z, m + HW + PV, z - 1, 0.1, [0.95, 0.9, 0.8]);
+      [-1, 1].forEach(q => doos('beton', m + q*HW - 0.13, z + 0.02, m + q*HW + 0.13, z - 1.02, 0, 0.1, {tint:[0.78, 0.76, 0.72], geenBots:true, geenAo:true})); }   /* v398: stoeprand dicht: geen kier onder de stoep */
     vlak('gras', -70, -60, 40, -90, 0.005);
     [-1, 1].forEach(s => { let z = 8, k = 0; while (z > -60){ const w = 5.5 + R()*3, z1 = z - w, x0 = cc(z) + s*(HW + PV), x1 = cc(z1) + s*(HW + PV), dx = x1 - x0, dz = z1 - z, l = Math.hypot(dx, dz);
         const vak = s < 0 && k === 0, top = !vak && R() < 0.3, ton = [0.95 + R()*0.05, 0.85 + R()*0.08, 0.66 + R()*0.1];
@@ -4012,8 +4045,12 @@ const KPLAN = {
     {t:'lhoek', naam:'BARRACKS CORRIDOR', lm:'tafel', licht:'rood', hoek:0, binnen:true}, {t:'doolhof', naam:'ARMORY', lm:'tafel', licht:'tl', hoek:0, binnen:true, spul:['kratten', 'kratten', 'vaten']}, {t:'galerij', naam:'LIFT SHAFT', lm:'tafel', licht:'gedimd', hoek:0, binnen:true},
     {t:'zaal', naam:'WAR ROOM', lm:'tafel', licht:'schermen blauw', hoek:0}, {t:'raam', naam:'CONTROL ROOM', lm:'raket', licht:'schermen blauw', hoek:0}, {t:'tanks', naam:'MISSILE SILOS', lm:'raket', licht:'nacht', hoek:-15}, {t:'rotonde', naam:'LAUNCH PAD', lm:'raket', licht:'nacht', hoek:-10}]};
 function kPlanBouw(B, soort){ const L = KPLAN[soort]; if (!L) return; const R = kRng(9191 + soort.length*977), n0 = B.standen.length;
-  L.forEach((c0, k) => { const c = Object.assign({w:soort, spiegel:k % 2 === 1}, c0), i = 40 + k*2;   /* v369: 200 m tussen de rondes: panden en kamers steken nooit in de volgende ronde */ try { kPlanSet(B, R, B.standen, i, c); B.standen[B.standen.length - 1].openId = soort + ':p' + k; } catch(e){ console.warn('plan', soort, k, e); (window.PLANFOUT = window.PLANFOUT || []).push(soort + k + ': ' + (e && e.stack || e).toString().slice(0, 300)); } });
-  const lu = (B.extra || []).find(m => m.userData && m.userData.lucht); if (lu) B.standen.slice(n0).forEach(S => { if (!S.lucht) return; const m = lu.clone(); m.position.set(S.x, 0, S.z); B.extra.push(m); }); }
+  const vh = B.vlakH; let bb = null; B.vlakH = function(mt, x0, z0, x1, z1, y, o){ if (bb && (y || 0) < 0.05 && !(o && o.plafond)){ const A = Math.abs((x1 - x0)*(z1 - z0)); bb.x0 = Math.min(bb.x0, x0, x1); bb.x1 = Math.max(bb.x1, x0, x1); bb.z0 = Math.min(bb.z0, z0, z1); bb.z1 = Math.max(bb.z1, z0, z1); if (Math.abs(y || 0) < 0.05){ const q = bb.m[mt] || (bb.m[mt] = {A:0, tint:o && o.tint}); q.A += A; } } return vh.apply(this, arguments); };
+  L.forEach((c0, k) => { const c = Object.assign({w:soort, spiegel:k % 2 === 1}, c0), i = 40 + k*2;   /* v369: 200 m tussen de rondes: panden en kamers steken nooit in de volgende ronde */ bb = {x0:1e9, x1:-1e9, z0:1e9, z1:-1e9, m:{}}; const ns = B.standen.length; try { kPlanSet(B, R, B.standen, i, c); B.standen[B.standen.length - 1].openId = soort + ':p' + k;
+      /* v398: grondring rond de set (60 m): door elke opening kijk je op grond tot aan de randgebouwen, nooit het niets in */
+      const b0 = bb; bb = null; const S = B.standen[B.standen.length - 1], mts = Object.keys(b0.m); if (B.standen.length > ns && S.lucht && !S.binnen && mts.length && b0.x1 > b0.x0){ const mt = mts.sort((a, b) => b0.m[b].A - b0.m[a].A)[0], tint = b0.m[mt].tint, M = 60, o = {stap:10, tint, geenVloer:true};
+        B.vlakH(mt, b0.x0 - M, b0.z0 - M, b0.x1 + M, b0.z0, 0, o); B.vlakH(mt, b0.x0 - M, b0.z1, b0.x1 + M, b0.z1 + M, 0, o); B.vlakH(mt, b0.x0 - M, b0.z0, b0.x0, b0.z1, 0, o); B.vlakH(mt, b0.x1, b0.z0, b0.x1 + M, b0.z1, 0, o); S.ringR = [b0.x0 - M + 8, b0.z0 - M + 8, b0.x1 + M - 8, b0.z1 + M - 8]; } } catch(e){ console.warn('plan', soort, k, e); (window.PLANFOUT = window.PLANFOUT || []).push(soort + k + ': ' + (e && e.stack || e).toString().slice(0, 300)); } bb = null; });
+  B.vlakH = vh; const lu = (B.extra || []).find(m => m.userData && m.userData.lucht); if (lu) B.standen.slice(n0).forEach(S => { if (!S.lucht) return; const m = lu.clone(); m.position.set(S.x, 0, S.z); B.extra.push(m); }); }
 
 KWERELD.baan = (T, R, seed) => {
   const B = new KBouw(T), A = KATMOS.baan; B.lucht(A.lucht, A.wolk, false);
@@ -11101,6 +11138,11 @@ AFRAME.registerComponent('zombies', {
     for (let k = 0; k < 160 && !best; k++){ const r = 7.5 - (k/40|0)*1.2,   /* v391: alleen waar hij echt rondjes kan rijden, nooit draaien op de plek in een steeg */ a = (Math.random()*2 - 1)*0.75, dist = (show ? r + 14 : 15) + Math.random()*(show ? 12 : 18), c = ik.clone().addScaledVector(voor.clone().applyAxisAngle(new T.Vector3(0, 1, 0), a), dist).setY(0);
       if (this.kaartSegZ(ik, c.clone().setY(1.6))) continue;
       let ok = this.kaartVrij(c, r > 0 ? 2 : 4.6); for (let j = 0; ok && r > 0 && j < 16; j++){ const q = j/16*Math.PI*2; ok = this.kaartVrij(V(c.x + Math.cos(q)*r, c.z + Math.sin(q)*r), 2.7); }
+      if (ok && show){   /* v398: show-tank nooit op een binnenplaats: buiten, breed, en er loopt een weg van minstens 22 m de cirkel uit (daar is hij langs gekomen) */
+        if (r < 5 || (K.S && (K.S.binnen || !K.S.lucht || ['dak', 'raam'].includes(K.S.plan) || K.S.balkonH || (K.S.hoog || 0) > 1))) ok = false;   /* ook niet op een dak (helipad) */
+        for (let j = 0; ok && j < 16; j++){ const q = j/16*Math.PI*2; ok = this.kaartVrij(V(c.x + Math.cos(q)*(r + 1.2), c.z + Math.sin(q)*(r + 1.2)), 2.4); }
+        let weg = false; for (let j = 0; ok && !weg && j < 24; j++){ const q = j/24*Math.PI*2, dx = Math.cos(q), dz = Math.sin(q); weg = true; for (let st = r + 2; st <= r + 22 && weg; st += 2) weg = this.kaartVrij(V(c.x + dx*st, c.z + dz*st), 2.2) && !this.natIn(c.x + dx*st, c.z + dz*st, K); }
+        if (!weg) ok = false; }
       if (ok) best = {c, r}; }
     if (!best){ if (!show) this.spawnBij(null, {soort:'zwaar'}); return null; }
     const B = this.tankBouw(), g = B.g, dir = Math.random() < 0.5 ? 1 : -1, a0 = Math.atan2(ik.z - best.c.z, ik.x - best.c.x) + Math.PI;   /* begint aan de verre kant van de cirkel */
