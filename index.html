@@ -2887,7 +2887,7 @@ KWERELD.basis = (T, R, seed) => {
 </script>
 <script>
 /* ================= REGELKNOPPEN ================= */
-const VERSIE = "v402";
+const VERSIE = "v403";
 const BOOG    = 180;   // hoeveel graden breed een panorama is (links-rechts)
 const OOG     = 1.6;   // ooghoogte waarmee het plaatje is "gefotografeerd" (m)
 const STRAAL  = 30;    // afstand van de gebogen wand (m)
@@ -8561,7 +8561,7 @@ AFRAME.registerComponent('zombies', {
         [['spine_01', 0.3, 0.45], ['spine_02', 0.35, 0.35], ['spine_03', 0.35, 0.2]].forEach(([bn, ft, fl]) => { const b = S.bot[bn]; if (!b) return;
           q1.setFromAxisAngle(new T.Vector3(0, 1, 0), S.twist*ft); q2.setFromAxisAngle(rechts, S.leun.x*fl).multiply(new T.Quaternion().setFromAxisAngle(voor, S.leun.y*fl)); q2.multiply(q1);
           const bw = b.getWorldQuaternion(new T.Quaternion()), pw = b.parent.getWorldQuaternion(new T.Quaternion()); b.quaternion.copy(pw.invert().multiply(q2.clone().multiply(bw))); b.updateMatrixWorld(true); }); } }
-    this.s3dSpuitTick(z, s); this.s3dDuwTick(z, s); this.s3dGrijpIK(z, s); this.s3dBloedTick(z, s);
+    this.s3dSpuitTick(z, s); this.s3dDuwTick(z, s); this.s3dGrijpIK(z, s); this.s3dBloedTick(z, s); if (this.logR) this.s3dVormWacht(z, s);
     S.kickS = (S.kickS || 0) + ((S.kick || 0) - (S.kickS || 0))*Math.min(1, s*16); S.kick = (S.kick || 0)*Math.exp(-8*s);   // terugslag: zacht en gedempt
     if (S.kickS > 0.01 && rb){ const as = new T.Vector3(1, 0, 0).applyQuaternion(S.m.getWorldQuaternion(new T.Quaternion())), q = new T.Quaternion().setFromAxisAngle(as, -S.kickS*0.055),
       bw = rb.getWorldQuaternion(new T.Quaternion()), pw = rb.parent.getWorldQuaternion(new T.Quaternion()); rb.quaternion.copy(pw.invert().multiply(q.multiply(bw))); rb.updateMatrixWorld(true); }
@@ -8697,7 +8697,7 @@ AFRAME.registerComponent('zombies', {
         if (S.gezichtT > 0.15 && !S.grijp && hb && S.gezichtLok){ ['l', 'r'].forEach((h, i) => { const lok = S.gezichtLok.clone(); lok.x += (i ? 1 : -1)*0.05/(hb.getWorldScale(new T.Vector3()).x || 1);
             S[i ? 'grijp2' : 'grijp'] = {b:hb, lok, t:2, duur:2, hand:h, doodOk:true, snel:3.2}; }); }
         g.position.y = (z.ai && z.ai.y0 || 0) - Math.min(0.22, Math.max(0, S.gezichtT - 0.2)*0.45); }
-      this.s3dDuwTick(z, s); this.s3dGrijpIK(z, s);
+      this.s3dDuwTick(z, s); this.s3dGrijpIK(z, s); if (this.logR) this.s3dVormWacht(z, s);
       if (S.wacht <= 0){ S.grijp = S.grijp2 = null; this.s3dRagStart(z, S.impuls); } }
     else if (!S.rag) this.s3dRagStart(z, S.impuls);
     else this.s3dRagTick(z, s);
@@ -9030,6 +9030,15 @@ AFRAME.registerComponent('zombies', {
     if (!hand){ hand = z.geweer && z.geweer.parent ? 'l' : (/_r$/.test(botNaam) ? 'r' : 'l'); if (/_l$/.test(botNaam) && /arm|hand/.test(botNaam)) hand = 'r'; if (/_r$/.test(botNaam) && /arm|hand/.test(botNaam)) hand = 'l'; }
     S.grijp = {b, lok:b.worldToLocal(p.clone()), t:duur || 1.6, duur:duur || 1.6, hand};
   },
+  s3dVormWacht(z, s){                   /* v402 debug: lange armen? meet arm- en neklengte (botten) en of elk lijf-mesh aan zijn eigen skelet hangt; schrijf het naar het logboek met de laatste treffer */
+    const S = z.s3d; if (!S || !S.m || S._vwKlaar) return; S._vwT = (S._vwT || 0) - s; if (S._vwT > 0) return; S._vwT = 0.4; const T = this.T, v = this._vwV || (this._vwV = [new T.Vector3(), new T.Vector3()]);
+    const L = (a, b) => { const A = S.bot[a], B = S.bot[b]; if (!A || !B) return 0; A.getWorldPosition(v[0]); B.getWorldPosition(v[1]); return v[0].distanceTo(v[1]); };
+    const nu = [L('upperarm_l', 'hand_l'), L('upperarm_r', 'hand_r'), L('spine_03', 'Head')]; if (!S._vw0){ if (!z.dood && nu.every(x => x > 0)) S._vw0 = nu; return; }
+    let f = 0; nu.forEach((x, i) => { if (x > 0) f = Math.max(f, x/S._vw0[i]); }); let vreemd = '';
+    if (!S._vwSk){ S._vwSk = 1; S.m.traverse(o => { if (o.isSkinnedMesh && o.skeleton && o.skeleton.bones[0]){ let b = o.skeleton.bones[0], in_ = false; while (b){ if (b === S.m){ in_ = true; break; } b = b.parent; } if (!in_) vreemd += (o.name || 'mesh') + ' '; } }); }
+    if (f > 1.25 || vreemd){ S._vwKlaar = true; const r = z._laatsteRaak || {};
+      this.logboek('LANGE ARM? x' + f.toFixed(2) + (vreemd ? ' vreemd skelet: ' + vreemd : '') + ' · ' + (S.meshy ? 'meshy' : 'mixamo') + (S.zwaar ? ' zwaar' : '') + ' · ' + (z.dood ? 'dood' : 'leeft') + (S.rag ? ' ragdoll' : '') + (S.grijp ? ' grijpt' : '') + (z.nekT ? ' nekschot' : '') + (z.ai ? ' ai=' + z.ai.staat : '') + ' · laatste treffer: ' + (r.deel || '-') + '/' + (r.wapen || '-') + ' ' + (r.t != null ? (this.nu - r.t).toFixed(1) + 's geleden' : '')); }
+  },
   s3dGrijpIK(z, s){                     // simpele IK: onder- en bovenarm draaien tot de hand bij de wond is (1 of 2 handen)
     const S = z.s3d, T = this.T;
     for (const k of ['grijp', 'grijp2']){ const G = S[k]; if (!G) continue; G.t -= s; if (G.t <= 0 || (z.dood && !G.doodOk)){ S[k] = null; continue; }
@@ -9079,7 +9088,7 @@ AFRAME.registerComponent('zombies', {
     this._mzOud = (this._mzOud || []).filter(o => { o.v -= s/1.2; if (o.v <= 0){ o.a.pause(); o.a.src = ''; return false; } o.a.volume = o.v; return true; }); },
   raak3d(z, deel, p, dir, opt){
     if (z.burger && !z.dood){ this.omver(z, dir, {wapen:opt.wapen, p}); if (!z.s3d || !z.s3d.knip || !z.s3d.knip.length) return; }   /* v247: een burger raken = dood (en strafpunten); v355: daarna gore zoals bij soldaten */
-    const T = this.T, S = z.s3d, wapen = opt.wapen || 'pistool', bn = this.BOT3D[deel] || 'spine_02';
+    const T = this.T, S = z.s3d, wapen = opt.wapen || 'pistool', bn = this.BOT3D[deel] || 'spine_02'; z._laatsteRaak = {deel, wapen, t:this.nu};
     if (S.zwaar && !z.dood && this.zwaarRaak(z, deel, p, dir, wapen)) return;
     if (!z.dood && (z.zorg === 'gewond' || z.opBrancard) && !/hoofd|nek/.test(deel)){ this.vleesSnd(p, 'lijf', null); this.s3dGat(z, bn, p, dir, 0.035, 'vlees'); this.omver(z, dir, {wapen, p}); return; }   /* v287: gewonde op de grond: één treffer is genoeg, hij blijft liggen */
     if (!z.dood && z.ai && (z.ai.staat === 'put' || z.ai.putHalf || (z.ai.y0 || 0) < -0.3) && !/hoofd|nek/.test(deel)){ this.vleesSnd(p, 'lijf', null); this.s3dGat(z, bn, p, dir, 0.035, 'vlees'); this.omver(z, dir, {wapen, p}); return; }   /* v288 */
@@ -9772,7 +9781,7 @@ AFRAME.registerComponent('zombies', {
   kopieerOud(t){ try { const a = document.createElement('textarea'); a.value = t; a.style.position = 'fixed'; a.style.opacity = '0'; document.body.appendChild(a); a.select(); const r = document.execCommand('copy'); a.remove(); return r; } catch(_){ return false; } },
   /* ---------- eigen zandzakmuurtje vóór je ---------- */
   zetMuur(){
-    if (this.muur || !this.props.zandzakken) return;
+    if (this.muur || !this.props || !this.props.zandzakken) return;
     const T = this.T, P = this.props.zandzakken, sc = MUUR.schaal, m = new T.Mesh(new T.PlaneGeometry(P.w*sc, P.h*sc), P.mat);
     m.position.set(0, P.h*sc/2, MUUR.z); this.sc.add(m);
     this.muur = {m, z:MUUR.z, b:P.w*sc, h:P.h*sc, P};
