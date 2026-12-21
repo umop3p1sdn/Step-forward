@@ -3013,7 +3013,7 @@ KWERELD.basis = (T, R, seed) => {
 </script>
 <script>
 /* ================= REGELKNOPPEN ================= */
-const VERSIE = "v411";
+const VERSIE = "v412";
 const BOOG    = 180;   // hoeveel graden breed een panorama is (links-rechts)
 const OOG     = 1.6;   // ooghoogte waarmee het plaatje is "gefotografeerd" (m)
 const STRAAL  = 30;    // afstand van de gebogen wand (m)
@@ -6753,7 +6753,7 @@ AFRAME.registerComponent('zombies', {
     if (this.modus === 'lvl' && this.waveNr >= 10) this.melding(`BOSS — ${W.tekst}`, '#ff3a3a');
     else if (W.demoBaas) this.melding(`BOSS TEST ${W.demoBaas}/${LEVELS.length} — ${W.tekst}`, '#ff3a3a');
     else if (this.modus !== 'baan') this.melding(this.modus === 'lvl' ? `LEVEL ${this.lvlNr} · WAVE ${this.waveNr}` : `WAVE ${this.waveNr}`, '#ffffff');
-    if (this._wapenTip && this.modus === 'lvl' && !this.zijpad){ const tip = this._wapenTip; this._wapenTip = null; setTimeout(() => { if (this.gestart && !this.overleden){ this.melding(tip, '#ffd24a'); this.pling && this.pling(1); } }, 2600); }   /* v378 */
+    if (false && this._wapenTip && this.modus === 'lvl' && !this.zijpad){ const tip = this._wapenTip; this._wapenTip = null; setTimeout(() => { if (this.gestart && !this.overleden){ this.melding(tip, '#ffd24a'); this.pling && this.pling(1); } }, 2600); }   /* v378 */
     this.hudVuil = true;
     if (this.waveNr > 1 && this.ammo) this.ammo.raket += 2;                  // elke wave 2 granaten/raketten erbij
     // tijdlijn: wanneer wat binnenkomt
@@ -11430,7 +11430,7 @@ AFRAME.registerComponent('zombies', {
       if (hv > this.vrij.helm){ this.vrij.helm = hv; this.kit.helm = this.vrij.helm; this.vrijBewaar(); nieuw.push(HELM_LV[this.vrij.helm].naam + ' — red shots −' + Math.round((1 - HELM_LV[this.vrij.helm].f)*100) + '%'); }
       { const NA = {1:'BURST PISTOL UNLOCKED', 2:'SHOTGUN UNLOCKED — push the stick left', 3:'AUTOMATIC UNLOCKED — push the stick right', 4:'DESERT EAGLE UNLOCKED', 5:'DOUBLE TAP SHOTGUN UNLOCKED', 6:'ASSAULT RIFLE UNLOCKED', 7:'SEMI AUTO SHOTGUN UNLOCKED', 8:'MASTERKEY + GRENADE LAUNCHER UNLOCKED'}; if (NA[klaar]) nieuw.push(NA[klaar]); }   /* v377: elk level één wapen */
       if (nieuw.length){ (this.nieuwVrij = this.nieuwVrij || []).push(...nieuw.map(t => ({t:t.replace(' — ', ': '), kl:'#5ab0ff'}))); }
-      { const TIP = {2:'NEW: SHOTGUN — PUSH THE STICK LEFT', 3:'NEW: AUTOMATIC — PUSH THE STICK RIGHT'}; if (TIP[klaar]) this._wapenTip = TIP[klaar]; }   /* v378: in de game zelf melden hoe je hem pakt */
+      { const TIP = {2:'NEW: SHOTGUN — PUSH THE STICK LEFT', 3:'NEW: AUTOMATIC — PUSH THE STICK RIGHT'}; if (TIP[klaar]){ this.melding(TIP[klaar], '#ffd24a'); this.pling && this.pling(1); } }   /* v412: meteen bij het einde van wave 10 melden, niet later tijdens een side mission */   /* v378: in de game zelf melden hoe je hem pakt */
       if (false){ setTimeout(() => { if (this.gestart) { this.bord('UNLOCKED', nieuw[0].split(' — ')[0], nieuw.map(t => t.split(' — ')[1]).join('  ·  ') + '  ·  set it in LOADOUT', '#5ab0ff', 4.5, 0); this.pling(1); this.pantserVol(); } }, 5300); } }
     if (this.lvlNr >= LEVELS.length){ try { if (this.modus === 'lvl' && !this.auto) localStorage.setItem(this.slotK('uit'), '1'); } catch(_){} this.bord('ALL LEVELS CLEARED!', 'YOU WIN', 'Back to level 1 — weapons keep their level', '#7dff7a', 6, 0); this.lvlNr = 1; }
     else { this.lvlNr++; this.continues = Math.min(5, (this.continues || 0) + 1); if (this.modus === 'lvl' && !this.auto) this.padNodig = true;
